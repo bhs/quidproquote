@@ -1,12 +1,12 @@
 """The pairing site: FastAPI with Jinja templates and HTMX.
 
 Public:  /               approved pairings as cards, filterable by official or donor (a little JavaScript)
-         /pairings/<slug>  one card at its own URL
+         /pairings/<slug>  one pairing at its own URL (another name for the unit moves the path and redirects this one)
          /status          the worker's summary as JSON
 Sign-in: /login           the ADMIN_TOKEN sets a signed session cookie
-Admin:   /review          cards held for review: approve (needs the recording check ticked) or reject, inline through HTMX;
-                          and cards published automatically: mark verified (same recording check) or unpublish
-         /review/dropped  pairs the AI filter dropped, with reasons
+Admin:   /review          pairings held for review: approve (needs the recording check ticked) or reject, inline through HTMX;
+                          and pairings published automatically: mark verified (same recording check) or unpublish
+         /review/dropped  pairings the AI filter dropped, with reasons
          /priority        add a donor's priority (own site or news report): the page is fetched and the pasted words must be on it
          /priority/<key>/edit  correct one: prefilled and checked against the page again; the old row goes to the log
 
@@ -27,7 +27,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from markupsafe import Markup
 
-from . import auth, config, db, logs, pipeline, priorities, sources, spotcheck, status  # noqa: F401  (sources: discovery libraries on the path)
+from . import auth, config, db, logs, pipeline, priorities, sources, spotcheck, status, wording  # noqa: F401  (sources: discovery libraries on the path)
 
 import pairing_cards as pc  # noqa: E402
 
@@ -72,7 +72,8 @@ def create_app():
     templates = Jinja2Templates(directory=os.path.join(HERE, "templates"))
     templates.env.filters["marked"] = marked
     templates.env.filters["quoted"] = quoted
-    templates.env.globals.update(NEWS_KIND=priorities.NEWS, WHOSE_WORDS=priorities.WHOSE_WORDS, glance=pipeline.glance)
+    templates.env.globals.update(NEWS_KIND=priorities.NEWS, WHOSE_WORDS=priorities.WHOSE_WORDS, glance=pipeline.glance,
+                                words=wording.current)
 
     def admin(request):
         try:
@@ -81,7 +82,7 @@ def create_app():
             return False
 
     def render(request, name, status_code=200, **ctx):
-        ctx.update(is_admin=admin(request), now=datetime.datetime.now(datetime.timezone.utc))
+        ctx.update(is_admin=admin(request), now=datetime.datetime.now(datetime.timezone.utc), W=wording.current(request))
         return templates.TemplateResponse(request, name, ctx, status_code=status_code)
 
     def require_admin(request):
@@ -110,18 +111,23 @@ def create_app():
         return render(request, "index.html", rows=rows,
                       officials=sorted({r["official"] for r in rows}), donors=sorted({r["donor_name"] for r in rows}))
 
-    @app.get("/pairings/{slug}", response_class=HTMLResponse)
-    def pairing(request: Request, slug: str):
+    def pairing_page(request: Request, slug: str):
+        words = wording.current(request)
+        if request.url.path != words.url(slug):  # the unit has another name now: the old path moves to the new one
+            return RedirectResponse(words.url(slug), status_code=301)
         with db.session() as conn:
             row = conn.execute("SELECT * FROM pairings WHERE slug = ?", (slug,)).fetchone()
         if not row or (row["status"] != "approved" and not admin(request)):
-            raise HTTPException(404, "No such pairing")
+            raise HTTPException(404, "No such %s" % words.unit)
         return render(request, "pairing.html", row=row)
 
+    for segment in wording.current().paths:  # one path per name the unit can have; all but the current one redirect
+        app.add_api_route("/%s/{slug}" % segment, pairing_page, methods=["GET"], response_class=HTMLResponse)
+
     @app.get("/status")
-    def worker_status():
+    def worker_status(request: Request):
         try:
-            return JSONResponse(status.current())
+            return JSONResponse(status.current(request))
         except Exception as exc:
             logs.emit("error", "status failed", error=str(exc))
             return JSONResponse({"error": "the database did not answer: %s" % exc}, status_code=503)
@@ -177,28 +183,29 @@ def create_app():
         return render(request, "review.html", done=done, error=error, **ctx)
 
     def decide(request, pairing_id, action, checked, note):
-        """Records a decision: approve a held card, verify a published card against the recording, or reject (which
-        also unpublishes). Returns (row, error): error is a sentence when nothing was changed. The write lock is held
-        from the read of the row to the audit entry, so two decisions on one pairing cannot both apply."""
+        """Records a decision: approve a held pairing, verify a published pairing against the recording, or reject
+        (which also unpublishes). Returns (row, error): error is a sentence when nothing was changed. The write lock
+        is held from the read of the row to the audit entry, so two decisions on one pairing cannot both apply."""
+        unit = wording.current(request).unit
         with db.session(write=True) as conn:
             row = conn.execute("SELECT * FROM pairings WHERE id = ?", (pairing_id,)).fetchone()
             if not row:
-                raise HTTPException(404, "No such pairing")
+                raise HTTPException(404, "No such %s" % unit)
             if action == "verify":
                 if row["status"] != "approved":
-                    return row, "Only a published card can be marked verified; this pairing is %s." % row["status"]
+                    return row, "Only a published %s can be marked verified; this %s is %s." % (unit, unit, row["status"])
                 if row["recording_checked"]:
-                    return row, "This pairing was already verified against the recording."
+                    return row, "This %s was already verified against the recording." % unit
             elif action == "reject" and row["status"] == "approved":
-                pass  # unpublishes a card that was published
+                pass  # unpublishes a pairing that was published
             elif row["status"] != "pending":
-                return row, "This pairing was already %s." % row["status"]
+                return row, "This %s was already %s." % (unit, row["status"])
             if action in ("approve", "verify"):
                 if not checked:
                     return row, "Tick the recording check first: play the recording at the transcript time and confirm the words."
                 failed = spotcheck.problems(conn, row)
                 if failed:
-                    reason = "Not approved: the card's quote does not match the stored transcript (%s)." % "; ".join(failed)
+                    reason = "Not approved: the %s's quote does not match the stored transcript (%s)." % (unit, "; ".join(failed))
                     db.audit(conn, auth.ACTOR, "approval blocked by the spot check", pairing_id, "; ".join(failed))
                     return row, reason
                 stamp = db.now()

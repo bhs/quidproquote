@@ -40,6 +40,36 @@
       "name": "FETCH_CONTACT_EMAIL",
       "description": "The contact email put in the user agent of the site's fetching, so the sources can reach the maintainer.",
       "demo_value": "maintainer@example.org"
+    },
+    {
+      "kind": "trait",
+      "name": "what-a-card-is-called",
+      "description": "What a card is called: the one word for the unit in the title, brand, front-page line, count, empty state, strip, footer, links and review screen, so a first-time reader grasps what is set side by side without the word implying a cause.",
+      "env": "WHAT_A_CARD_IS_CALLED",
+      "dispatch": "pairing_site/wording.py:unit_option",
+      "takes_effect": "each_request",
+      "default": "pairing",
+      "options": [
+        {
+          "value": "pairing",
+          "path": "pairing_site/wording.py:pairing_unit"
+        }
+      ]
+    },
+    {
+      "kind": "trait",
+      "name": "term-for-outside-spending",
+      "description": "Term for outside spending: the plain term for spending by others on the glance line, in the detail box and in any counts, with the filing's own name beside it in the detail section.",
+      "env": "TERM_FOR_OUTSIDE_SPENDING",
+      "dispatch": "pairing_site/wording.py:outside_option",
+      "takes_effect": "each_request",
+      "default": "outside-spending",
+      "options": [
+        {
+          "value": "outside-spending",
+          "path": "pairing_site/wording.py:outside_spending_term"
+        }
+      ]
     }
   ]
 }
