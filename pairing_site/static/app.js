@@ -64,3 +64,13 @@
   type.addEventListener('change', sync);
   sync();
 })();
+
+// A link to a card's feedback form (/pairings/<slug>#feedback) opens the closed form.
+(function () {
+  function openForm() {
+    var form = document.querySelector('details#feedback');
+    if (form && window.location.hash === '#feedback') form.open = true;
+  }
+  document.addEventListener('DOMContentLoaded', openForm);
+  window.addEventListener('hashchange', openForm);
+})();
