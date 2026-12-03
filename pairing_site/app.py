@@ -127,7 +127,7 @@ def create_app():
             row = conn.execute("SELECT * FROM pairings WHERE slug = ?", (slug,)).fetchone()
         if not row or (row["status"] != "approved" and not admin(request)):
             raise HTTPException(404, "No such pairing")
-        response = render(request, "pairing.html", row=row, **feedback_context(request))
+        response = render(request, "pairing.html", row=row, **feedback_context(request, slug=row["slug"]))
         if not admin(request):  # the maintainer's own visits are never counted
             try:
                 views.record_view(request, row["id"])
@@ -167,11 +167,11 @@ def create_app():
             return render(request, "feedback.html", status_code=status_code,
                           **feedback_context(request, form, error, slug))
 
+        values, error = feedback.check(form, feedback.optional_fields(request))
+        if error:  # a message that would not be saved anyway costs nothing, so it does not count against the limit
+            return refuse(error, 422)
         if not feedback.allowed(sender_of(request)):
             return refuse("Too many messages from here just now. Please try again in a few minutes.", 429)
-        values, error = feedback.check(form, feedback.optional_fields(request))
-        if error:
-            return refuse(error, 422)
         with db.session(write=True) as conn:
             pairing_id = None
             if slug:
