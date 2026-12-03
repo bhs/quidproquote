@@ -148,7 +148,7 @@ def allowed(sender):
 
 def new_entries(conn):
     return conn.execute("SELECT f.*, p.slug, p.card FROM feedback f LEFT JOIN pairings p ON p.id = f.pairing_id "
-                        "WHERE f.status = 'new' ORDER BY f.created_at, f.id").fetchall()
+                        "WHERE f.status = 'new' ORDER BY f.created_at DESC, f.id DESC").fetchall()
 
 
 def decided_entries(conn, limit=10):

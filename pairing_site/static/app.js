@@ -74,3 +74,13 @@
   document.addEventListener('DOMContentLoaded', openForm);
   window.addEventListener('hashchange', openForm);
 })();
+
+// A link to a card's form (/pairings/<slug>#feedback) opens the disclosure it points at.
+(function () {
+  function openTarget() {
+    var el = location.hash ? document.getElementById(location.hash.slice(1)) : null;
+    if (el && el.tagName === 'DETAILS') el.open = true;
+  }
+  openTarget();
+  window.addEventListener('hashchange', openTarget);
+})();
