@@ -115,6 +115,30 @@ class OptionCode(unittest.TestCase):
         self.assertEqual((words.outside, words.Outside), ("outside spending", "Outside spending"))
         self.assertEqual(words.outside_filing, "independent expenditure, Form 496")
 
+    def test_the_third_party_spending_option_uses_the_commissions_term_and_the_filing_name(self):
+        term = wording.third_party_spending_term()
+        words = wording.Words(wording.pairing_unit(), term)
+        self.assertEqual((words.outside, words.Outside), ("third-party spending", "Third-party spending"))
+        self.assertEqual(words.outside_filing, "independent expenditure, Form 496")
+        self.assertEqual(pipeline.glance(card_with_outside_spending(), False, words)["outside"][0]["label"],
+                         "Third-party spending")
+
+    def test_the_independent_expenditure_option_uses_the_filing_term_with_a_gloss_in_the_glance(self):
+        term = wording.independent_expenditure_term()
+        words = wording.Words(wording.pairing_unit(), term)
+        self.assertEqual((words.outside, words.Outside), ("independent expenditure", "Independent expenditure"))
+        self.assertEqual(words.outside_filing, "Form 496")
+        self.assertEqual(pipeline.glance(card_with_outside_spending(), False, words)["outside"],
+                         [{"label": "Independent expenditure (spending by others)", "amount": "$5,000",
+                           "note": "Example PAC, supporting; apart from the committee lines"}])
+
+    def test_every_outside_option_is_one_function_and_none_carries_a_banned_word(self):
+        self.assertEqual(set(wording.OUTSIDE_OPTIONS),
+                         {"outside-spending", "third-party-spending", "independent-expenditure"})
+        for make in wording.OUTSIDE_OPTIONS.values():
+            words = wording.Words(wording.pairing_unit(), make())
+            self.assertFalse([b for b in BANNED if b in " ".join((words.outside_label, words.outside_filing)).lower()])
+
     def test_the_framing_line_says_what_is_set_side_by_side_and_that_it_is_a_reading(self):
         line = wording.Words(wording.pairing_unit(), wording.outside_spending_term()).framing
         self.assertEqual(line, "A pairing sets an official's exact words, the donor's stated priority and the money "
@@ -257,7 +281,8 @@ class Pages(test_site.SiteCase):
             rows = conn.execute("SELECT slug, card FROM pairings WHERE status = 'approved'").fetchall()
         for slug in [r["slug"] for r in rows if r["card"]["money"].get("outside_spending")]:
             text = visible(self.client.get(self.card_url(slug)).text)
-            self.assertIn("Outside spending, kept apart (independent expenditure, Form 496;", text)
+            words = wording.current()
+            self.assertIn("%s, kept apart (%s;" % (words.Outside, words.outside_filing), text)
 
 
 if __name__ == "__main__":

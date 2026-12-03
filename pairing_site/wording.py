@@ -3,7 +3,8 @@
 Two choices are open and each has its options built in:
 
     what a card is called   WHAT_A_CARD_IS_CALLED    pairing (default), card, comparison
-    term for outside spending   TERM_FOR_OUTSIDE_SPENDING    outside-spending (default)
+    term for outside spending   TERM_FOR_OUTSIDE_SPENDING    outside-spending (default), third-party-spending,
+                                independent-expenditure
 
 Each option is one function that returns its words; unit_option() and outside_option() are the only places
 that ask which option is in force (through traits.choose). current() puts the chosen words, and the sentences
@@ -28,7 +29,7 @@ OUTSIDE_ENV = "TERM_FOR_OUTSIDE_SPENDING"
 OUTSIDE_DEFAULT = "outside-spending"
 
 Unit = collections.namedtuple("Unit", "singular plural path framing", defaults=(None,))  # framing: its own front-page line
-Outside = collections.namedtuple("Outside", "term filing form")
+Outside = collections.namedtuple("Outside", "term filing form gloss", defaults=("",))  # gloss: short words beside the term in the glance line; filing "" when the term is the filing's own name
 
 
 # --------------------------------------------------------------------------- what a card is called
@@ -67,7 +68,19 @@ def outside_spending_term():
     return Outside(term="outside spending", filing="independent expenditure", form="Form 496")
 
 
-OUTSIDE_OPTIONS = {"outside-spending": outside_spending_term}
+def third_party_spending_term():
+    """Third-party spending, the Ethics Commission's term, with the filing's own name beside it in the detail."""
+    return Outside(term="third-party spending", filing="independent expenditure", form="Form 496")
+
+
+def independent_expenditure_term():
+    """Independent expenditure, the filing's own term everywhere, with 'spending by others' as a short gloss
+    beside it in the glance line. The detail box adds only the form, since the term already is the filing's name."""
+    return Outside(term="independent expenditure", filing="", form="Form 496", gloss="spending by others")
+
+
+OUTSIDE_OPTIONS = {"outside-spending": outside_spending_term, "third-party-spending": third_party_spending_term,
+                   "independent-expenditure": independent_expenditure_term}
 
 
 def outside_option(request=None):
@@ -90,7 +103,8 @@ class Words:
         self.Unit, self.Units = upper_first(unit.singular), upper_first(unit.plural)
         self.paths = tuple(sorted({make().path for make in UNIT_OPTIONS.values()}))
         self.outside, self.Outside = outside.term, upper_first(outside.term)
-        self.outside_filing = "%s, %s" % (outside.filing, outside.form)
+        self.outside_filing = ", ".join(part for part in (outside.filing, outside.form) if part)
+        self.outside_label = "%s (%s)" % (self.Outside, outside.gloss) if outside.gloss else self.Outside  # the glance line's label
         # what a first-time reader meets near the top of the front page, and again in the footer
         self.framing = unit.framing or ("A %s sets an official's exact words, the donor's stated priority and the "
                                         "money given side by side. It is a reading, not a finding." % self.unit)

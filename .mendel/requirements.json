@@ -81,6 +81,14 @@
         {
           "value": "outside-spending",
           "path": "pairing_site/wording.py:outside_spending_term"
+        },
+        {
+          "value": "third-party-spending",
+          "path": "pairing_site/wording.py:third_party_spending_term"
+        },
+        {
+          "value": "independent-expenditure",
+          "path": "pairing_site/wording.py:independent_expenditure_term"
         }
       ]
     }
