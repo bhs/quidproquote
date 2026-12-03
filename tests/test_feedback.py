@@ -96,7 +96,7 @@ class Capture(FeedbackCase):
         page = self.anon.get("/pairings/" + card["slug"]).text
         placement = self.placement()
         needles = ("Send a correction or comment", 'action="/feedback"', 'name="pairing" value="%s"' % card["slug"],
-                   'name="website"', "Speaker credit", "Donor page")
+                   'name="website"', '<option value="speaker_credit">Speaker credit', '<option value="donor_page">Donor page')
         for needle in needles:
             self.assertEqual(needle in page, not placement.own_page, needle)
         front = self.anon.get("/").text
