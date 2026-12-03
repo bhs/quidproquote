@@ -2,7 +2,7 @@
 
 Two choices are open and each has its options built in:
 
-    what a card is called   WHAT_A_CARD_IS_CALLED    pairing (default)
+    what a card is called   WHAT_A_CARD_IS_CALLED    pairing (default), card, comparison
     term for outside spending   TERM_FOR_OUTSIDE_SPENDING    outside-spending (default)
 
 Each option is one function that returns its words; unit_option() and outside_option() are the only places
@@ -27,7 +27,7 @@ OUTSIDE_TRAIT = "term-for-outside-spending"
 OUTSIDE_ENV = "TERM_FOR_OUTSIDE_SPENDING"
 OUTSIDE_DEFAULT = "outside-spending"
 
-Unit = collections.namedtuple("Unit", "singular plural path")
+Unit = collections.namedtuple("Unit", "singular plural path framing", defaults=(None,))  # framing: its own front-page line
 Outside = collections.namedtuple("Outside", "term filing form")
 
 
@@ -38,7 +38,20 @@ def pairing_unit():
     return Unit(singular="pairing", plural="pairings", path="pairings")
 
 
-UNIT_OPTIONS = {"pairing": pairing_unit}
+def card_unit():
+    """Card. The public path moves to /cards/<slug>; /pairings/<slug> redirects to it."""
+    return Unit(singular="card", plural="cards", path="cards")
+
+
+def comparison_unit():
+    """Comparison. The public path moves to /comparisons/<slug>; /pairings/<slug> redirects to it. Its front-page
+    line says each comparison sets an official's words, a donor's priority and the money side by side."""
+    return Unit(singular="comparison", plural="comparisons", path="comparisons",
+                framing="Each comparison sets an official's exact words, a donor's stated priority and the money "
+                        "given side by side. It is a reading, not a finding.")
+
+
+UNIT_OPTIONS = {"pairing": pairing_unit, "card": card_unit, "comparison": comparison_unit}
 
 
 def unit_option(request=None):
@@ -79,8 +92,8 @@ class Words:
         self.outside, self.Outside = outside.term, upper_first(outside.term)
         self.outside_filing = "%s, %s" % (outside.filing, outside.form)
         # what a first-time reader meets near the top of the front page, and again in the footer
-        self.framing = ("A %s sets an official's exact words, the donor's stated priority and the money given "
-                        "side by side. It is a reading, not a finding." % self.unit)
+        self.framing = unit.framing or ("A %s sets an official's exact words, the donor's stated priority and the "
+                                        "money given side by side. It is a reading, not a finding." % self.unit)
         self.reading_label = "Reading, not a finding."
         self.money = "Money given"
         self.money_by_committee = "Money given, by committee"

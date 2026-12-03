@@ -79,6 +79,35 @@ class OptionCode(unittest.TestCase):
         self.assertEqual(words.count(5), "5 pairings shown")
         self.assertEqual(words.empty, "No pairing has been approved yet.")
 
+    def test_the_card_option_names_the_unit_card_and_moves_the_path(self):
+        unit = wording.card_unit()
+        self.assertEqual((unit.singular, unit.plural, unit.path), ("card", "cards", "cards"))
+        words = wording.Words(unit, wording.outside_spending_term())
+        self.assertEqual((words.Unit, words.Units), ("Card", "Cards"))
+        self.assertEqual(words.url("a-b"), "/cards/a-b")
+        self.assertEqual(words.count(1), "1 card shown")
+        self.assertEqual(words.count(5), "5 cards shown")
+        self.assertEqual(words.empty, "No card has been approved yet.")
+        self.assertEqual(words.framing, "A card sets an official's exact words, the donor's stated priority and the "
+                                        "money given side by side. It is a reading, not a finding.")
+        self.assertNotIn("pairing", " ".join([words.framing, words.empty, words.no_match, words.count(2)]).lower())
+
+    def test_the_comparison_option_names_the_unit_comparison_and_says_it_in_the_lede(self):
+        unit = wording.comparison_unit()
+        self.assertEqual((unit.singular, unit.plural, unit.path), ("comparison", "comparisons", "comparisons"))
+        words = wording.Words(unit, wording.outside_spending_term())
+        self.assertEqual((words.Unit, words.Units), ("Comparison", "Comparisons"))
+        self.assertEqual(words.url("a-b"), "/comparisons/a-b")
+        self.assertEqual(words.count(1), "1 comparison shown")
+        self.assertEqual(words.count(5), "5 comparisons shown")
+        self.assertEqual(words.framing, "Each comparison sets an official's exact words, a donor's stated priority "
+                                        "and the money given side by side. It is a reading, not a finding.")
+        self.assertNotIn("pairing", " ".join([words.framing, words.empty, words.no_match]).lower())
+
+    def test_every_unit_option_is_reachable_by_its_path_and_the_others_redirect(self):
+        self.assertEqual({make().path for make in wording.UNIT_OPTIONS.values()},
+                         {"pairings", "cards", "comparisons"})
+
     def test_the_outside_spending_option_gives_the_plain_term_and_the_filing_name(self):
         term = wording.outside_spending_term()
         self.assertEqual(term.term, "outside spending")
@@ -195,10 +224,20 @@ class Pages(test_site.SiteCase):
         self.assertNotIn(">Money in", page)
 
     def test_a_card_page_uses_one_name(self):
-        res = self.client.get("/pairings/lurie-chamber-muni")
+        res = self.client.get(self.card_url("lurie-chamber-muni"))
         self.assertEqual(res.status_code, 200)
         self.assert_clean(res.text, "card page")
         self.assertIn("Money given, by committee", res.text)
+
+    def test_the_other_names_paths_redirect_to_the_one_in_force(self):
+        current = self.card_url("lurie-chamber-muni")
+        for path in wording.current().paths:
+            old = "/%s/lurie-chamber-muni" % path
+            res = self.client.get(old)
+            if old == current:
+                self.assertEqual(res.status_code, 200)
+            else:
+                self.assertEqual((res.status_code, res.headers["location"]), (301, current))
 
     def test_the_review_screen_uses_one_name_and_the_dropped_list_follows_it(self):
         self.sign_in()
@@ -217,7 +256,7 @@ class Pages(test_site.SiteCase):
         with db.session() as conn:
             rows = conn.execute("SELECT slug, card FROM pairings WHERE status = 'approved'").fetchall()
         for slug in [r["slug"] for r in rows if r["card"]["money"].get("outside_spending")]:
-            text = visible(self.client.get("/pairings/" + slug).text)
+            text = visible(self.client.get(self.card_url(slug)).text)
             self.assertIn("Outside spending, kept apart (independent expenditure, Form 496;", text)
 
 
