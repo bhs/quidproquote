@@ -42,6 +42,9 @@ class FeedbackCase(SiteCase):
         form.update(data)
         return (client or self.anon).post("/feedback", data=form)
 
+    def placement(self):
+        return feedback.placement(None)
+
     def offered(self, name):
         return any(f.name == name for f in feedback.optional_fields(None))
 
@@ -91,13 +94,36 @@ class Capture(FeedbackCase):
     def test_the_forms_are_on_the_card_page_and_the_front_page(self):
         card = self.card()
         page = self.anon.get("/pairings/" + card["slug"]).text
-        for needle in ("Send a correction or comment", 'action="/feedback"', 'name="pairing" value="%s"' % card["slug"],
-                       'name="website"', "Speaker credit", "Donor page"):
-            self.assertIn(needle, page)
+        placement = self.placement()
+        needles = ("Send a correction or comment", 'action="/feedback"', 'name="pairing" value="%s"' % card["slug"],
+                   'name="website"', "Speaker credit", "Donor page")
+        for needle in needles:
+            self.assertEqual(needle in page, not placement.own_page, needle)
         front = self.anon.get("/").text
-        self.assertIn('href="/pairings/%s#feedback"' % card["slug"], front)
+        link = "/feedback?card=" + card["slug"] if placement.own_page else "/pairings/%s#feedback" % card["slug"]
+        self.assertIn('href="%s"' % link, front)
         self.assertEqual(front.count('action="/feedback"'), 1)
         self.assertNotIn('name="pairing"', front)
+
+    def test_the_card_page_form_is_closed_or_open_as_placed(self):
+        page = self.anon.get("/pairings/" + self.card()["slug"]).text
+        self.assertEqual('<details class="feedback" id="feedback">' in page, self.placement().page == "_feedback_collapsed.html")
+        self.assertEqual('<section class="feedback" id="feedback">' in page, self.placement().page == "_feedback_open.html")
+
+    def test_the_feedback_page_is_the_form_with_the_card_title_or_goes_to_where_the_form_sits(self):
+        card = self.card()
+        res = self.anon.get("/feedback?card=" + card["slug"])
+        if self.placement().own_page:
+            self.assertEqual(res.status_code, 200)
+            self.assertIn('name="pairing" value="%s"' % card["slug"], res.text)
+            self.assertIn('About the card: <a href="/pairings/%s">' % card["slug"], res.text)
+            self.assertEqual(self.anon.get("/feedback?card=no-such-card").status_code, 404)
+            res = self.send(pairing=card["slug"], message="")  # an error shows the form again, still with the title
+            self.assertIn("About the card:", res.text)
+            self.assertEqual(self.anon.get("/feedback").status_code, 200)
+        else:
+            self.assertEqual((res.status_code, res.headers["location"]), (303, "/pairings/%s#feedback" % card["slug"]))
+            self.assertEqual(self.anon.get("/feedback").headers["location"], "/#feedback")
 
     def test_a_reply_method_on_the_form_says_only_the_maintainer_sees_it(self):
         page = self.anon.get("/").text
@@ -107,7 +133,11 @@ class Capture(FeedbackCase):
 
 class OptionCode(unittest.TestCase):
     def test_each_option_of_the_form_switches(self):
-        self.assertEqual(feedback.collapsed_under_the_card().page, "_feedback_collapsed.html")
+        self.assertEqual(feedback.collapsed_under_the_card(), feedback.Placement("_feedback_collapsed.html", "_feedback_list_link.html"))
+        self.assertEqual(feedback.open_form_below_the_card(), feedback.Placement("_feedback_open.html", "_feedback_list_link.html"))
+        separate = feedback.separate_feedback_page()
+        self.assertEqual((separate.page, separate.list_link, separate.own_page),
+                         ("", "_feedback_list_link_page.html", True))
         self.assertEqual(feedback.outlet_on().name, "outlet")
         self.assertIsNone(feedback.outlet_off())
         self.assertEqual(feedback.reply_method_on().name, "reply_method")
@@ -275,6 +305,30 @@ class WeeklyCounts(unittest.TestCase):
                 rows = conn.execute("SELECT week_start, views FROM page_views ORDER BY week_start").fetchall()
         self.assertEqual([(r["week_start"], r["views"]) for r in rows],
                          [(datetime.date(2025, 3, 3), 3), (datetime.date(2025, 3, 10), 1)])
+
+
+class Placements(FeedbackCase):
+    """Each placement's code put in place directly, so these pass whichever option the environment chooses."""
+
+    def test_the_open_form_is_a_section_with_the_form_inside(self):
+        card = self.card()
+        with mock.patch.object(feedback, "placement", lambda request: feedback.open_form_below_the_card()):
+            page = self.anon.get("/pairings/" + card["slug"]).text
+        self.assertIn('<section class="feedback" id="feedback">', page)
+        self.assertNotIn("<details class=\"feedback\"", page)
+        self.assertIn('action="/feedback"', page)
+
+    def test_the_separate_page_leaves_the_card_page_without_a_form(self):
+        card = self.card()
+        with mock.patch.object(feedback, "placement", lambda request: feedback.separate_feedback_page()):
+            page = self.anon.get("/pairings/" + card["slug"]).text
+            front = self.anon.get("/").text
+            form = self.anon.get("/feedback?card=" + card["slug"]).text
+        self.assertNotIn('action="/feedback"', page)
+        self.assertNotIn('id="feedback"', page)
+        self.assertIn('>Send feedback</a>', front)
+        self.assertIn('href="/feedback?card=%s"' % card["slug"], front)
+        self.assertIn('action="/feedback"', form)
 
 
 class Reader(unittest.TestCase):

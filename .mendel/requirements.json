@@ -50,7 +50,9 @@
       "takes_effect": "each_request",
       "default": "collapsed-under-the-card",
       "options": [
-        {"value": "collapsed-under-the-card", "path": "pairing_site/feedback.py:collapsed_under_the_card"}
+        {"value": "collapsed-under-the-card", "path": "pairing_site/feedback.py:collapsed_under_the_card"},
+        {"value": "open-form-below-the-card", "path": "pairing_site/feedback.py:open_form_below_the_card"},
+        {"value": "separate-feedback-page", "path": "pairing_site/feedback.py:separate_feedback_page"}
       ]
     },
     {

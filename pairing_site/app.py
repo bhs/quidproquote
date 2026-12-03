@@ -108,8 +108,10 @@ def create_app():
     def feedback_context(request, form=None, error="", slug=""):
         """What the feedback form and its placement need: the optional fields offered, the values to show again, the
         error to show and the card the message is about (empty for the front page)."""
-        return {"fb_fields": feedback.optional_fields(request), "fb_placement": feedback.placement(request),
-                "fb_form": form or {}, "fb_error": error, "fb_slug": slug}
+        placement = feedback.placement(request)
+        return {"fb_fields": feedback.optional_fields(request), "fb_placement": placement,
+                "fb_form": form or {}, "fb_error": error, "fb_slug": slug,
+                "fb_title": feedback.card_title(slug) if placement.own_page else ""}
 
     @app.get("/", response_class=HTMLResponse)
     def index(request: Request):
@@ -150,6 +152,18 @@ def create_app():
         proxy) or the connection's own address. It is held in memory for the window only, never stored."""
         hop = request.headers.get("x-forwarded-for", "").split(",")[-1].strip()
         return hop or (request.client.host if request.client else "unknown")
+
+    @app.get("/feedback", response_class=HTMLResponse)
+    def feedback_page(request: Request, card: str = ""):
+        """The form on a page of its own, with the card's title above it. Where the form sits on the card page
+        instead, this goes to that place."""
+        slug = card.strip()[:200]
+        if not feedback.placement(request).own_page:
+            return RedirectResponse(("/pairings/" + urllib.parse.quote(slug, safe="") if slug else "/") + "#feedback",
+                                    status_code=303)
+        if slug and not feedback.card_title(slug):
+            raise HTTPException(404, "No such pairing")
+        return render(request, "feedback.html", **feedback_context(request, slug=slug))
 
     @app.post("/feedback", response_class=HTMLResponse)
     def feedback_submit(request: Request, kind: str = Form(""), area: str = Form(""), message: str = Form(""),

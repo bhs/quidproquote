@@ -6,5 +6,5 @@
 <div class="filters"><button type="button" id="toggle-highlight" aria-pressed="true">Highlight shared words: on</button>
   <a href="/">All cards</a></div>
 {{ card_article(row, row.card, open=True) }}
-{% if row.status == 'approved' %}{% include fb_placement.page %}{% endif %}
+{% if row.status == 'approved' and fb_placement.page %}{% include fb_placement.page %}{% endif %}
 {% endblock %}

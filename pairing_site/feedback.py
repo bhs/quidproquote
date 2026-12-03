@@ -24,7 +24,9 @@ ACTIONS = {"acted": "feedback-acted", "dismissed": "feedback-dismissed"}
 GENERAL = "Front page (general)"
 
 Field = collections.namedtuple("Field", "name label maxlen note")
-Placement = collections.namedtuple("Placement", "page list_link")
+# page: the template that puts the form on a card page (empty: the card page is left as it is); list_link: the template
+# of the link a card in the front-page list carries; own_page: the form lives on /feedback?card=<slug>.
+Placement = collections.namedtuple("Placement", "page list_link own_page", defaults=(False,))
 
 PLACEMENT = traits.Trait("where-the-form-sits-on-a-card", "WHERE_THE_FORM_SITS_ON_A_CARD", "collapsed-under-the-card",
                          traits.EACH_REQUEST)
@@ -36,11 +38,21 @@ REPLY_METHOD = traits.Trait("reply-method", "REPLY_METHOD", "on", traits.EACH_RE
 
 def placement(request):
     """The dispatch: the templates that put the form on a card page and link to it from a card in the list."""
-    return traits.dispatch(PLACEMENT, request, {"collapsed-under-the-card": collapsed_under_the_card})
+    return traits.dispatch(PLACEMENT, request, {"collapsed-under-the-card": collapsed_under_the_card,
+                                                "open-form-below-the-card": open_form_below_the_card,
+                                                "separate-feedback-page": separate_feedback_page})
 
 
 def collapsed_under_the_card():
     return Placement(page="_feedback_collapsed.html", list_link="_feedback_list_link.html")
+
+
+def open_form_below_the_card():
+    return Placement(page="_feedback_open.html", list_link="_feedback_list_link.html")
+
+
+def separate_feedback_page():
+    return Placement(page="", list_link="_feedback_list_link_page.html", own_page=True)
 
 
 # --------------------------------------------------------------------------- the optional fields
@@ -101,6 +113,15 @@ def check(form, fields):
             return None, "%s: at most %d characters." % (f.label, f.maxlen)
         values[f.name] = value
     return values, ""
+
+
+def card_title(slug):
+    """The title of a published card, or an empty string when there is no such card."""
+    if not slug:
+        return ""
+    with db.session() as conn:
+        row = conn.execute("SELECT slug, card FROM pairings WHERE slug = ? AND status = 'approved'", (slug,)).fetchone()
+    return (row["card"].get("title") or row["slug"]) if row else ""
 
 
 def save(conn, pairing_id, values):
