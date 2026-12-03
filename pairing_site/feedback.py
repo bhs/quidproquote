@@ -197,9 +197,9 @@ def iso_label(monday):
     return "%d-W%02d" % (year, week)
 
 
-def weekly_report(conn):
+def weekly_report(conn, with_views=True):
     """For each ISO week (Monday to Sunday, UTC) with feedback or counted views, newest first: the entries by kind
-    in total and per card (front-page feedback has no card) and the views per card where counted."""
+    in total and per card (front-page feedback has no card) and, when `with_views`, the views per card where counted."""
     titles = {r["id"]: (r["slug"], r["card"].get("title") or r["slug"])
               for r in conn.execute("SELECT id, slug, card FROM pairings")}
     weeks = {}
@@ -210,8 +210,9 @@ def weekly_report(conn):
 
     for r in conn.execute("SELECT pairing_id, kind, created_at FROM feedback"):
         cell(week_start(r["created_at"].date()), r["pairing_id"])["counts"][r["kind"]] += 1
-    for r in conn.execute("SELECT pairing_id, week_start, views FROM page_views"):
-        cell(r["week_start"], r["pairing_id"])["views"] = r["views"]
+    if with_views:
+        for r in conn.execute("SELECT pairing_id, week_start, views FROM page_views"):
+            cell(r["week_start"], r["pairing_id"])["views"] = r["views"]
 
     report = []
     for monday in sorted(weeks, reverse=True):

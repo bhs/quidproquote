@@ -243,14 +243,36 @@ class Views(FeedbackCase):
     def test_a_reader_view_is_counted_and_the_maintainers_is_not(self):
         card = self.card()
         before = self.views_of(card["id"])
-        self.assertEqual(self.anon.get("/pairings/" + card["slug"]).status_code, 200)
-        self.assertEqual(self.views_of(card["id"]), before + 1)
-        self.assertEqual(self.admin.get("/pairings/" + card["slug"]).status_code, 200)
-        self.assertEqual(self.anon.get("/pairings/no-such-card").status_code, 404)
+        with mock.patch.object(views, "view_counting", lambda request: views.WEEKLY_TALLY):
+            self.assertEqual(self.anon.get("/pairings/" + card["slug"]).status_code, 200)
+            self.assertEqual(self.views_of(card["id"]), before + 1)
+            self.assertEqual(self.admin.get("/pairings/" + card["slug"]).status_code, 200)
+            self.assertEqual(self.anon.get("/pairings/no-such-card").status_code, 404)
         self.assertEqual(self.views_of(card["id"]), before + 1)
         with db.session() as conn:
             self.assertEqual({r["name"] for r in conn.execute("PRAGMA table_info(page_views)")},
                              {"pairing_id", "week_start", "views"})
+
+    def test_no_view_counts_records_nothing_and_the_report_says_so(self):
+        card = self.card()
+        before = self.views_of(card["id"])
+        with mock.patch.object(views, "view_counting", lambda request: views.NO_VIEW_COUNTS):
+            self.assertEqual(self.anon.get("/pairings/" + card["slug"]).status_code, 200)
+            self.send()
+            res = self.admin.get("/review/feedback/weekly")
+        self.assertEqual(self.views_of(card["id"]), before)
+        self.assertEqual(res.status_code, 200)
+        self.assertIn("Views are not recorded", res.text)
+        self.assertNotIn("<th>Views</th>", res.text)
+        self.assertNotIn("counted.", res.text)
+        self.assertIn(feedback.GENERAL, res.text)
+
+    def test_the_report_page_with_views_shows_the_views_column(self):
+        self.send()
+        with mock.patch.object(views, "view_counting", lambda request: views.WEEKLY_TALLY):
+            res = self.admin.get("/review/feedback/weekly")
+        self.assertIn("<th>Views</th>", res.text)
+        self.assertNotIn("Views are not recorded", res.text)
 
     def test_the_report_page_shows_this_week(self):
         self.send()
@@ -293,6 +315,21 @@ class WeeklyCounts(unittest.TestCase):
         by_title = {c["title"]: c for c in w10["cards"]}
         self.assertEqual((by_title["Card A"]["views"], by_title["Card B"]["views"]), (1, None))
         self.assertEqual(by_title["Card B"]["counts"]["correction"], 1)
+
+    def test_no_view_counts_leaves_the_views_out_of_the_report(self):
+        with temp_database():
+            db.migrate()
+            with db.session(write=True) as conn:
+                a = insert_pairing(conn, pairing_row("card-a", status="approved", card={"title": "Card A"}))
+                conn.execute("INSERT INTO feedback (pairing_id, kind, message) VALUES (?, 'correction', 'm')", (a,))
+            views.no_view_counts(a, today=datetime.date(2025, 3, 9))
+            views.weekly_tally_per_card(a)
+            with db.session() as conn:
+                report = feedback.weekly_report(conn, with_views=False)
+                tallied = conn.execute("SELECT count(*) AS n FROM page_views").fetchone()["n"]
+        self.assertEqual(tallied, 1)  # only the tally above wrote a row; no_view_counts wrote none
+        card = report[0]["cards"][0]
+        self.assertEqual((report[0]["total"], report[0]["views"], card["views"]), (1, 0, None))
 
     def test_the_tally_adds_one_to_the_row_of_the_card_and_the_week(self):
         with temp_database():

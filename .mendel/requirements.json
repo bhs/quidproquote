@@ -86,11 +86,12 @@
       "name": "how-card-views-are-counted",
       "description": "How views of a card page are counted for the weekly report, given that nothing the site stores says how often a card is read.",
       "env": "HOW_CARD_VIEWS_ARE_COUNTED",
-      "dispatch": "pairing_site/views.py:record_view",
+      "dispatch": "pairing_site/views.py:view_counting",
       "takes_effect": "each_request",
       "default": "weekly-tally-per-card",
       "options": [
-        {"value": "weekly-tally-per-card", "path": "pairing_site/views.py:weekly_tally_per_card", "keeps_own_data": true}
+        {"value": "weekly-tally-per-card", "path": "pairing_site/views.py:weekly_tally_per_card", "keeps_own_data": true},
+        {"value": "no-view-counts", "path": "pairing_site/no_view_counts.py:no_view_counts"}
       ]
     }
   ]

@@ -4,9 +4,11 @@ The weekly tally adds one to the row of the card and the week (starting Monday, 
 the maintainer's. It keeps no address, referrer, browser or visitor id, and no count finer than a week.
 """
 
+import collections
 import datetime
 
 from . import db, traits
+from .no_view_counts import no_view_counts
 
 VIEWS = traits.Trait("how-card-views-are-counted", "HOW_CARD_VIEWS_ARE_COUNTED", "weekly-tally-per-card",
                      traits.EACH_REQUEST)
@@ -17,9 +19,15 @@ def week_start(day):
     return day - datetime.timedelta(days=day.weekday())
 
 
-def record_view(request, pairing_id):
-    """The dispatch: counts one view of the card, the way the chosen option does."""
-    traits.dispatch(VIEWS, request, {"weekly-tally-per-card": weekly_tally_per_card}, pairing_id)
+# record: called with the card's id on a reader's view of its page; recorded: whether the weekly report has views to show.
+Counting = collections.namedtuple("Counting", "record recorded")
+
+
+def view_counting(request):
+    """The dispatch: how card views are counted now, as a Counting (what to call on a view, and whether views are
+    recorded for the weekly report to show)."""
+    return traits.dispatch(VIEWS, request, {"weekly-tally-per-card": lambda: WEEKLY_TALLY,
+                                            "no-view-counts": lambda: NO_VIEW_COUNTS})
 
 
 def weekly_tally_per_card(pairing_id, today=None):
@@ -27,3 +35,7 @@ def weekly_tally_per_card(pairing_id, today=None):
         conn.execute("INSERT INTO page_views (pairing_id, week_start, views) VALUES (?, ?, 1) "
                      "ON CONFLICT (pairing_id, week_start) DO UPDATE SET views = views + 1",
                      (pairing_id, week_start(today or db.today())))
+
+
+WEEKLY_TALLY = Counting(record=weekly_tally_per_card, recorded=True)
+NO_VIEW_COUNTS = Counting(record=no_view_counts, recorded=False)
