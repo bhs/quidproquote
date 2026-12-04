@@ -132,7 +132,7 @@ def create_app():
         response = render(request, "pairing.html", row=row, **feedback_context(request, slug=row["slug"]))
         if not admin(request):  # the maintainer's own visits are never counted
             try:
-                views.view_counting(request).record(row["id"])
+                views.weekly_tally_per_card(row["id"])
             except Exception as exc:  # a view that could not be counted never costs the reader the page
                 logs.emit("error", "card view not counted", error=str(exc) or type(exc).__name__)
         return response
@@ -361,10 +361,9 @@ def create_app():
     @app.get("/review/feedback/weekly", response_class=HTMLResponse)
     def feedback_weekly(request: Request):
         require_admin(request)
-        views_recorded = views.view_counting(request).recorded
         with db.session() as conn:
-            weeks = feedback.weekly_report(conn, with_views=views_recorded)
-        return render(request, "feedback_weekly.html", weeks=weeks, kinds=feedback.KINDS, views_recorded=views_recorded)
+            weeks = feedback.weekly_report(conn)
+        return render(request, "feedback_weekly.html", weeks=weeks, kinds=feedback.KINDS)
 
     # ------------------------------------------------------------------ the priority form
 

@@ -51,7 +51,6 @@
       "default": "collapsed-under-the-card",
       "options": [
         {"value": "collapsed-under-the-card", "path": "pairing_site/feedback.py:collapsed_under_the_card"},
-        {"value": "open-form-below-the-card", "path": "pairing_site/feedback.py:open_form_below_the_card"},
         {"value": "separate-feedback-page", "path": "pairing_site/feedback.py:separate_feedback_page"}
       ]
     },
@@ -79,19 +78,6 @@
       "options": [
         {"value": "on", "path": "pairing_site/feedback.py:reply_method_on"},
         {"value": "off", "path": "pairing_site/feedback.py:reply_method_off"}
-      ]
-    },
-    {
-      "kind": "trait",
-      "name": "how-card-views-are-counted",
-      "description": "How views of a card page are counted for the weekly report, given that nothing the site stores says how often a card is read.",
-      "env": "HOW_CARD_VIEWS_ARE_COUNTED",
-      "dispatch": "pairing_site/views.py:view_counting",
-      "takes_effect": "each_request",
-      "default": "weekly-tally-per-card",
-      "options": [
-        {"value": "weekly-tally-per-card", "path": "pairing_site/views.py:weekly_tally_per_card", "keeps_own_data": true},
-        {"value": "no-view-counts", "path": "pairing_site/no_view_counts.py:no_view_counts"}
       ]
     }
   ]

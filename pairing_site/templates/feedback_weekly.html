@@ -2,30 +2,25 @@
 {% block title %}Weekly report{% endblock %}
 {% block content %}
 <h1>Weekly report</h1>
-{% if views_recorded %}
 <p class="lede">Feedback entries by kind for each ISO week (Monday to Sunday, UTC), in total and per card, with the number of
 times each card's page was opened that week. Views are a tally per card and week; the maintainer's own visits are not
 counted and nothing about the visitors is kept. A dash means no view was counted. <a href="/review/feedback">Feedback queue</a></p>
-{% else %}
-<p class="lede">Feedback entries by kind for each ISO week (Monday to Sunday, UTC), in total and per card.
-Views are not recorded: nothing counts how often a card's page is opened. <a href="/review/feedback">Feedback queue</a></p>
-{% endif %}
 {% for w in weeks %}
 <h2>{{ w.label }}: {{ w.week_start }} to {{ w.week_end }}</h2>
 <p>{{ w.total }} entr{{ 'y' if w.total == 1 else 'ies' }}:
   {% for key, label in kinds %}{{ label }} {{ w.totals.get(key, 0) }}{{ ', ' if not loop.last }}{% endfor %}.
-  {% if views_recorded %}{{ w.views }} card view{{ '' if w.views == 1 else 's' }} counted.{% endif %}</p>
+  {{ w.views }} card view{{ '' if w.views == 1 else 's' }} counted.</p>
 <table class="rows weekly">
-  <thead><tr><th>Card</th>{% for key, label in kinds %}<th>{{ label }}</th>{% endfor %}<th>All entries</th>{% if views_recorded %}<th>Views</th>{% endif %}</tr></thead>
+  <thead><tr><th>Card</th>{% for key, label in kinds %}<th>{{ label }}</th>{% endfor %}<th>All entries</th><th>Views</th></tr></thead>
   <tbody>
   {% for c in w.cards %}
   <tr><td>{% if c.slug %}<a href="/pairings/{{ c.slug }}">{{ c.title }}</a>{% else %}{{ c.title }}{% endif %}</td>
     {% for key, label in kinds %}<td class="num">{{ c.counts.get(key, 0) }}</td>{% endfor %}
-    <td class="num">{{ c.total }}</td>{% if views_recorded %}<td class="num">{{ c.views if c.views is not none else ('' if not c.slug else '-') }}</td>{% endif %}</tr>
+    <td class="num">{{ c.total }}</td><td class="num">{{ c.views if c.views is not none else ('' if not c.slug else '-') }}</td></tr>
   {% endfor %}
   </tbody>
 </table>
 {% else %}
-<p>Nothing yet: no feedback has been sent{% if views_recorded %} and no card view has been counted{% endif %}.</p>
+<p>Nothing yet: no feedback has been sent and no card view has been counted.</p>
 {% endfor %}
 {% endblock %}

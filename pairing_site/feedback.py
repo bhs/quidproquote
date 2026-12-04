@@ -39,16 +39,11 @@ REPLY_METHOD = traits.Trait("reply-method", "REPLY_METHOD", "on", traits.EACH_RE
 def placement(request):
     """The dispatch: the templates that put the form on a card page and link to it from a card in the list."""
     return traits.dispatch(PLACEMENT, request, {"collapsed-under-the-card": collapsed_under_the_card,
-                                                "open-form-below-the-card": open_form_below_the_card,
                                                 "separate-feedback-page": separate_feedback_page})
 
 
 def collapsed_under_the_card():
     return Placement(page="_feedback_collapsed.html", list_link="_feedback_list_link.html")
-
-
-def open_form_below_the_card():
-    return Placement(page="_feedback_open.html", list_link="_feedback_list_link.html")
 
 
 def separate_feedback_page():
@@ -197,9 +192,9 @@ def iso_label(monday):
     return "%d-W%02d" % (year, week)
 
 
-def weekly_report(conn, with_views=True):
+def weekly_report(conn):
     """For each ISO week (Monday to Sunday, UTC) with feedback or counted views, newest first: the entries by kind
-    in total and per card (front-page feedback has no card) and, when `with_views`, the views per card where counted."""
+    in total and per card (front-page feedback has no card) and the views per card where counted."""
     titles = {r["id"]: (r["slug"], r["card"].get("title") or r["slug"])
               for r in conn.execute("SELECT id, slug, card FROM pairings")}
     weeks = {}
@@ -210,9 +205,8 @@ def weekly_report(conn, with_views=True):
 
     for r in conn.execute("SELECT pairing_id, kind, created_at FROM feedback"):
         cell(week_start(r["created_at"].date()), r["pairing_id"])["counts"][r["kind"]] += 1
-    if with_views:
-        for r in conn.execute("SELECT pairing_id, week_start, views FROM page_views"):
-            cell(r["week_start"], r["pairing_id"])["views"] = r["views"]
+    for r in conn.execute("SELECT pairing_id, week_start, views FROM page_views"):
+        cell(r["week_start"], r["pairing_id"])["views"] = r["views"]
 
     report = []
     for monday in sorted(weeks, reverse=True):
