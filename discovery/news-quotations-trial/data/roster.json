@@ -1,0 +1,25 @@
+{
+  "as_of": "2026-11",
+  "note": "Starter roster of sitting officials, to be extended. SF names are the Board roster recorded in discovery/quote-attribution-check/findings.md plus Mayor Lurie (recalled). Oakland and San Jose mayors, and the Alameda County board, are from search extracts read in this research (Wikipedia, Alameda County Registrar page, Santa Clara County Registrar page). Seats elected in November 2026 are not yet seated.",
+  "officials": [
+    {"name": "Daniel Lurie", "title": "Mayor", "jurisdiction": "San Francisco", "county": "San Francisco"},
+    {"name": "Connie Chan", "title": "Supervisor", "jurisdiction": "San Francisco", "county": "San Francisco", "district": 1},
+    {"name": "Stephen Sherrill", "title": "Supervisor", "jurisdiction": "San Francisco", "county": "San Francisco", "district": 2},
+    {"name": "Danny Sauter", "title": "Supervisor", "jurisdiction": "San Francisco", "county": "San Francisco", "district": 3},
+    {"name": "Alan Wong", "title": "Supervisor", "jurisdiction": "San Francisco", "county": "San Francisco", "district": 4},
+    {"name": "Bilal Mahmood", "title": "Supervisor", "jurisdiction": "San Francisco", "county": "San Francisco", "district": 5},
+    {"name": "Matt Dorsey", "title": "Supervisor", "jurisdiction": "San Francisco", "county": "San Francisco", "district": 6},
+    {"name": "Myrna Melgar", "title": "Supervisor", "jurisdiction": "San Francisco", "county": "San Francisco", "district": 7},
+    {"name": "Rafael Mandelman", "title": "Supervisor", "jurisdiction": "San Francisco", "county": "San Francisco", "district": 8},
+    {"name": "Jackie Fielder", "title": "Supervisor", "jurisdiction": "San Francisco", "county": "San Francisco", "district": 9},
+    {"name": "Shamann Walton", "title": "Supervisor", "jurisdiction": "San Francisco", "county": "San Francisco", "district": 10},
+    {"name": "Chyanne Chen", "title": "Supervisor", "jurisdiction": "San Francisco", "county": "San Francisco", "district": 11},
+    {"name": "Barbara Lee", "title": "Mayor", "jurisdiction": "Oakland", "county": "Alameda"},
+    {"name": "Matt Mahan", "title": "Mayor", "jurisdiction": "San Jose", "county": "Santa Clara"},
+    {"name": "David Haubert", "title": "Supervisor", "jurisdiction": "Alameda County", "county": "Alameda", "district": 1},
+    {"name": "Elisa Márquez", "title": "Supervisor", "jurisdiction": "Alameda County", "county": "Alameda", "district": 2},
+    {"name": "Lena Tam", "title": "Supervisor", "jurisdiction": "Alameda County", "county": "Alameda", "district": 3},
+    {"name": "Nate Miley", "title": "Supervisor", "jurisdiction": "Alameda County", "county": "Alameda", "district": 4},
+    {"name": "Nikki Fortunato Bas", "title": "Supervisor", "jurisdiction": "Alameda County", "county": "Alameda", "district": 5}
+  ]
+}

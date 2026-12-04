@@ -40,6 +40,14 @@
       "name": "FETCH_CONTACT_EMAIL",
       "description": "The contact email put in the user agent of the site's fetching, so the sources can reach the maintainer.",
       "demo_value": "maintainer@example.org"
+    },
+    {
+      "kind": "secret",
+      "name": "NEWSDATA_API_KEY",
+      "description": "API key of the owner's Newsdata.io account, used by the news quotations trial to search news for quotes of Bay Area officials.",
+      "console_url": "https://newsdata.io/api-key",
+      "provider": "newsdata",
+      "needed_by": ["results"]
     }
   ]
 }
