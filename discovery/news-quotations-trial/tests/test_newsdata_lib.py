@@ -55,6 +55,28 @@ class JudgeTests(unittest.TestCase):
         self.assertTrue(any(q["kept"] for q in j["quotes"]))
 
 
+class VerificationTests(unittest.TestCase):
+    def test_kept_quote_is_rechecked_against_full_text_and_keeps_printed_punctuation(self):
+        body = ('Mayor Daniel Lurie said \u201cwe don\u2019t intend to wait for the state to act on housing,\u201d '
+                'at San Francisco City Hall on Tuesday, according to the full report that runs on.')
+        j = nd.evaluate_article(dict(ART, content=body), None, ROSTER)
+        kept = [q for q in j["quotes"] if q["kept"]]
+        self.assertEqual(len(kept), 1)
+        self.assertIn("don\u2019t", kept[0]["quote"])
+        self.assertTrue(kept[0]["verification"]["verified"])
+        self.assertEqual(kept[0]["verification"]["source"], "newsdata_content")
+
+    def test_text_no_longer_than_summary_verifies_nothing(self):
+        v = nd.verify_against_full_text("we will build it", '"we will build it"', "newsdata_content",
+                                        summary='"we will build it"')
+        self.assertFalse(v["verified"])
+
+    def test_words_outside_quotation_marks_do_not_verify(self):
+        text = "Mayor Lurie said we will build the new library by next spring, no matter what. " * 3
+        v = nd.verify_against_full_text("we will build the new library by next spring", text, "publisher_page")
+        self.assertFalse(v["verified"])
+
+
 class ClientTests(unittest.TestCase):
     def test_queries_fit_plan_limit(self):
         for item in nd.build_queries(ROSTER):

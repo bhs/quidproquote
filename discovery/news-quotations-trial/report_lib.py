@@ -13,7 +13,7 @@ def aggregate(judged, roster):
             reasons[why.split(":")[0]] += 1
         for q in j["quotes"]:
             for why in q["reasons"]:
-                reasons[why] += 1
+                reasons[why.split(":")[0]] += 1
             if q.get("on_roster"):
                 row = coverage[q["jurisdiction"]]
                 row["articles"].add(j["url"])
@@ -31,6 +31,16 @@ def aggregate(judged, roster):
 
 def _cell(text):
     return str(text).replace("|", "\\|").replace("\n", " ")
+
+
+def _verification(article, quote):
+    v = quote.get("verification") or {}
+    where = {"newsdata_content": "full text returned by Newsdata.io",
+             "publisher_page": "the publisher's own page, read at the article link"}.get(v.get("source"), v.get("source"))
+    if not v.get("verified"):
+        return "no"
+    return "yes, in %s (%d characters); the words stand between quotation marks at character %d" % (
+        where, v["text_chars"], v["offset"])
 
 
 def render_markdown(summary, agg, roster):
@@ -53,7 +63,7 @@ def render_markdown(summary, agg, roster):
                 "- Role as the article gives it: %s" % q["role_phrase"],
                 "- Date: %s (%s)" % (date, "page" if a["date_page"] else "service publication date"),
                 "- Outlet: %s; link: %s" % (a["outlet"], a["url"]),
-                "- Checked against: %s" % a["checked_against"],
+                "- Checked against the article's full text: %s" % _verification(a, q),
                 "- Context: %s" % q["context"], ""]
     out += ["## Coverage by jurisdiction (articles with a quote of a listed official)", "",
             "| Jurisdiction | Articles | Kept quotes | Outlets (articles) | Officials quoted |", "|---|---|---|---|---|"]

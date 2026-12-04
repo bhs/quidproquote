@@ -2,8 +2,8 @@
 
 ## Not found
 
-- **Any counted instance.** The trial needs the owner's Newsdata.io key (`NEWSDATA_API_KEY`) and has not been run, so no quote has been taken from a Newsdata.io article. No other source stands in, because the Proof Point requires articles reached through that account.
-- **Whether the owner's plan returns full article text.** The documentation says paid plans do; the owner's plan is not on record. `results.md` will show it.
+- **Any counted instance in this file.** Instances live only in `results.md`, written by a run with the owner's `NEWSDATA_API_KEY`. No other source stands in, because the Proof Point requires articles reached through that account.
+- **Whether the owner's plan returns full article text.** The documentation says paid plans do; the owner's plan is not on record. the "Service text" table of `results.md` shows it.
 - **Per-jurisdiction local news coverage.** The coverage table exists in the script's output only.
 
 ## To ask

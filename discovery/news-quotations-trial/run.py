@@ -3,7 +3,7 @@
 Reads NEWSDATA_API_KEY (required; the run stops with an error without it). Optional settings:
 NEWSDATA_BASE_URL (default: the version 2 news endpoint), NEWSDATA_MAX_REQUESTS (default 30 searches),
 NEWSDATA_PAGES (result pages per query, default 2), NEWSDATA_MAX_PAGE_FETCHES (publisher pages read, default 80),
-NEWSDATA_FROM_DATE (YYYY-MM-DD, optional).
+NEWSDATA_FROM_DATE (YYYY-MM-DD, optional), NEWSDATA_PAGE_BUDGET_S (seconds spent reading publisher pages, default 240).
 """
 import json
 import os
@@ -57,12 +57,13 @@ def main():
         api_key, roster, base, int(os.environ.get("NEWSDATA_MAX_REQUESTS", "30")),
         int(os.environ.get("NEWSDATA_PAGES", "2")), os.environ.get("NEWSDATA_FROM_DATE", ""))
     fetch_cap, fetched, judged = int(os.environ.get("NEWSDATA_MAX_PAGE_FETCHES", "80")), 0, []
+    deadline = time.monotonic() + int(os.environ.get("NEWSDATA_PAGE_BUDGET_S", "240"))
     for art in articles.values():
         page = None
-        if nd.full_text_state(art) != "full" and art["url"] and fetched < fetch_cap:
+        if nd.full_text_state(art) != "full" and art["url"] and fetched < fetch_cap and time.monotonic() < deadline:
             fetched += 1
             try:
-                page = nd.fetch_page(art["url"])
+                page = nd.fetch_page(art["url"], timeout=15)
             except Exception as err:  # the page is recorded as unreadable, the article as unchecked
                 art["page_error"] = "%s: %s" % (type(err).__name__, err)
         j = nd.evaluate_article(art, page, roster)

@@ -160,12 +160,44 @@ def fetch_page(url, timeout=30):
     return parse_page(raw.decode(charset, "replace"))
 
 
+_FOLD = str.maketrans({"\u2019": "'", "\u2018": "'", "\u201c": '"', "\u201d": '"', "\u2013": "-", "\u2014": "-",
+                       "\u00a0": " "})
+
+
+def tidy(text):
+    """Unescape HTML and collapse whitespace; every character the article printed is kept."""
+    return re.sub(r"\s+", " ", html.unescape(text)).strip()
+
+
+def fold(text):
+    """Map curly quotes, dashes and no-break spaces to plain ones, one character for one, so offsets carry over."""
+    return text.translate(_FOLD)
+
+
 def squash(text):
     """Normalise quote marks, dashes and whitespace so a quote can be compared with the article text."""
-    text = html.unescape(text)
-    text = text.replace("\u2019", "'").replace("\u2018", "'").replace("\u201c", '"').replace("\u201d", '"')
-    text = text.replace("\u2013", "-").replace("\u2014", "-").replace("\u00a0", " ")
-    return re.sub(r"\s+", " ", text).strip()
+    return fold(tidy(text))
+
+
+def verify_against_full_text(quote, body, source, summary=""):
+    """Second, separate check of a kept quote: it must stand in quotation marks in the article's full text.
+
+    `source` names where the text came from (newsdata_content or publisher_page). Text no longer than the
+    service's own summary is not a full text and cannot verify anything.
+    """
+    text = squash(body)
+    needle = squash(quote)
+    summary_len = len((summary or "").strip())
+    result = {"verified": False, "source": source, "text_chars": len(text), "offset": -1}
+    if not text or len(text) <= summary_len + 40:
+        result["problem"] = "text is no longer than the summary"
+        return result
+    at = text.find('"' + needle + '"')
+    if at < 0:
+        result["problem"] = "exact words not found between quotation marks in the full text"
+        return result
+    result.update(verified=True, offset=at + 1)
+    return result
 
 
 # ------------------------------------------------------------------------------------------ the checks
@@ -230,10 +262,11 @@ def evaluate_article(article, page, roster):
         "date_service": article["published_at"], "date_page": date_page,
         "service_text": state, "checked_against": checked, "quotes": [], "article_reasons": [],
     }
-    lines = [squash(x) for x in (body or article["summary"]).split("\n") if x.strip()]
+    raw_lines = [tidy(x) for x in (body or article["summary"]).split("\n") if x.strip()]
+    lines = [fold(x) for x in raw_lines]  # same length as raw_lines, so spans index both
     whole = " ".join(lines)
     attributed = 0
-    for line in lines:
+    for line, raw_line in zip(lines, raw_lines):
         for start, end, quote, words in quote_spans(line):
             before, after = line[max(0, start - 250):start], line[end:end + 250]
             segment = before + " " + after
@@ -242,7 +275,8 @@ def evaluate_article(article, page, roster):
             if not people and not generic:
                 continue
             attributed += 1
-            rec = {"quote": quote, "context": line[max(0, start - 160):end + 160], "reasons": []}
+            printed = raw_line[start + 1:end - 1].strip()  # the words with the article's own punctuation
+            rec = {"quote": printed, "context": raw_line[max(0, start - 160):end + 160], "reasons": []}
             if people:
                 p = people[0]
                 phrase = role_phrase(p, whole)
@@ -268,6 +302,10 @@ def evaluate_article(article, page, roster):
                 rec["reasons"].append("no_article_text_only_summary")
             elif quote not in squash(body):
                 rec["reasons"].append("not_found_in_article_text")
+            else:
+                rec["verification"] = verify_against_full_text(printed, body, checked, article["summary"])
+                if not rec["verification"]["verified"]:
+                    rec["reasons"].append("full_text_recheck_failed: " + rec["verification"]["problem"])
             if not (date_page or article["published_at"]):
                 rec["reasons"].append("no_date")
             rec["kept"] = not rec["reasons"]
