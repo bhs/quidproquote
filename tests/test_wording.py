@@ -2,10 +2,8 @@
 screen under the option in force (whichever the environment chose): one name for what a card shows, no word that
 puts money first or hints at a cause, and the same framing line on the front page and in the footer."""
 
-import json
 import os
 import re
-import tempfile
 import unittest
 from html.parser import HTMLParser
 from unittest import mock
@@ -157,76 +155,18 @@ class OptionCode(unittest.TestCase):
                 self.assertFalse([b for b in BANNED if b in text.lower()], text)
 
 
-class Reader(unittest.TestCase):
-    """The reader with a choice of its own (not the site's)."""
+class Dispatch(unittest.TestCase):
+    """The two dispatches of the words take the option from the request's mark, through the Trait Reader."""
 
-    OPTIONS = ("one", "two", "three")
-
-    def setUp(self):
-        self.folder = tempfile.TemporaryDirectory()
-        self.addCleanup(self.folder.cleanup)
-        self.path = os.path.join(self.folder.name, "order.json")
-        self.clock = [100.0]
-        patcher = mock.patch.object(traits.time, "monotonic", lambda: self.clock[0])
-        patcher.start()
-        self.addCleanup(patcher.stop)
-        env = mock.patch.dict(os.environ, {})
-        env.start()
-        self.addCleanup(env.stop)
-        for name in (traits.ORDER_FILE_ENV, traits.HEADER_ENV, "READER_TEST_CHOICE"):
-            os.environ.pop(name, None)
-
-    def choose(self, request=None, per_request=False):
-        return traits.choose("reader-test", "READER_TEST_CHOICE", self.OPTIONS, "one", request, per_request)
-
-    def write_order(self, variant, mtime, state="ENABLED"):
-        with open(self.path, "w") as fh:
-            json.dump({"flags": {"reader-test": {"state": state, "variants": {variant: variant},
-                                                 "defaultVariant": variant}}}, fh)
-        os.utime(self.path, (mtime, mtime))
-
-    def test_the_default_applies_when_nothing_is_set(self):
-        self.assertEqual(self.choose(), "one")
-
-    def test_the_environment_variable_chooses_only_an_option(self):
-        os.environ["READER_TEST_CHOICE"] = "two"
-        self.assertEqual(self.choose(), "two")
-        os.environ["READER_TEST_CHOICE"] = "nonsense"
-        self.assertEqual(self.choose(), "one")
-
-    def test_the_order_file_beats_the_variable_and_is_read_again_when_it_changes(self):
-        os.environ["READER_TEST_CHOICE"] = "two"
-        os.environ[traits.ORDER_FILE_ENV] = self.path
-        self.write_order("three", 1000)
-        self.assertEqual(self.choose(), "three")
-        self.write_order("one", 2000)
-        self.assertEqual(self.choose(), "three")  # looked at once a second at most
-        self.clock[0] += 2
-        self.assertEqual(self.choose(), "one")
-        self.write_order("one", 3000, state="DISABLED")
-        self.clock[0] += 2
-        self.assertEqual(self.choose(), "two")  # a disabled flag says nothing, so the variable chooses
-
-    def test_a_missing_or_malformed_file_keeps_the_last_values_and_never_raises(self):
-        os.environ[traits.ORDER_FILE_ENV] = self.path
-        self.assertEqual(self.choose(), "one")
-        self.write_order("three", 1000)
-        self.clock[0] += 2
-        self.assertEqual(self.choose(), "three")
-        with open(self.path, "w") as fh:
-            fh.write("{not json")
-        os.utime(self.path, (2000, 2000))
-        self.clock[0] += 2
-        self.assertEqual(self.choose(), "three")
-
-    def test_the_request_mark_is_read_only_for_a_per_request_choice_and_only_when_the_header_is_named(self):
-        request = mock.Mock(headers={"X-Options": "other=two, reader-test=three"})
-        self.assertEqual(self.choose(request, per_request=True), "one")  # no header named
-        os.environ[traits.HEADER_ENV] = "X-Options"
-        self.assertEqual(self.choose(request, per_request=True), "three")
-        self.assertEqual(self.choose(request, per_request=False), "one")
-        self.assertEqual(self.choose(mock.Mock(headers={"X-Options": "reader-test=unknown"}), per_request=True), "one")
-        self.assertEqual(self.choose(mock.Mock(headers={}), per_request=True), "one")
+    def test_each_option_is_reached_through_its_dispatch_with_the_request(self):
+        header = "X-Options"
+        with mock.patch.dict(os.environ, {traits.HEADER_ENV: header}):
+            for option, make in wording.UNIT_OPTIONS.items():
+                request = mock.Mock(headers={header: "what-a-card-is-called=%s" % option})
+                self.assertEqual(wording.unit_option(request), make())
+            for option, make in wording.OUTSIDE_OPTIONS.items():
+                request = mock.Mock(headers={header: "term-for-outside-spending=%s" % option})
+                self.assertEqual(wording.outside_option(request), make())
 
 
 class Pages(test_site.SiteCase):

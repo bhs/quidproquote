@@ -7,7 +7,7 @@ Two choices are open and each has its options built in:
                                 independent-expenditure
 
 Each option is one function that returns its words; unit_option() and outside_option() are the only places
-that ask which option is in force (through traits.choose). current() puts the chosen words, and the sentences
+that ask which option is in force (through traits.dispatch). current() puts the chosen words, and the sentences
 built from them, in one Words object that the templates (as `W` and the `words` global) and the Python labels
 in pipeline.glance(), worker.py, status.py, spotcheck.py and app.py read. To rename the unit, add an option
 here; nothing else holds the name as a literal. Internal keys (the pairings table, pairings_pending in the
@@ -20,13 +20,9 @@ import collections
 
 from . import traits
 
-UNIT_TRAIT = "what-a-card-is-called"
-UNIT_ENV = "WHAT_A_CARD_IS_CALLED"
-UNIT_DEFAULT = "pairing"
-
-OUTSIDE_TRAIT = "term-for-outside-spending"
-OUTSIDE_ENV = "TERM_FOR_OUTSIDE_SPENDING"
-OUTSIDE_DEFAULT = "outside-spending"
+UNIT_TRAIT = traits.Trait("what-a-card-is-called", "WHAT_A_CARD_IS_CALLED", "pairing", traits.EACH_REQUEST)
+OUTSIDE_TRAIT = traits.Trait("term-for-outside-spending", "TERM_FOR_OUTSIDE_SPENDING", "outside-spending",
+                             traits.EACH_REQUEST)
 
 Unit = collections.namedtuple("Unit", "singular plural path framing", defaults=(None,))  # framing: its own front-page line
 Outside = collections.namedtuple("Outside", "term filing form gloss", defaults=("",))  # gloss: short words beside the term in the glance line; filing "" when the term is the filing's own name
@@ -57,8 +53,7 @@ UNIT_OPTIONS = {"pairing": pairing_unit, "card": card_unit, "comparison": compar
 
 def unit_option(request=None):
     """The unit's words in force. The choice is made per request, so a request's mark can give it another option."""
-    key = traits.choose(UNIT_TRAIT, UNIT_ENV, tuple(UNIT_OPTIONS), UNIT_DEFAULT, request, per_request=True)
-    return UNIT_OPTIONS[key]()
+    return traits.dispatch(UNIT_TRAIT, request, UNIT_OPTIONS)
 
 
 # --------------------------------------------------------------------------- the term for outside spending
@@ -85,8 +80,7 @@ OUTSIDE_OPTIONS = {"outside-spending": outside_spending_term, "third-party-spend
 
 def outside_option(request=None):
     """The words for spending by others in force, chosen per request like the unit."""
-    key = traits.choose(OUTSIDE_TRAIT, OUTSIDE_ENV, tuple(OUTSIDE_OPTIONS), OUTSIDE_DEFAULT, request, per_request=True)
-    return OUTSIDE_OPTIONS[key]()
+    return traits.dispatch(OUTSIDE_TRAIT, request, OUTSIDE_OPTIONS)
 
 
 # --------------------------------------------------------------------------- everything built from the choices

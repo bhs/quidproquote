@@ -1,0 +1,27 @@
+{# The feedback form. Needs fb_fields (the optional fields offered), fb_form (values to show again), fb_error and fb_slug (the card, or empty for the front page). #}
+<form method="post" action="/feedback" class="feedback-form">
+  {% if fb_error %}<p class="error" role="alert">{{ fb_error }}</p>{% endif %}
+  {% if fb_slug %}<input type="hidden" name="pairing" value="{{ fb_slug }}">{% endif %}
+  <p class="small">{% if fb_slug %}About this {{ W.unit }}. {% else %}About the site in general; to report a problem with one {{ W.unit }}, use the link on that {{ W.unit }}. {% endif %}The maintainer reads every message; no one is emailed and no account is needed.</p>
+  <div class="fb-row">
+    <label>What kind of message is it?
+      <select name="kind" required>
+        {% for key, label in FEEDBACK_KINDS %}<option value="{{ key }}"{% if fb_form.get('kind', 'correction') == key %} selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select></label>
+    <label>If it is a correction, what is it about?
+      <select name="area">
+        <option value="">Not sure</option>
+        {% for key, label in FEEDBACK_AREAS %}<option value="{{ key }}"{% if fb_form.get('area', '') == key %} selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select></label>
+  </div>
+  <label class="fb-wide">Your message
+    <textarea name="message" rows="4" maxlength="{{ FEEDBACK_MESSAGE_MAX }}" required>{{ fb_form.get('message', '') }}</textarea></label>
+  {% for f in fb_fields %}
+  <label class="fb-wide">{{ f.label }}
+    <input type="text" name="{{ f.name }}" maxlength="{{ f.maxlen }}" value="{{ fb_form.get(f.name, '') }}"></label>
+  {% if f.note %}<p class="small fb-note">{{ f.note }}</p>{% endif %}
+  {% endfor %}
+  <div class="hp" aria-hidden="true"><label>Leave this field empty
+    <input type="text" name="website" tabindex="-1" autocomplete="off" value=""></label></div>
+  <button type="submit">Send</button>
+</form>
