@@ -11,9 +11,9 @@ from pairing_site import db, reference, status, worker
 from helpers import temp_database
 
 TABLES = {"meetings", "donor_priorities", "source_data", "pairings", "dropped_pairs", "audit_log", "progress",
-          "worker_state", "schema_migrations", "feedback", "page_views"}
+          "worker_state", "schema_migrations"}
 
-MIGRATIONS = ["001_init.sql", "002_reported_priorities.sql", "003_feedback.sql"]
+MIGRATIONS = ["001_init.sql", "002_reported_priorities.sql"]
 
 
 def pairing_row(slug, **extra):

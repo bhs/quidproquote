@@ -1,5 +1,5 @@
 {% from "_source.html" import source_label %}
-{% macro card_article(row, card, queue=False, open=False, list_link='') %}
+{% macro card_article(row, card, queue=False, open=False) %}
 {% set q = card.quote %}
 {% set T = card.highlight %}
 {% set credit = card.speaker_credit %}
@@ -120,6 +120,5 @@
       {% for u in card.sources.donor_pages %}<a href="{{ u }}">{{ u.split('//')[-1].split('/')[0] }}</a>{{ ', ' if not loop.last }}{% endfor %};
       filing ids, <a href="{{ card.sources.dataset_url }}">Transactions dataset</a>: {{ card.sources.filing_ids|join(', ') }}; money retrieved {{ card.sources.money_retrieved }}.</div>
   </details>
-  {% if list_link and not open and not queue %}{% include list_link %}{% endif %}
 </article>
 {% endmacro %}

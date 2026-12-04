@@ -19,14 +19,10 @@ recording.</p>
 </div>
 <div id="cards">
 {% for row in rows %}
-  {{ card_article(row, row.card, list_link=fb_placement.list_link) }}
+  {{ card_article(row, row.card) }}
 {% else %}
   <p>No pairing has been approved yet.</p>
 {% endfor %}
 </div>
 <p id="no-match" class="small" hidden>No card matches this official and donor.</p>
-<section class="feedback general" id="feedback">
-  <h2>Send a correction or comment</h2>
-  {% include "_feedback_form.html" %}
-</section>
 {% endblock %}

@@ -17,7 +17,7 @@ import json
 import os
 import sys
 
-from . import db, pipeline, priorities, reference, sources, views
+from . import db, pipeline, priorities, reference, sources
 
 import build_map as bm  # noqa: E402
 import ff_lib as ff  # noqa: E402
@@ -25,8 +25,7 @@ import fmap_lib as fl  # noqa: E402
 import pairing_cards as pc  # noqa: E402
 
 SEED_ACTOR = "seed"
-DATA_TABLES = ("audit_log", "progress", "dropped_pairs", "feedback", "page_views", "pairings", "donor_priorities",
-               "meetings", "source_data")
+DATA_TABLES = ("audit_log", "progress", "dropped_pairs", "pairings", "donor_priorities", "meetings", "source_data")
 
 
 def _ffp(name):
@@ -193,45 +192,6 @@ def add_demo_report(conn):
     db.audit(conn, SEED_ACTOR, "priority edited", None, json.dumps({"key": row["key"], "before": before}, default=str))
 
 
-DEMO_FEEDBACK = (  # (card index or None for the front page, kind, area, message, outlet, reply method, status, weeks ago)
-    (0, "correction", "speaker_credit", "The caption names Supervisor Walton just before this passage, but the voice on "
-     "the recording sounds like the chair. Please check who is speaking.", "Mission Local", "reporter@example.org", "new", 0),
-    (1, "correction", "money", "The Schedule A line for the second committee looks like a 24-hour report of the first "
-     "one; please check it is not counted twice.", "", "", "new", 0),
-    (None, "request", None, "Could the cards be filtered by committee as well as by official and donor?",
-     "SF Standard", "Signal: @reporter.demo", "new", 0),
-    (2, "correction", "quote_text", "The quote stops mid-sentence; the next clause changes its meaning.",
-     "Bay Area Weekly", "reporter2@example.net", "acted", 1),
-    (0, "correction", "donor_page", "The donor page link now redirects to the organisation's home page.", "", "",
-     "acted", 1),
-    (3, "other", None, "Thank you for showing the filing ids; they made checking quick.", "", "", "dismissed", 1),
-    (None, "request", None, "Please add a way to be told when a new card is published.", "", "reporter3@example.org",
-     "dismissed", 2),
-    (1, "correction", "meeting_or_date", "The meeting date on the card is the committee's rescheduled date.",
-     "Hoodline", "", "acted", 2),
-)
-
-
-def add_demo_feedback(conn, pairing_ids):
-    """Reader feedback over three weeks (some still new, some acted on or dismissed with their log rows) and each
-    card's weekly view tally, so the queue and the weekly report have something to show."""
-    now = db.now()
-    for idx, kind, area, message, outlet, reply, status, weeks_ago in DEMO_FEEDBACK:
-        pid = pairing_ids[idx % len(pairing_ids)] if idx is not None else None
-        at = now - datetime.timedelta(weeks=weeks_ago, hours=3 + len(message) % 7)
-        cur = conn.execute(
-            "INSERT INTO feedback (pairing_id, kind, area, message, outlet, reply_method, status, created_at, decided_at) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (pid, kind, area, message, outlet, reply, status, at, at + datetime.timedelta(hours=2) if status != "new" else None))
-        if status != "new":
-            db.audit(conn, SEED_ACTOR, "feedback-" + status, pid, "feedback #%d (%s)" % (cur.lastrowid, kind))
-    monday = views.week_start(db.today())
-    for i, pid in enumerate(pairing_ids):
-        for weeks_ago in range(3):
-            conn.execute("INSERT INTO page_views (pairing_id, week_start, views) VALUES (?, ?, ?)",
-                         (pid, monday - datetime.timedelta(weeks=weeks_ago), 4 + (i * 7 + weeks_ago * 5) % 23))
-
-
 def insert_pairing(conn, row):
     cur = conn.execute(
         "INSERT INTO pairings (slug, candidate_key, status, source, official, donor_key, donor_name, meeting_id, "
@@ -264,13 +224,10 @@ def run(reset=False):
                 "INSERT INTO meetings (id, body, meeting_date, url, recording_url, retrieved, row_count, captions) "
                 "VALUES (:id, :body, :meeting_date, :url, :recording_url, :retrieved, :row_count, "
                 ":captions)", m)
-        published_ids = []
         for row in built["published"]:
             pid = insert_pairing(conn, row)
-            published_ids.append(pid)
             db.audit(conn, SEED_ACTOR, "published from the earlier hop's hand-shown pairings", pid,
                      "Quote re-read word for word from the transcript; not checked against the recording.")
-        add_demo_feedback(conn, published_ids)
         for row in built["pending"]:
             insert_pairing(conn, row)
         for d in built["dropped"]:
@@ -282,10 +239,9 @@ def run(reset=False):
                 ":priority_text, :priority_url, :reason_kind, :reason, :stage, :model) "
                 "ON CONFLICT DO NOTHING", d)
     print("Seeded: %d meetings with transcripts, %d published pairings, %d pairs waiting in the review queue, "
-          "%d pairs dropped with reasons, 1 news-report priority edited once, %d reader feedback entries and weekly card "
-          "view tallies; loaded %s. Left out: %s." % (
+          "%d pairs dropped with reasons, 1 news-report priority edited once; loaded %s. Left out: %s." % (
               len(built["meetings"]), len(built["published"]), len(built["pending"]), len(built["dropped"]),
-              len(DEMO_FEEDBACK), ", ".join(loaded) or "nothing new", built["skipped"] or "nothing"))
+              ", ".join(loaded) or "nothing new", built["skipped"] or "nothing"))
     return 0
 
 

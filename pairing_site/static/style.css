@@ -77,17 +77,3 @@ button.reject{background:#a33;color:#fff;border:0;border-radius:4px}
 .cue{margin:.3rem 0;padding-left:1.2rem}
 .superseded{background:#f4f4f4;border-left:4px solid #aaa;color:#444;margin:.4rem 0;padding:.4rem .6rem}
 fieldset[hidden]{display:none}
-.feedback{margin:.8rem 0;background:#fff;border:1px solid #bbb;border-radius:8px;padding:.5rem 1rem}
-.feedback>summary{cursor:pointer;font-weight:600;color:#1f3a5f}
-.feedback>summary:focus-visible{outline:3px solid #1f5f99;outline-offset:2px}
-section.general{margin-top:1.5rem}
-.feedback-link{margin:.5rem 0 0}
-.feedback-form{display:flex;flex-direction:column;gap:.6rem;max-width:44rem}
-.feedback-form label{display:flex;flex-direction:column;font-size:.85rem;color:#444;gap:.2rem}
-.feedback-form .fb-row{display:flex;gap:1rem;flex-wrap:wrap}
-.feedback-form textarea,.feedback-form input[type=text],.feedback-form select{font:inherit;padding:.3rem}
-.feedback-form .fb-note{margin:-.4rem 0 0}
-.feedback-form button{align-self:flex-start}
-.hp{position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden}
-.fb-item{background:#fff;border:1px solid #bbb;border-radius:8px;margin:.8rem 0;padding:.6rem 1rem}
-.fb-message{margin:.4rem 0;padding-left:.6rem;border-left:4px solid #777;white-space:pre-wrap;overflow-wrap:anywhere}
