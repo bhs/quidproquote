@@ -123,6 +123,10 @@
         {
           "value": "comparison",
           "path": "pairing_site/wording.py:comparison_unit"
+        },
+        {
+          "value": "quote-money-correlation",
+          "path": "pairing_site/wording.py:quote_money_correlation_unit"
         }
       ]
     },

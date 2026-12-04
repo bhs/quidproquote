@@ -102,9 +102,24 @@ class OptionCode(unittest.TestCase):
                                         "and the money given side by side. It is a reading, not a finding.")
         self.assertNotIn("pairing", " ".join([words.framing, words.empty, words.no_match]).lower())
 
+    def test_the_quote_money_correlation_option_names_the_unit_and_keeps_the_framing_free_of_cause(self):
+        unit = wording.quote_money_correlation_unit()
+        self.assertEqual((unit.singular, unit.plural, unit.path),
+                         ("Quote/Money Correlation", "Quote/Money Correlations", "quote-money-correlations"))
+        words = wording.Words(unit, wording.outside_spending_term())
+        self.assertEqual((words.Unit, words.Units), ("Quote/Money Correlation", "Quote/Money Correlations"))
+        self.assertEqual(words.url("a-b"), "/quote-money-correlations/a-b")
+        self.assertEqual(words.count(1), "1 Quote/Money Correlation shown")
+        self.assertEqual(words.count(5), "5 Quote/Money Correlations shown")
+        self.assertEqual(words.framing, "A Quote/Money Correlation sets an official's exact words, the donor's stated "
+                                        "priority and the money given side by side. It is a reading, not a finding.")
+        text = " ".join([words.framing, words.empty, words.no_match, words.count(2)]).lower()
+        for word in ("pairing", "potential influence", "alignment", "because", "caus", "led to", "bought"):
+            self.assertNotIn(word, text)
+
     def test_every_unit_option_is_reachable_by_its_path_and_the_others_redirect(self):
         self.assertEqual({make().path for make in wording.UNIT_OPTIONS.values()},
-                         {"pairings", "cards", "comparisons"})
+                         {"pairings", "cards", "comparisons", "quote-money-correlations"})
 
     def test_the_outside_spending_option_gives_the_plain_term_and_the_filing_name(self):
         term = wording.outside_spending_term()

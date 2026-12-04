@@ -2,7 +2,8 @@
 
 Two choices are open and each has its options built in:
 
-    what a card is called   WHAT_A_CARD_IS_CALLED    pairing (default), card, comparison
+    what a card is called   WHAT_A_CARD_IS_CALLED    pairing (default), card, comparison,
+                                quote-money-correlation
     term for outside spending   TERM_FOR_OUTSIDE_SPENDING    outside-spending (default), third-party-spending,
                                 independent-expenditure
 
@@ -48,7 +49,15 @@ def comparison_unit():
                         "given side by side. It is a reading, not a finding.")
 
 
-UNIT_OPTIONS = {"pairing": pairing_unit, "card": card_unit, "comparison": comparison_unit}
+def quote_money_correlation_unit():
+    """Quote/Money Correlation. The public path moves to /quote-money-correlations/<slug>; the other paths redirect
+    to it. The name is a proper noun, so it keeps its capitals mid-sentence; the front-page line is the shared one."""
+    return Unit(singular="Quote/Money Correlation", plural="Quote/Money Correlations",
+                path="quote-money-correlations")
+
+
+UNIT_OPTIONS = {"pairing": pairing_unit, "card": card_unit, "comparison": comparison_unit,
+                "quote-money-correlation": quote_money_correlation_unit}
 
 
 def unit_option(request=None):
