@@ -1,5 +1,5 @@
 {
-  "note": "The nine Bay Area counties and the cities within them, as listed from memory (recalled); used only to tell whether an article's jurisdiction is in the Bay Area and to group the coverage table.",
+  "note": "The nine Bay Area counties and the cities within them, as listed on the Bay Area Census site of the Association of Bay Area Governments and the Metropolitan Transportation Commission (https://census.bayareametro.gov/cities-counties), which gives 101 cities and towns, San Francisco included, and matches ABAG's member directory (https://abag.ca.gov/about-abag/what-we-do/our-members) except that the directory omits Corte Madera; used only to tell whether an article's jurisdiction is in the Bay Area and to group the coverage table.",
   "counties": ["Alameda", "Contra Costa", "Marin", "Napa", "San Francisco", "San Mateo", "Santa Clara", "Solano", "Sonoma"],
   "cities": {
     "Alameda": ["Alameda", "Albany", "Berkeley", "Dublin", "Emeryville", "Fremont", "Hayward", "Livermore", "Newark", "Oakland", "Piedmont", "Pleasanton", "San Leandro", "Union City"],

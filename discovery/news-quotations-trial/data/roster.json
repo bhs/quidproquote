@@ -1,6 +1,6 @@
 {
   "as_of": "2026-11",
-  "note": "Starter roster of sitting officials, to be extended. SF names are the Board roster recorded in discovery/quote-attribution-check/findings.md plus Mayor Lurie (recalled). Oakland and San Jose mayors, and the Alameda County board, are from search extracts read in this research (Wikipedia, Alameda County Registrar page, Santa Clara County Registrar page). Seats elected in November 2026 are not yet seated.",
+  "note": "Starter roster of sitting officials, to be extended. SF names are the Board roster recorded in discovery/quote-attribution-check/findings.md plus Mayor Daniel Lurie, listed as the 46th Mayor of the City and County of San Francisco on the Office of the Mayor page (https://www.sf.gov/departments--office-mayor, read with news items dated up to November 30, 2026). Oakland and San Jose mayors, and the Alameda County board, are from search extracts read in this research (Wikipedia, Alameda County Registrar page, Santa Clara County Registrar page). Seats elected in November 2026 are not yet seated.",
   "officials": [
     {"name": "Daniel Lurie", "title": "Mayor", "jurisdiction": "San Francisco", "county": "San Francisco"},
     {"name": "Connie Chan", "title": "Supervisor", "jurisdiction": "San Francisco", "county": "San Francisco", "district": 1},
