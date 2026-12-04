@@ -48,6 +48,45 @@
       "console_url": "https://newsdata.io/api-key",
       "provider": "newsdata",
       "needed_by": ["results"]
+    },
+    {
+      "kind": "trait",
+      "name": "where-the-form-sits-on-a-card",
+      "description": "Where the correction-and-comment form sits on a card, so a reporter who spots an error finds it without it crowding the card.",
+      "env": "WHERE_THE_FORM_SITS_ON_A_CARD",
+      "dispatch": "pairing_site/feedback.py:placement",
+      "takes_effect": "each_request",
+      "default": "collapsed-under-the-card",
+      "options": [
+        {"value": "collapsed-under-the-card", "path": "pairing_site/feedback.py:collapsed_under_the_card"},
+        {"value": "separate-feedback-page", "path": "pairing_site/feedback.py:separate_feedback_page"}
+      ]
+    },
+    {
+      "kind": "trait",
+      "name": "outlet",
+      "description": "Whether the feedback form offers an optional field for the reporter's news outlet, stored with the entry and shown in the queue.",
+      "env": "OUTLET",
+      "dispatch": "pairing_site/feedback.py:outlet_field",
+      "takes_effect": "each_request",
+      "default": "on",
+      "options": [
+        {"value": "on", "path": "pairing_site/feedback.py:outlet_on"},
+        {"value": "off", "path": "pairing_site/feedback.py:outlet_off"}
+      ]
+    },
+    {
+      "kind": "trait",
+      "name": "reply-method",
+      "description": "Whether the feedback form offers an optional free-text field for how the reporter wants to be reached, shown only to admins in the queue.",
+      "env": "REPLY_METHOD",
+      "dispatch": "pairing_site/feedback.py:reply_method_field",
+      "takes_effect": "each_request",
+      "default": "on",
+      "options": [
+        {"value": "on", "path": "pairing_site/feedback.py:reply_method_on"},
+        {"value": "off", "path": "pairing_site/feedback.py:reply_method_off"}
+      ]
     }
   ]
 }
