@@ -7,14 +7,18 @@ import collections
 import re
 import xml.etree.ElementTree as ET
 
-# Sitting Oakland officials whose names were read in a news report or encyclopedia page
-# while the survey was written (see officials-and-committees.md). The other three council
-# seats (District 1, 3, 5 and the at-large seat) were not confirmed from a page, so they are
-# left out rather than recalled.
+# Oakland's mayor and eight councilmembers, as listed on the City of Oakland's
+# "City Council & Leadership" page (oaklandca.gov/Government/City-Council-Leadership):
+# Mayor Barbara Lee; Councilmember At Large Rowena Brown; Districts 1 to 7 Zac Unger,
+# Charlene Wang, Carroll Fife, Janani Ramachandran, Noel Gallo, Kevin Jenkins, Ken Houston.
 OAKLAND_OFFICIALS = [
     {"name": "Barbara Lee", "office": "Mayor", "first": "Barbara", "last": "Lee"},
+    {"name": "Rowena Brown", "office": "Councilmember At Large", "first": "Rowena", "last": "Brown"},
+    {"name": "Zac Unger", "office": "Council District 1", "first": "Zac", "last": "Unger"},
     {"name": "Charlene Wang", "office": "Council District 2", "first": "Charlene", "last": "Wang"},
+    {"name": "Carroll Fife", "office": "Council District 3", "first": "Carroll", "last": "Fife"},
     {"name": "Janani Ramachandran", "office": "Council District 4", "first": "Janani", "last": "Ramachandran"},
+    {"name": "Noel Gallo", "office": "Council District 5", "first": "Noel", "last": "Gallo"},
     {"name": "Kevin Jenkins", "office": "Council District 6", "first": "Kevin", "last": "Jenkins"},
     {"name": "Ken Houston", "office": "Council District 7", "first": "Ken", "last": "Houston"},
 ]
@@ -33,6 +37,7 @@ MARKERS = [
     ("browser check", re.compile(r"turnstile|valid session is required|captcha", re.I)),
     ("pdf listing", re.compile(r"\.pdf", re.I)),
     ("form 460", re.compile(r"form\s*460|fppc\s*460", re.I)),
+    ("campaigndocs", re.compile(r"CampaignDocs\s*eRetrieval", re.I)),
 ]
 
 
@@ -48,6 +53,17 @@ def netfile_urls(aid):
         "portal": "https://netfile.com/public/%s/campaign" % aid,
         "filing_log": "https://netfile.com/connect2/api/public/list/filing/rss/%s/campaign.xml" % aid,
     }
+
+
+def southtech_guess(name, kind):
+    """Address a SouthTech CampaignDocs site would have for a jurisdiction, by the pattern
+    seen on known sites (Napa County: NapaCounty, American Canyon: AmericanCanyonCity).
+    A guess to probe, not a finding."""
+    words = re.sub(r"^(city and county of|county of|city of|town of)\s+", "", name.strip(), flags=re.I)
+    words = re.sub(r"[^A-Za-z0-9 ]+", "", words)
+    camel = "".join(w[:1].upper() + w[1:] for w in words.split())
+    suffix = "County" if kind == "county" else "City"
+    return "https://www.southtechhosting.com/%s%s/CampaignDocsWebRetrieval/" % (camel, suffix)
 
 
 def vendor_of(url):

@@ -1,17 +1,16 @@
 # Sitting officials, filing completeness and how committees tie to an official
 
-**Kind of hop: a survey.** This file answers charter question 2. San Francisco was profiled in full by an earlier survey (`../campaign-finance-survey/findings.md`); this survey adds what the other jurisdictions' sources allow. Oakland's open data is the only non-SF source found that lets the filings themselves be queried without a browser, so Oakland is the one other jurisdiction profiled by script (`survey.py`, section 4 of `results.md`).
+**Kind of hop: a survey.** This file answers charter question 2. San Francisco was profiled in full by an earlier survey (`../campaign-finance-survey/findings.md`); this survey adds what the other jurisdictions' sources allow. Oakland's open data is the only non-SF source found that lets the filings themselves be queried without a browser, so Oakland is the one other jurisdiction whose officials `survey.py` matches to committees (section 4 of `results.md`, written when the script runs).
 
 ## What was and was not profiled
 
 | Jurisdiction | Officials profiled | Basis |
 |---|---|---|
 | San Francisco | Mayor and 11 supervisors | `../campaign-finance-survey/` (live DataSF queries) |
-| Oakland | Mayor Barbara Lee; Councilmembers Charlene Wang (D2), Janani Ramachandran (D4), Kevin Jenkins (D6), Ken Houston (D7) | Names from a KALW report of the November 2026 results, Oaklandside's August 2025 officeholder-fund article and Wikipedia; committees matched by `survey.py` against the open-data Schedule A |
-| Oakland, other seats | District 1, 3, 5 and the at-large seat | Not confirmed from a page read in this survey, so not in the roster |
-| Every other county and city | None | No roster was collected; no filings were opened for their officials |
+| Oakland | Mayor Barbara Lee; Councilmember At Large Rowena Brown; Councilmembers Zac Unger (D1), Charlene Wang (D2), Carroll Fife (D3), Janani Ramachandran (D4), Noel Gallo (D5), Kevin Jenkins (D6, Council President) and Ken Houston (D7) | Roster read from the City of Oakland's "City Council & Leadership" page (`oaklandca.gov/Government/City-Council-Leadership`, fetched), which says the council has seven district seats and one at-large seat. The page links the Public Ethics Commission's "Explore Campaign Finance Disclosures". The roster is what `survey.py` matches against the open-data Schedule A (`results.md` section 4); no match result is recorded in these files. |
+| Every other county and city | None | No roster was collected; no official's filings were opened outside San Francisco |
 
-The one-line summary for the other jurisdictions is therefore a statement about their sources (`jurisdiction-sources.md`), not about their officials' filings.
+The one-line summary for the other jurisdictions is therefore a statement about their sources (`jurisdiction-sources.md`), not about their officials' filings. Oakland is the only non-SF jurisdiction whose filings can be queried without a browser, so it is the one the script matches by committee name; a roster for each NetFile city would come from that city's own council page and the match from NetFile's per-candidate filing list (a Hayward example, `public.netfile.com/pub2/AllFilingsByCandidate.aspx`, was seen only as a search excerpt).
 
 ## How a committee ties to an official outside San Francisco
 

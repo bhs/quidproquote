@@ -1,29 +1,33 @@
 # Where each Bay Area county and city publishes campaign filings
 
-**Kind of hop: a survey** of sources outside the project (the filing systems of nine counties and 100 cities). This file answers charter question 1. The table is the hand-made record in `registry.py`; `results.md` (written by `survey.py`) probes every address below and records what answers.
+**Kind of hop: a survey** of sources outside the project (the filing systems of nine counties and 100 cities). This file answers charter question 1. The table is the hand-made record in `registry.py` (counts below are computed from it); `results.md` (written by `survey.py`) probes every address below, and probes a SouthTech address for each jurisdiction still marked unknown.
 
 ## Summary
 
-- **One vendor carries most of the region: NetFile.** 47 of 109 jurisdictions are recorded as NetFile: 37 on a page for that jurisdiction naming it, 10 only through a third party (a code repository that reads their NetFile transactions, or a county guide). Seven of the nine counties (Alameda, Contra Costa, Marin, San Francisco, San Mateo, Santa Clara, Sonoma) are NetFile agencies.
-- **Two other systems and hand-posted PDFs make up the rest of what was found.** SouthTech's CampaignDocs eRetrieval serves Solano County, San Jose and Walnut Creek (a Granicus case study describes San Jose's move from NetFile to its govService DisclosureDocs and CampaignDocs, and San Jose's own page links a SouthTech-hosted address). Cupertino hosts a CampaignDocs search of its own. Daly City, Healdsburg, Menlo Park and Mill Valley post Form 460 PDFs on the city site.
-- **54 jurisdictions have no confirmed filing source** (52 with nothing found, two with only a page whose system was not read). Napa County and all five Napa cities are among them. These are not shown as paper: no evidence was found either way.
-- **Searchable data exists in three tiers.** (1) Open data with an API: San Francisco (DataSF, daily) and Oakland (data.oaklandca.gov, 17 datasets synced daily from NetFile). (2) NetFile's public portal with an Excel export of e-filed transactions per year: every NetFile agency. (3) PDF-only: SouthTech sites and city-posted files, searchable by filer or form but with no transaction rows.
+- **64 of 109 jurisdictions have a confirmed filing source; 45 cities do not.** All nine counties have one. Of the 64: 47 NetFile, 9 SouthTech, 8 hosted by the city.
+- **NetFile carries most of the region.** 47 jurisdictions: 43 on a NetFile portal or agency page for that jurisdiction (or the city's own page naming NetFile), 4 only indirectly (Alameda and Emeryville through NetFile footers and image addresses on city files; Morgan Hill and Saratoga through one code repository's list, ThePillory/thepillory-web pull request 139). Seven of the nine counties (Alameda, Contra Costa, Marin, San Francisco, San Mateo, Santa Clara, Sonoma) are NetFile agencies. San Mateo County's 2026 candidate guide says NetFile is offered to local candidates but they "may (but are not required to)" use it, and that city candidates file with their City Clerk, so a NetFile agency page does not mean every filing in that county is in it.
+- **SouthTech's CampaignDocs eRetrieval is the second system: 9 jurisdictions.** Napa County, Solano County, Napa, American Canyon, Campbell, Cotati, San Jose, San Ramon and Walnut Creek each have a `southtechhosting.com/<Name>City|County/CampaignDocsWebRetrieval/` site (the Solano County site is on `campaign.solanocounty.com`). These return redacted PDFs found by filer or form, not transaction rows. Campbell's page says its portal was implemented in January 2022 and that earlier filings are PDFs on the city site.
+- **City-hosted: 8 jurisdictions.** Brentwood, Daly City, Healdsburg, Menlo Park, Mill Valley and Vallejo post Form 460 PDFs on the city site (Vallejo's clerk library includes files named "Amendment", and Vallejo's 2026 handbook says filings reach the clerk on paper with a wet signature). Cupertino hosts a CampaignDocs search of its own. Palo Alto runs a city-domain portal called eFile (Form 460 PDFs for 2022 and 2024 candidates were seen); the page does not name the vendor.
+- **45 cities have no confirmed filing source.** Counted from `registry.py`: 3 have a page found whose system could not be determined (Martinez, whose page offers a "Public Access Portal" with no address seen; Belmont; Burlingame) and 42 have no page found. These include Calistoga, St. Helena and Yountville in Napa County (an undated Napa Valley Register article, seen as an excerpt, says Calistoga planned to post its Form 460s online and that "Helena" had some online; no address was given) (unverified). They are not shown as paper: no evidence was found either way.
+- **Searchable data exists in three tiers.** (1) Open data with an API: San Francisco (DataSF, daily) and Oakland (data.oaklandca.gov, 17 datasets synced daily from NetFile). (2) NetFile's public portal with an Excel export of e-filed transactions per year: every NetFile agency. (3) PDF-only: SouthTech sites and city-posted files, searchable by filer or form at best, with no transaction rows.
 - **E-filed only.** NetFile's Santa Clara County portal says its transaction results are from electronic filings only and exclude paper filings. Alameda County's Elections Commission (April 2025) asked for a report on "manual" campaign finance reports, so paper filings still exist there. Paper filings show as scanned images or nothing in transaction search.
-- **Systems change.** San Jose and Palo Alto left NetFile (a third-party repository reports no NetFile transactions for either since 2025); Union City joins NetFile from 1 October 2025 and Newark's NetFile history starts in 2021; Richmond's starts in January 2018. History for a city therefore splits across systems.
+- **Systems change.** San Jose and Palo Alto left NetFile (a third-party repository reports no NetFile transactions for either since 2025; San Jose's own page links a SouthTech address and Palo Alto's page names the city-domain eFile portal). Union City joins NetFile from 1 October 2025, Newark's NetFile history starts in 2021 and Richmond's in January 2018, so history for a city splits across systems.
 - **NetFile's newest public interface is closed to scripts.** Since about 21 October 2026, NetFile's portal API answers 401 unless a browser has passed a Cloudflare Turnstile check, according to two independent code repositories (see `updates-and-amendments.md`). The older Connect2 filing log, filing record and PDF image endpoints were still answering for those developers. This is the main obstacle to polling the NetFile jurisdictions.
 
 ## How the codes and addresses were found
 
 NetFile agency codes (the `aid`) are NetFile's own and do not follow the city name (Novato is NVO, San Francisco SFO, Union City UNION). A code appears here only where a portal page or excerpt showed it; a search for one city returned another city's portal several times (for example Napa returned Novato's), so codes are listed against the page that named them. `basis` in the table is:
 
-- `read`: a page for that jurisdiction (its own or its portal page) was seen, as a search-result excerpt or fetched page, and names the system;
-- `excerpt-third-party`: only someone else's page names the system;
+- `read`: a page for that jurisdiction (its own page, a NetFile or SouthTech portal or agency page) was fetched or seen as a search-result excerpt, and names or is the system;
+- `excerpt-third-party`: only someone else's page names the system (five rows: Alameda, Emeryville, Menlo Park, Morgan Hill, Saratoga);
 - `none`: nothing confirming was found.
+
+SouthTech addresses follow a pattern, `southtechhosting.com/<Name>City/CampaignDocsWebRetrieval/` (`County` for counties). `survey.py` probes that pattern for every jurisdiction marked unknown and records which answer with a CampaignDocs page.
 
 What a record holds, by system:
 
 - **NetFile e-filed transaction.** Fields (from NetFile's Connect2 transaction schema): record id, filing id, agency, filer FPPC id and local id, filer name, date, amount and amount type, transaction type, donor or payee name, intermediary, candidate, the donor's own FPPC id (for committees), a code, description, occupation, employer and address lines. The public portal also lists each committee's filings with form, period and date; filings are PDFs with a "Form 460" image per filing.
-- **Oakland open data.** One dataset per schedule (17), "itemized ($100 or more) e-filed" rows from 2011 to the present; the Schedule A dataset is titled "Monetary Contributions" and a data key defines the columns.
+- **Oakland open data.** One dataset per schedule (17), "itemized ($100 or more) e-filed" rows from 2011 to the present; the Schedule A dataset is titled "Monetary Contributions", and the dataset pages point to San Francisco's Campaign Finance Data Key (`data.sfgov.org/Ethics/Campaign-Finance-Data-Key/wygs-cc76`) for column definitions.
 - **SouthTech CampaignDocs.** A search by filed form or filer returning redacted PDFs; no transaction table was seen.
 - **City-posted PDFs.** One file per report period; nothing links filings to committees except file names and list headings.
 
@@ -57,14 +61,14 @@ Source for every row: the link in its row, plus the pages listed in `open-questi
 |---|---|---|---|---|---|---|
 | **County of Contra Costa** | netfile | CCC | Searchable portal; Excel export of e-filed transactions by year; PDF per filing | read | [link](https://public.netfile.com/pub2/?aid=CCC) | County candidate guides say Form 460 must be filed electronically with NetFile. |
 | Antioch | netfile | ANT | Searchable portal; Excel export of e-filed transactions by year; PDF per filing | read | [link](https://public.netfile.com/pub2/?AID=ANT) |  |
-| Brentwood | unknown | - | Not determined | none | [link](https://brentwoodca.gov/gov/council/statements.asp) | City page 'statements' found; its system was not read. |
+| Brentwood | own-site | - | Documents or a page the jurisdiction hosts itself | read | [link](https://brentwoodca.gov/gov/council/statements.asp) | City page 'Campaign Finance Statements' lists Form 460 files by reporting period (entries from 2010 to 2018 were seen); the City Clerk page says copies of campaign statements are on the city's website. |
 | Clayton | unknown | - | Not determined | none | - |  |
 | Concord | netfile | CCD | Searchable portal; Excel export of e-filed transactions by year; PDF per filing | read | [link](https://netfile.com/public/CCD/campaign) |  |
-| Danville | unknown | - | Not determined | none | - |  |
+| Danville | unknown | - | Not determined | none | - | A DanvilleSanRamon news article (2 October 2024) says Danville and San Ramon each have their own public portal for campaign finance information; Danville's address and vendor were not found. |
 | El Cerrito | unknown | - | Not determined | none | - |  |
 | Hercules | unknown | - | Not determined | none | - |  |
 | Lafayette | unknown | - | Not determined | none | - |  |
-| Martinez | unknown | - | Not determined | none | [link](https://www.cityofmartinez.org/government/city-clerk/fppc-reporting) | City FPPC reporting page found; its system was not read. |
+| Martinez | unknown | - | Not determined | none | [link](https://www.cityofmartinez.org/government/city-clerk/fppc-reporting) | City FPPC reporting page offers a 'Public Access Portal' to search contributions and committee filing histories (the same label Campbell uses for its SouthTech portal); the portal's address was not seen. |
 | Moraga | unknown | - | Not determined | none | - |  |
 | Oakley | unknown | - | Not determined | none | - |  |
 | Orinda | unknown | - | Not determined | none | - |  |
@@ -73,7 +77,7 @@ Source for every row: the link in its row, plus the pages listed in `open-questi
 | Pleasant Hill | unknown | - | Not determined | none | - |  |
 | Richmond | netfile | RICH | Searchable portal; Excel export of e-filed transactions by year; PDF per filing | read | [link](https://public.netfile.com/pub2/?AID=RICH) | City began NetFile in January 2018; earlier reports are separate files on the city site. |
 | San Pablo | unknown | - | Not determined | none | - |  |
-| San Ramon | unknown | - | Not determined | none | [link](https://www.sanramon.ca.gov/) | City campaign finance statements page found; its system was not read. |
+| San Ramon | southtech | - | Searchable portal of redacted PDF filings (search by filer or form) | read | [link](https://southtechhosting.com/SanRamonCity/CampaignDocsWebRetrieval/) | CampaignDocs eRetrieval site for the city; the city clerk also has a 'Campaign Finance Statements' page. |
 | Walnut Creek | southtech | - | Searchable portal of redacted PDF filings (search by filer or form) | read | [link](https://www.southtechhosting.com/WalnutCreekCity/eCampaign) | City FPPC page links the filer login on SouthTech's eCampaign. |
 
 ### Marin County and its cities
@@ -97,10 +101,10 @@ Source for every row: the link in its row, plus the pages listed in `open-questi
 
 | Jurisdiction | System | NetFile code | What is published | Basis | Source | Note |
 |---|---|---|---|---|---|---|
-| **County of Napa** | unknown | - | Not determined | none | [link](https://www.napacounty.gov/2184/Candidate-Guide-PDF) | A Napa Valley Register article (date not read) says the Board of Supervisors endorsed electronic campaign statements with online public access; the 2026 candidate guide was found but no portal was confirmed. |
-| American Canyon | unknown | - | Not determined | none | [link](https://www.americancanyon.gov/Work/Elections-Central/Campaign-Filings-and-FPPC-Resources) | City page on campaign filings found; its system was not read. |
+| **County of Napa** | southtech | - | Searchable portal of redacted PDF filings (search by filer or form) | read | [link](https://www.southtechhosting.com/NapaCounty/CampaignDocsWebRetrieval/) | CampaignDocs eRetrieval site for the county, with a filer site (eCampaign) beside it. A Napa Valley Register article (date not read) says county candidates would be required to file Form 460 electronically and that the Election Division offers a 'public access portal'. |
+| American Canyon | southtech | - | Searchable portal of redacted PDF filings (search by filer or form) | read | [link](https://www.southtechhosting.com/AmericanCanyonCity/CampaignDocsWebRetrieval/) | City page 'Campaign Filings and FPPC Resources' links 'View Campaign Finance Filings' to this CampaignDocs site (page fetched). |
 | Calistoga | unknown | - | Not determined | none | - |  |
-| Napa | unknown | - | Not determined | none | - |  |
+| Napa | southtech | - | Searchable portal of redacted PDF filings (search by filer or form) | read | [link](https://www.southtechhosting.com/NapaCity/CampaignDocsWebRetrieval/) | CampaignDocs eRetrieval site for the city; the city's 2026 candidate handbook cites a southtechhosting.com address (seen in an excerpt). |
 | St. Helena | unknown | - | Not determined | none | - |  |
 | Yountville | unknown | - | Not determined | none | - |  |
 
@@ -116,9 +120,9 @@ Source for every row: the link in its row, plus the pages listed in `open-questi
 |---|---|---|---|---|---|---|
 | **County of San Mateo** | netfile | MAT | Searchable portal; Excel export of e-filed transactions by year; PDF per filing | read | [link](https://public.netfile.com/pub2/?AID=mat) | Registration and Elections Division provides NetFile; page says candidates and committees file electronically. |
 | Atherton | unknown | - | Not determined | none | - |  |
-| Belmont | unknown | - | Not determined | none | [link](https://www.belmont.gov/our-city/city-government/election-information/campaign-contributions) | City campaign contributions page found; its system was not read. |
+| Belmont | unknown | - | Not determined | none | [link](https://www.belmont.gov/our-city/city-government/election-information/campaign-contributions) | City page says the City Clerk maintains campaign disclosure statements and that officeholders and candidates with open committees file semi-annually (31 January and 31 July); the page's 'View Campaign Statements (Form 460)' link target was not seen. |
 | Brisbane | unknown | - | Not determined | none | - |  |
-| Burlingame | unknown | - | Not determined | excerpt-third-party | [link](https://www.burlingame.org/DocumentCenter/View/9330/November-3-2026-Candidate-Guide) | The city hosts the county's candidate guide, which says the county Registration and Elections Division provides NetFile for local candidates; whether city filings sit under the county's code (MAT) was not checked. |
+| Burlingame | unknown | - | Not determined | none | [link](https://www.burlingame.org/DocumentCenter/View/9330/November-3-2026-Candidate-Guide) | The city hosts the county's 2026 candidate guide (fetched), which says the county provides NetFile for local candidates to file electronically but that candidates 'may (but are not required to)' use it, and that city candidates file with their City Clerk. No city filing page was found, so whether Burlingame filings sit under the county's code (MAT) is not known. |
 | Colma | unknown | - | Not determined | none | - |  |
 | Daly City | own-site | - | Documents or a page the jurisdiction hosts itself | read | [link](https://www.dalycity.org/1107/City-Council-Campaign-Statements) | City pages list each Form 460 as a PDF by period, for council candidates and for committees. |
 | East Palo Alto | netfile | EPA | Searchable portal; Excel export of e-filed transactions by year; PDF per filing | read | [link](https://public.netfile.com/pub2/?AID=EPA) |  |
@@ -141,21 +145,21 @@ Source for every row: the link in its row, plus the pages listed in `open-questi
 | Jurisdiction | System | NetFile code | What is published | Basis | Source | Note |
 |---|---|---|---|---|---|---|
 | **County of Santa Clara** | netfile | SCC | Searchable portal; Excel export of e-filed transactions by year; PDF per filing | read | [link](https://netfile.com/public/SCC/campaign/transactions) | Portal page says results are from electronic filings only and that paper-filing transactions are not included. County ordinance requires county candidates to e-file with the Registrar of Voters. |
-| Campbell | unknown | - | Not determined | none | [link](https://www.campbellca.gov/1098/Campaign-Disclosure-Forms-and-Filings) | City page found; its system was not read. |
+| Campbell | southtech | - | Searchable portal of redacted PDF filings (search by filer or form) | read | [link](https://www.southtechhosting.com/CampbellCity/CampaignDocsWebRetrieval/) | City page (fetched) links a 'Public Access Portal' implemented in January 2022 covering open committees, current officeholders and 2022 candidates; earlier filings are PDFs on the city site. |
 | Cupertino | own-site | - | Documents or a page the jurisdiction hosts itself | read | [link](https://apps.cupertino.org/campaignfinance/searchdata.aspx) | City-hosted search page for CampaignDocs reports: Forms 460, 496 and 497, with a list of open committees. |
-| Gilroy | netfile | GIL | Searchable portal; Excel export of e-filed transactions by year; PDF per filing | excerpt-third-party | [link](https://netfile.com/public/GIL/campaign) | Code taken from a third-party repository that reads NetFile transactions for it. |
+| Gilroy | netfile | GIL | Searchable portal; Excel export of e-filed transactions by year; PDF per filing | read | [link](https://netfile.com/public/GIL/campaign) | NetFile pages titled City of Gilroy (legacy portal, committee list and a filing page) answer for code GIL. |
 | Los Altos | unknown | - | Not determined | none | - |  |
 | Los Altos Hills | unknown | - | Not determined | none | - |  |
-| Los Gatos | netfile | GAT | Searchable portal; Excel export of e-filed transactions by year; PDF per filing | excerpt-third-party | [link](https://netfile.com/public/GAT/campaign) | Code taken from a third-party repository that reads NetFile transactions for it. |
-| Milpitas | netfile | MIL | Searchable portal; Excel export of e-filed transactions by year; PDF per filing | excerpt-third-party | [link](https://netfile.com/public/MIL/campaign) | Code taken from a third-party repository that reads NetFile transactions for it. |
+| Los Gatos | netfile | GAT | Searchable portal; Excel export of e-filed transactions by year; PDF per filing | read | [link](https://netfile.com/public/GAT/campaign) | A NetFile agency page for code GAT (Clerk Department) was seen. |
+| Milpitas | netfile | MIL | Searchable portal; Excel export of e-filed transactions by year; PDF per filing | read | [link](https://netfile.com/public/MIL/campaign) | A NetFile portal page titled City of Milpitas Electronic Filing System answers for code MIL. |
 | Monte Sereno | unknown | - | Not determined | none | - |  |
-| Morgan Hill | netfile | MGH | Searchable portal; Excel export of e-filed transactions by year; PDF per filing | excerpt-third-party | [link](https://netfile.com/public/MGH/campaign) | Code taken from a third-party repository that reads NetFile transactions for it. |
-| Mountain View | netfile | MTV | Searchable portal; Excel export of e-filed transactions by year; PDF per filing | excerpt-third-party | [link](https://netfile.com/public/MTV/campaign) | Code taken from a third-party repository that reads NetFile transactions for it. |
-| Palo Alto | unknown | CPA | Not determined | read | [link](https://www.paloalto.gov/Departments/City-Clerk/Municipal-Elections) | City page names an 'eFile' public portal; a third-party repository reports no NetFile transactions for code CPA since 2025, so the city appears to have left NetFile (new vendor not confirmed). |
+| Morgan Hill | netfile | MGH | Searchable portal; Excel export of e-filed transactions by year; PDF per filing | excerpt-third-party | [link](https://netfile.com/public/MGH/campaign) | Code taken from one third-party repository's list (ThePillory/thepillory-web pull request 139); no NetFile page for this code was seen. |
+| Mountain View | netfile | MTV | Searchable portal; Excel export of e-filed transactions by year; PDF per filing | read | [link](https://netfile.com/public/MTV/campaign) | NetFile pages titled City of Mountain View (portal and agency page) answer for code MTV. |
+| Palo Alto | own-site | CPA | Documents or a page the jurisdiction hosts itself | read | [link](https://efile.cityofpaloalto.org/public/search/campaign) | City Clerk page (fetched) says the city uses an online system called eFile to display candidate and committee statements, at a city-domain address; Form 460 PDFs for 2022 and 2024 candidates were seen there. A NetFile page for code CPA also exists, and a third-party repository reports no NetFile transactions for it since 2025. The eFile vendor is not named on the page. |
 | San Jose | southtech | - | Searchable portal of redacted PDF filings (search by filer or form) | read | [link](https://www.southtechhosting.com/SanJoseCity/CampaignDocsWebRetrieval/) | City page links CampaignDocs eRetrieval; an earlier NetFile site exists (agency number 34 in a third-party repository) with no transactions since 2025. |
-| Santa Clara | netfile | CSC | Searchable portal; Excel export of e-filed transactions by year; PDF per filing | excerpt-third-party | [link](https://netfile.com/public/CSC/campaign) | Code taken from a third-party repository that reads NetFile transactions for it. |
-| Saratoga | netfile | STG | Searchable portal; Excel export of e-filed transactions by year; PDF per filing | excerpt-third-party | [link](https://netfile.com/public/STG/campaign) | Code taken from a third-party repository that reads NetFile transactions for it. |
-| Sunnyvale | netfile | COS | Searchable portal; Excel export of e-filed transactions by year; PDF per filing | excerpt-third-party | [link](https://netfile.com/public/COS/campaign) | Code taken from a third-party repository that reads NetFile transactions for it. |
+| Santa Clara | netfile | CSC | Searchable portal; Excel export of e-filed transactions by year; PDF per filing | read | [link](https://netfile.com/public/CSC/campaign) | NetFile pages titled City of Santa Clara - Electronic Filing System (portal and agency page) answer for code CSC. |
+| Saratoga | netfile | STG | Searchable portal; Excel export of e-filed transactions by year; PDF per filing | excerpt-third-party | [link](https://netfile.com/public/STG/campaign) | Code taken from one third-party repository's list (ThePillory/thepillory-web pull request 139); no NetFile page for this code was seen. |
+| Sunnyvale | netfile | COS | Searchable portal; Excel export of e-filed transactions by year; PDF per filing | read | [link](https://netfile.com/public/COS/campaign) | NetFile pages titled City of Sunnyvale (landing and agency page) answer for code COS. |
 
 ### Solano County and its cities
 
@@ -168,7 +172,7 @@ Source for every row: the link in its row, plus the pages listed in `open-questi
 | Rio Vista | unknown | - | Not determined | none | - |  |
 | Suisun City | unknown | - | Not determined | none | - |  |
 | Vacaville | netfile | - | Searchable portal; Excel export of e-filed transactions by year; PDF per filing | read | [link](https://www.cityofvacaville.gov/government/city-clerk/campaign-contributions) | City page names NetFile as the filings portal and lists 2020 and 2021 filings. |
-| Vallejo | unknown | - | Not determined | none | - | City election page says Form 460s can be reviewed through a link whose system was not read. |
+| Vallejo | own-site | - | Documents or a page the jurisdiction hosts itself | read | [link](https://www.cityofvallejo.net/cms/DocContainerLinks.aspx?key=16925367-16925451-17988873-712676-17988878-7) | City Clerk's 'Campaign Statements Filed' document library lists redacted PDFs by filer and period, including files named 'Amendment' (2022 entries seen). The clerk's election page says unredacted forms can be reviewed at the clerk's office, and the 2026 candidate handbook says filings go to the clerk in hard copy with a wet signature (with a few exceptions). |
 
 ### Sonoma County and its cities
 
@@ -176,7 +180,7 @@ Source for every row: the link in its row, plus the pages listed in `open-questi
 |---|---|---|---|---|---|---|
 | **County of Sonoma** | netfile | SON | Searchable portal; Excel export of e-filed transactions by year; PDF per filing | read | [link](https://netfile.com/public/landing/SON/campaign) | County pages say NetFile; an older county page names SouthTech eRetrieval, so the system changed or two pages disagree. |
 | Cloverdale | unknown | - | Not determined | none | - |  |
-| Cotati | unknown | - | Not determined | none | - |  |
+| Cotati | southtech | - | Searchable portal of redacted PDF filings (search by filer or form) | read | [link](https://www.southtechhosting.com/CotatiCity/CampaignDocsWebRetrieval/) | CampaignDocs eRetrieval site for the city. |
 | Healdsburg | own-site | - | Documents or a page the jurisdiction hosts itself | read | [link](https://healdsburg.gov/DocumentCenter/View/18704/Kelley_Form-460_09262024_Redacted) | A 2024 Form 460 is posted as a redacted PDF on the city site. |
 | Petaluma | netfile | PET | Searchable portal; Excel export of e-filed transactions by year; PDF per filing | read | [link](https://ssl.netfile.com/pub2/Default.aspx?aid=PET) | City page says all disclosures are filed electronically through NetFile. |
 | Rohnert Park | unknown | - | Not determined | none | - |  |
@@ -184,4 +188,3 @@ Source for every row: the link in its row, plus the pages listed in `open-questi
 | Sebastopol | unknown | - | Not determined | none | - |  |
 | Sonoma | unknown | - | Not determined | none | - |  |
 | Windsor | unknown | - | Not determined | none | - |  |
-

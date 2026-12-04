@@ -37,6 +37,28 @@ class RegistryTests(unittest.TestCase):
                 self.assertTrue(r["portal_url"], r["name"])
 
 
+class RegistryRecordTests(unittest.TestCase):
+    def test_systems_are_known_and_counts_match_the_findings(self):
+        counts = lib.count_by(registry.rows(), "system")
+        self.assertEqual(set(counts), {"netfile", "southtech", "own-site", "unknown"})
+        self.assertEqual((counts["netfile"], counts["southtech"], counts["own-site"], counts["unknown"]), (47, 9, 8, 45))
+
+    def test_every_county_has_a_source(self):
+        for r in registry.rows():
+            if r["kind"] == "county":
+                self.assertNotEqual(r["system"], "unknown", r["name"])
+
+    def test_unknown_rows_have_no_basis_and_no_code(self):
+        for r in registry.rows():
+            if r["system"] == "unknown":
+                self.assertEqual(r["basis"], "none", r["name"])
+
+    def test_read_rows_have_an_address(self):
+        for r in registry.rows():
+            if r["basis"] == "read":
+                self.assertTrue(r["portal_url"], r["name"])
+
+
 class LibTests(unittest.TestCase):
     def test_filing_log_items(self):
         items = lib.parse_filing_log(RSS)
@@ -72,6 +94,24 @@ class LibTests(unittest.TestCase):
     def test_normalize_donor(self):
         self.assertEqual(lib.normalize_donor("Salesforce, Inc.", ""), ("salesforce", ""))
         self.assertEqual(lib.normalize_donor("LARSEN", "Christian A."), ("larsen", "christian"))
+
+    def test_southtech_guess_follows_known_addresses(self):
+        self.assertEqual(lib.southtech_guess("American Canyon", "city"),
+                         "https://www.southtechhosting.com/AmericanCanyonCity/CampaignDocsWebRetrieval/")
+        self.assertEqual(lib.southtech_guess("County of Napa", "county"),
+                         "https://www.southtechhosting.com/NapaCounty/CampaignDocsWebRetrieval/")
+        self.assertEqual(lib.southtech_guess("St. Helena", "city"),
+                         "https://www.southtechhosting.com/StHelenaCity/CampaignDocsWebRetrieval/")
+
+    def test_campaigndocs_marker(self):
+        self.assertEqual(lib.page_markers("<title>CampaignDocs eRetrieval</title>"), ["campaigndocs"])
+
+    def test_oakland_roster_is_mayor_plus_eight_seats(self):
+        offices = [o["office"] for o in lib.OAKLAND_OFFICIALS]
+        self.assertEqual(len(offices), 9)
+        self.assertEqual(len(set(offices)), 9)
+        self.assertEqual(sum(o.startswith("Council District") for o in offices), 7)
+        self.assertIn("Councilmember At Large", offices)
 
     def test_soql_quote_escapes(self):
         self.assertEqual(lib.soql_quote("O'Brien"), "'O''Brien'")

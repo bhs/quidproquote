@@ -6,7 +6,9 @@ Socrata query; nothing is posted, no login or browser check is attempted, and a 
 that refuses is recorded as refused.
 
 Parts:
-  1. each jurisdiction's portal address in registry.py: status, system reached, markers
+  1. each jurisdiction's portal address in registry.py: status, system reached, markers;
+     a SouthTech address guessed for every jurisdiction still marked unknown;
+     how many NetFile portals say their reports are updated overnight
   2. each NetFile agency's public filing log (the feed NetFile documents for republishing)
   3. open-data catalogs of Bay Area portals: which hold campaign finance datasets
   4. Oakland's open-data Schedule A: columns, years, sitting officials' committees, top donors
@@ -27,6 +29,8 @@ import survey_lib as lib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 USER_AGENT = "bay-area-campaign-finance-survey (public-records research; low volume)"
+if os.environ.get("FETCH_CONTACT_EMAIL"):
+    USER_AGENT += "; contact: " + os.environ["FETCH_CONTACT_EMAIL"]
 DEADLINE = time.time() + 12 * 60
 
 OAKLAND = "data.oaklandca.gov"
@@ -128,7 +132,40 @@ def section_probes(rows):
         table.append([r["name"], r["county"], r["system"], r["aid"] or "-", p["status"], p["vendor"],
                       ", ".join(p["markers"]) or "-", p["title"]])
     lines.append(lib.md_table(["Jurisdiction", "County", "System (registry)", "AID", "HTTP", "Answered by", "Markers in page", "Page title"], table))
+    netfile_ok = [r for r in ok if r["system"] == "netfile"]
+    overnight = [r for r in netfile_ok if "updated overnight" in r["probe"]["markers"]]
+    lines += ["", "NetFile portal pages that answered 200: %d; of those, pages saying the reports are updated overnight: %d (%s)." % (
+        len(netfile_ok), len(overnight), ", ".join(r["name"] for r in overnight) or "none")]
     return "\n".join(lines), len(ok)
+
+
+def probe_guess(row):
+    url = lib.southtech_guess(row["name"], row["kind"])
+    out = {"url": url, "status": "-", "campaigndocs": False, "title": ""}
+    try:
+        status, final, text = get(url)
+    except FetchError as exc:
+        out["status"] = "no answer: %s" % str(exc)[:50]
+        return out
+    out.update(status=str(status), title=lib.html_title(text)[:60],
+               campaigndocs="campaigndocs" in lib.page_markers(text))
+    return out
+
+
+def section_southtech_guesses():
+    rows = [r for r in registry.rows() if r["system"] == "unknown"]
+    with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:
+        results = list(pool.map(probe_guess, rows))
+    hits = [(r, g) for r, g in zip(rows, results) if g["campaigndocs"]]
+    lines = ["## 1b. SouthTech CampaignDocs addresses guessed for jurisdictions with no confirmed source", "",
+             "Pattern: southtechhosting.com/<Name>City/CampaignDocsWebRetrieval/ (County for counties). A page "
+             "counts only when it answers 200 and its text says CampaignDocs eRetrieval; a site that answers for "
+             "every name would show as a hit for all of them, so a long list of hits is not evidence.", "",
+             "Jurisdictions still marked unknown: %d; guessed addresses answering as CampaignDocs: %d." % (len(rows), len(hits)), ""]
+    table = [[r["name"], r["county"], g["url"], g["status"], "yes" if g["campaigndocs"] else "no", g["title"]]
+             for r, g in zip(rows, results)]
+    lines.append(lib.md_table(["Jurisdiction", "County", "Address tried", "HTTP", "CampaignDocs page", "Page title"], table))
+    return "\n".join(lines)
 
 
 # ---------------------------------------------------------------- 2. NetFile filing logs
@@ -214,6 +251,15 @@ def section_oakland():
               "amendment-related columns: %s." % (rec, amt, date, dlast, dfirst, ", ".join(amend) or "none"), ""]
     if not (rec and amt and date):
         return "\n".join(lines + ["Not computed: the recipient, amount or date column was not recognised."]), None
+
+    for col in amend:
+        try:
+            vals = soda(OAKLAND, OAKLAND_SCHEDULE_A, **{"$select": "%s as v, count(*) as n" % col, "$group": "v", "$order": "n desc", "$limit": "8"})
+            lines.append("Values of %s (most common 8): %s." % (col, ", ".join("%s: %s" % (v.get("v"), v.get("n")) for v in vals)))
+        except FetchError as exc:
+            lines.append("Values of %s not computed: %s" % (col, exc))
+    if amend:
+        lines.append("")
 
     try:
         total = soda(OAKLAND, OAKLAND_SCHEDULE_A, **{"$select": "count(*) as n, min(%s) as first, max(%s) as last" % (date, date)})[0]
@@ -304,6 +350,7 @@ def main():
     rows = probe_all()
     text, ok = section_probes(rows)
     parts += [text, ""]
+    parts += [section_southtech_guesses(), ""]
     parts += [section_logs(), ""]
     parts += [section_catalogs(), ""]
     text, top = section_oakland()
