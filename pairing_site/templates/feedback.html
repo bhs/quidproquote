@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}Send a correction or comment{% endblock %}
+{% block content %}
+<h1>Send a correction or comment</h1>
+{% if fb_title %}<p class="lede">About the card: <a href="/pairings/{{ fb_slug }}">{{ fb_title }}</a></p>{% endif %}
+{% include "_feedback_form.html" %}
+<p><a href="{{ '/pairings/' ~ fb_slug if fb_slug else '/' }}">Back</a></p>
+{% endblock %}
