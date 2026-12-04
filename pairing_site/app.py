@@ -3,10 +3,12 @@
 Public:  /               approved pairings as cards, filterable by official or donor (a little JavaScript)
          /pairings/<slug>  one card at its own URL
          /status          the worker's summary as JSON
+         /feedback        POST: a correction, request or comment, from a card page (tied to that card) or the front page
 Sign-in: /login           the ADMIN_TOKEN sets a signed session cookie
 Admin:   /review          cards held for review: approve (needs the recording check ticked) or reject, inline through HTMX;
                           and cards published automatically: mark verified (same recording check) or unpublish
          /review/dropped  pairs the AI filter dropped, with reasons
+         /review/feedback  reader feedback: mark each entry acted on or dismissed; /review/feedback/weekly counts it by week
          /priority        add a donor's priority (own site or news report): the page is fetched and the pasted words must be on it
          /priority/<key>/edit  correct one: prefilled and checked against the page again; the old row goes to the log
 
@@ -27,7 +29,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from markupsafe import Markup
 
-from . import auth, config, db, logs, pipeline, priorities, sources, spotcheck, status  # noqa: F401  (sources: discovery libraries on the path)
+from . import auth, config, db, feedback, logs, pipeline, priorities, sources, spotcheck, status, views  # noqa: F401  (sources: discovery libraries on the path)
 
 import pairing_cards as pc  # noqa: E402
 
@@ -72,7 +74,9 @@ def create_app():
     templates = Jinja2Templates(directory=os.path.join(HERE, "templates"))
     templates.env.filters["marked"] = marked
     templates.env.filters["quoted"] = quoted
-    templates.env.globals.update(NEWS_KIND=priorities.NEWS, WHOSE_WORDS=priorities.WHOSE_WORDS, glance=pipeline.glance)
+    templates.env.globals.update(NEWS_KIND=priorities.NEWS, WHOSE_WORDS=priorities.WHOSE_WORDS, glance=pipeline.glance,
+                                 FEEDBACK_KINDS=feedback.KINDS, FEEDBACK_AREAS=feedback.AREAS,
+                                 FEEDBACK_MESSAGE_MAX=feedback.MESSAGE_MAX)
 
     def admin(request):
         try:
@@ -101,6 +105,14 @@ def create_app():
 
     # ------------------------------------------------------------------ public pages
 
+    def feedback_context(request, form=None, error="", slug=""):
+        """What the feedback form and its placement need: the optional fields offered, the values to show again, the
+        error to show and the card the message is about (empty for the front page)."""
+        placement = feedback.placement(request)
+        return {"fb_fields": feedback.optional_fields(request), "fb_placement": placement,
+                "fb_form": form or {}, "fb_error": error, "fb_slug": slug,
+                "fb_title": feedback.card_title(slug) if placement.own_page else ""}
+
     @app.get("/", response_class=HTMLResponse)
     def index(request: Request):
         with db.session() as conn:
@@ -108,7 +120,8 @@ def create_app():
                                 "recording_checked_at FROM pairings WHERE status = 'approved' "
                                 "ORDER BY published_at DESC, id").fetchall()
         return render(request, "index.html", rows=rows,
-                      officials=sorted({r["official"] for r in rows}), donors=sorted({r["donor_name"] for r in rows}))
+                      officials=sorted({r["official"] for r in rows}), donors=sorted({r["donor_name"] for r in rows}),
+                      **feedback_context(request))
 
     @app.get("/pairings/{slug}", response_class=HTMLResponse)
     def pairing(request: Request, slug: str):
@@ -116,7 +129,13 @@ def create_app():
             row = conn.execute("SELECT * FROM pairings WHERE slug = ?", (slug,)).fetchone()
         if not row or (row["status"] != "approved" and not admin(request)):
             raise HTTPException(404, "No such pairing")
-        return render(request, "pairing.html", row=row)
+        response = render(request, "pairing.html", row=row, **feedback_context(request, slug=row["slug"]))
+        if not admin(request):  # the maintainer's own visits are never counted
+            try:
+                views.weekly_tally_per_card(row["id"])
+            except Exception as exc:  # a view that could not be counted never costs the reader the page
+                logs.emit("error", "card view not counted", error=str(exc) or type(exc).__name__)
+        return response
 
     @app.get("/status")
     def worker_status():
@@ -125,6 +144,61 @@ def create_app():
         except Exception as exc:
             logs.emit("error", "status failed", error=str(exc))
             return JSONResponse({"error": "the database did not answer: %s" % exc}, status_code=503)
+
+    # ------------------------------------------------------------------ reader feedback (public)
+
+    def sender_of(request):
+        """Who to count a submission against for the rate limit: the last hop of X-Forwarded-For (added by the nearest
+        proxy) or the connection's own address. It is held in memory for the window only, never stored."""
+        hop = request.headers.get("x-forwarded-for", "").split(",")[-1].strip()
+        return hop or (request.client.host if request.client else "unknown")
+
+    @app.get("/feedback", response_class=HTMLResponse)
+    def feedback_page(request: Request, card: str = ""):
+        """The form on a page of its own, with the card's title above it. Where the form sits on the card page
+        instead, this goes to that place."""
+        slug = card.strip()[:200]
+        if not feedback.placement(request).own_page:
+            return RedirectResponse(("/pairings/" + urllib.parse.quote(slug, safe="") if slug else "/") + "#feedback",
+                                    status_code=303)
+        if slug and not feedback.card_title(slug):
+            raise HTTPException(404, "No such pairing")
+        return render(request, "feedback.html", **feedback_context(request, slug=slug))
+
+    @app.post("/feedback", response_class=HTMLResponse)
+    def feedback_submit(request: Request, kind: str = Form(""), area: str = Form(""), message: str = Form(""),
+                        outlet: str = Form(""), reply_method: str = Form(""), pairing: str = Form(""),
+                        website: str = Form("")):
+        same_origin(request)
+        slug = pairing.strip()[:200]
+        thanks = RedirectResponse("/feedback/thanks" + ("?card=" + urllib.parse.quote(slug, safe="") if slug else ""),
+                                  status_code=303)
+        if website.strip():  # the hidden field only a program fills in: nothing is saved, and it is told nothing
+            return thanks
+        form = {"kind": kind, "area": area, "message": message, "outlet": outlet, "reply_method": reply_method}
+
+        def refuse(error, status_code):
+            return render(request, "feedback.html", status_code=status_code,
+                          **feedback_context(request, form, error, slug))
+
+        values, error = feedback.check(form, feedback.optional_fields(request))
+        if error:  # a message that would not be saved anyway costs nothing, so it does not count against the limit
+            return refuse(error, 422)
+        if not feedback.allowed(sender_of(request)):
+            return refuse("Too many messages from here just now. Please try again in a few minutes.", 429)
+        with db.session(write=True) as conn:
+            pairing_id = None
+            if slug:
+                row = conn.execute("SELECT id FROM pairings WHERE slug = ? AND status = 'approved'", (slug,)).fetchone()
+                if not row:
+                    return refuse("That card is not available, so the message was not saved.", 422)
+                pairing_id = row["id"]
+            feedback.save(conn, pairing_id, values)
+        return thanks
+
+    @app.get("/feedback/thanks", response_class=HTMLResponse)
+    def feedback_thanks(request: Request, card: str = ""):
+        return render(request, "feedback_thanks.html", slug=urllib.parse.quote(card[:200], safe=""))
 
     # ------------------------------------------------------------------ sign-in
 
@@ -251,6 +325,45 @@ def create_app():
         with db.session() as conn:
             rows = conn.execute("SELECT * FROM dropped_pairs ORDER BY reason_kind, meeting_date DESC, id").fetchall()
         return render(request, "dropped.html", rows=rows)
+
+    # ------------------------------------------------------------------ the feedback queue and weekly report
+
+    @app.get("/review/feedback", response_class=HTMLResponse)
+    def feedback_queue(request: Request, done: str = "", error: str = ""):
+        require_admin(request)
+        with db.session() as conn:
+            entries, decided = feedback.new_entries(conn), feedback.decided_entries(conn)
+        return render(request, "feedback_queue.html", entries=entries, decided=decided, done=done, error=error,
+                      kind_labels=dict(feedback.KINDS), area_labels=dict(feedback.AREAS),
+                      show_outlet=feedback.outlet_field(request) is not None,
+                      show_reply=feedback.reply_method_field(request) is not None)
+
+    def feedback_decision(request, feedback_id, status):
+        require_admin(request)
+        same_origin(request)
+        with db.session(write=True) as conn:
+            row, error = feedback.decide(conn, feedback_id, status)
+        if row is None:
+            raise HTTPException(404, "No such feedback")
+        if error:
+            return RedirectResponse("/review/feedback?error=" + urllib.parse.quote(error), status_code=303)
+        return RedirectResponse("/review/feedback?done=" + urllib.parse.quote("%s: feedback #%d" % (status, feedback_id)),
+                                status_code=303)
+
+    @app.post("/review/feedback/{feedback_id}/acted")
+    def feedback_acted(request: Request, feedback_id: int):
+        return feedback_decision(request, feedback_id, "acted")
+
+    @app.post("/review/feedback/{feedback_id}/dismissed")
+    def feedback_dismissed(request: Request, feedback_id: int):
+        return feedback_decision(request, feedback_id, "dismissed")
+
+    @app.get("/review/feedback/weekly", response_class=HTMLResponse)
+    def feedback_weekly(request: Request):
+        require_admin(request)
+        with db.session() as conn:
+            weeks = feedback.weekly_report(conn)
+        return render(request, "feedback_weekly.html", weeks=weeks, kinds=feedback.KINDS)
 
     # ------------------------------------------------------------------ the priority form
 
