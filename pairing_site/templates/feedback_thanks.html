@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}Thank you{% endblock %}
+{% block content %}
+<h1>Thank you</h1>
+<p class="notice">Your message was saved. The maintainer reads every message; no email is sent, so nothing further will arrive unless you left a way to reach you.</p>
+<p>{% if slug %}<a href="/pairings/{{ slug }}">Back to the card</a> &middot; {% endif %}<a href="/">All cards</a></p>
+{% endblock %}
