@@ -7,7 +7,7 @@
 | City | Size | Filing source | Roster | Officials | Committees tied to them |
 |---|---|---|---|---|---|
 | Oakland | large | NetFile (COAK) plus open data (Socrata) | City Council & Leadership page: mayor, one at-large and seven district seats | 9 | All 9 matched to named committees with row counts and Schedule A totals (below) |
-| San Jose | large | SouthTech CampaignDocs (PDFs) | Mayor Matt Mahan, Vice Mayor Pam Foley (Wikipedia), Districts 1 to 5 from the county registrar's page; Districts 6 to 10 come from the Legistar roster (`results.md` section 6) | 11 seats | No filing rows exist to match; committees are found by filer in PDFs |
+| San Jose | large | SouthTech CampaignDocs (PDFs) | Mayor Matt Mahan, Vice Mayor Pam Foley (Wikipedia), Districts 1 to 5 from the county registrar's page; Districts 6 to 10 come from the Legistar roster (`results.md` section 6) (Peradapt could not verify this: half of San Jose's council is missing) | 11 seats | No filing rows exist to match; committees are found by filer in PDFs |
 | Berkeley | medium | NetFile (BRK) plus city-posted PDFs | Council agendas of 20 January and 1 December 2026: mayor and Districts 1 to 8 | 9 | Committee names seen for the mayor; the city's public-financing sheets list committees by candidate |
 | Hayward | medium | NetFile (HWD) | City Council page: mayor and six councilmembers (at-large; first district-based election was 3 November 2026) | 7 | Per-candidate NetFile page for the mayor; 2026 committee totals for two officials |
 | Redwood City | medium | NetFile (RWC) plus city candidate pages | City members page and county LAFCO table: Districts 1 to 7 | 7 | City page links each candidate's Form 460; measure committees seen in NetFile rows |

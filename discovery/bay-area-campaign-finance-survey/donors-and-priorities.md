@@ -58,7 +58,7 @@ So a donor with a link of its own can be shown for about one in six Oakland dono
 
 ### Other cities: donors named in reporting, with no ranked list yet
 
-Ranked donor lists for these cities come from NetFile's itemized rows, which `survey.py` reads for each profiled NetFile city and prints as the ten largest givers per city (`results.md` section 8); applying the rubric to those lists gives each city's share. What reporting names so far:
+Ranked donor lists for these cities come from NetFile's itemized rows, which `survey.py` reads for each profiled NetFile city and prints as the ten largest givers per city (`results.md` section 8); applying the rubric to those lists gives each city's share. (Peradapt could not verify this: those donor lists are empty) What reporting names so far:
 
 | City | Donor named | Gave to | What was read | Class |
 |---|---|---|---|---|
