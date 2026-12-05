@@ -121,5 +121,130 @@ class LibTests(unittest.TestCase):
         self.assertIn("x\\|y", out)
 
 
+class CityProfileTests(unittest.TestCase):
+    def test_between_five_and_ten_cities_with_small_and_medium_among_them(self):
+        profiles = lib.CITY_PROFILES
+        self.assertTrue(5 <= len(profiles) <= 10)
+        sizes = {p["size"] for p in profiles}
+        self.assertEqual(sizes, {"large", "medium", "small"})
+        self.assertEqual(len({p["city"] for p in profiles}), len(profiles))
+
+    def test_every_official_has_the_fields_the_matching_needs(self):
+        for p in lib.CITY_PROFILES:
+            self.assertGreaterEqual(len(p["officials"]), 5, p["city"])
+            for o in p["officials"]:
+                for key in ("name", "office", "first", "last"):
+                    self.assertTrue(o[key], (p["city"], o))
+
+    def test_netfile_codes_agree_with_the_registry(self):
+        codes = {r["name"]: r["aid"] for r in registry.rows() if r["system"] == "netfile"}
+        for p in lib.CITY_PROFILES:
+            if p["aid"]:
+                self.assertEqual(codes.get(p["city"]), p["aid"], p["city"])
+
+    def test_san_jose_has_no_netfile_code(self):
+        san_jose = [p for p in lib.CITY_PROFILES if p["city"] == "San Jose"][0]
+        self.assertEqual(san_jose["aid"], "")
+
+
+class CommitteeMatchTests(unittest.TestCase):
+    OFFICIAL = {"name": "Zac Unger", "office": "Council District 1", "first": "Zac", "last": "Unger"}
+
+    def test_names_are_normalised(self):
+        self.assertEqual(lib.norm_name("Zermeño, Francisco"), "ZERMENO FRANCISCO")
+        self.assertEqual(lib.norm_name("Shoshana O'Keefe"), "SHOSHANA OKEEFE")
+
+    def test_first_and_last_name_is_the_stronger_match(self):
+        self.assertEqual(lib.committee_match("Zac Unger for Oakland City Council 2024", self.OFFICIAL), "first and last name")
+        self.assertEqual(lib.committee_match("Reelect Unger for Oakland 2026", self.OFFICIAL), "surname only")
+        self.assertIsNone(lib.committee_match("Oakland Firefighters for Safety", self.OFFICIAL))
+
+    def test_a_surname_inside_another_word_is_not_a_match(self):
+        lee = {"name": "Barbara Lee", "office": "Mayor", "first": "Barbara", "last": "Lee"}
+        self.assertIsNone(lib.committee_match("Leeward Neighbors for Parks", lee))
+        self.assertEqual(lib.committee_match("Friends of Lee for Mayor", lee), "surname only")
+
+    def test_committee_kinds_are_readings_of_the_name(self):
+        self.assertEqual(lib.committee_kind("Mayor Barbara Lee 2025 Officeholder Account"), "officeholder")
+        self.assertEqual(lib.committee_kind("No on Measure R"), "ballot measure")
+        self.assertEqual(lib.committee_kind("Citizens Supporting Zac Unger, Sponsored by Local 55"), "outside or independent")
+        self.assertEqual(lib.committee_kind("Zac Unger for City Council 2024"), "campaign")
+
+    def test_summary_and_matching(self):
+        rows = [{"filerName": "Zac Unger for Oakland 2024", "amount": "100", "date": "2024-03-01T00:00:00"},
+                {"filerName": "Zac Unger for Oakland 2024", "amount": 250.5, "date": "2024-01-15"},
+                {"filerName": "Other Committee", "amount": 5, "date": "2024-02-01"},
+                {"filerName": "", "amount": 9, "date": "2024-02-01"}]
+        by = lib.summarise_by_filer(rows, "filerName", "amount", "date")
+        self.assertEqual(set(by), {"Zac Unger for Oakland 2024", "Other Committee"})
+        self.assertEqual(by["Zac Unger for Oakland 2024"], {"rows": 2, "total": 350.5, "first": "2024-01-15", "last": "2024-03-01"})
+        matched = lib.match_officials([self.OFFICIAL], by)
+        self.assertEqual(len(matched), 1)
+        self.assertEqual(matched[0]["committee"], "Zac Unger for Oakland 2024")
+        self.assertEqual(matched[0]["rows"], 2)
+
+
+class Connect2AndLegistarTests(unittest.TestCase):
+    def test_year_route_is_found_and_firstyear_is_not_mistaken_for_it(self):
+        spec = {"paths": {"/public/campaign/export/cal201/transaction/firstyear/{Aid}": {},
+                          "/public/campaign/export/cal201/transaction/year/{Aid}/{Year}": {},
+                          "/public/list/filing/rss/{AID}": {}}}
+        self.assertEqual(lib.connect2_year_route(spec), "/public/campaign/export/cal201/transaction/year/{Aid}/{Year}")
+        self.assertIsNone(lib.connect2_year_route({"paths": {"/x": {}}}))
+        self.assertIsNone(lib.connect2_year_route("not a document"))
+
+    def test_fill_route(self):
+        self.assertEqual(lib.fill_route("/t/year/{Aid}/{Year}", "HWD", 2026), "/t/year/HWD/2026")
+
+    def test_council_body_is_the_council_not_a_committee_of_it(self):
+        bodies = [{"BodyName": "City Council - Closed Session"}, {"BodyName": "Finance Committee of the City Council"},
+                  {"BodyName": "City Council"}, {"BodyName": "Planning Commission"}]
+        self.assertEqual(lib.council_body(bodies)["BodyName"], "City Council")
+        self.assertIsNone(lib.council_body([{"BodyName": "Planning Commission"}]))
+
+    def test_current_members_drop_ended_terms(self):
+        records = [{"OfficeRecordFullName": "A Member", "OfficeRecordTitle": "Mayor", "OfficeRecordEndDate": "2026-12-08T00:00:00"},
+                   {"OfficeRecordFullName": "B Former", "OfficeRecordTitle": "Member", "OfficeRecordEndDate": "2024-12-10T00:00:00"},
+                   {"OfficeRecordFullName": "C Open", "OfficeRecordTitle": "Member", "OfficeRecordEndDate": None}]
+        names = [m["name"] for m in lib.current_members(records, "2026-12-05")]
+        self.assertEqual(names, ["A Member", "C Open"])
+
+    def test_roster_diff(self):
+        officials = [{"name": "Zac Unger", "first": "Zac", "last": "Unger"}, {"name": "Ken Houston", "first": "Ken", "last": "Houston"}]
+        members = [{"name": "Zac Unger"}, {"name": "Someone Else"}]
+        self.assertEqual(lib.roster_diff(officials, members), (["Ken Houston"], ["Someone Else"]))
+
+
+class DonorRubricTests(unittest.TestCase):
+    TOP = [{"last": "Service Employees International Union Local 1021 Issues PAC", "first": "", "total": "817000"},
+           {"last": "Service Employees International Union Local 1021 Candidate PAC", "first": "", "total": "186500"},
+           {"last": "Rock", "first": "Arthur", "total": "200800"},
+           {"last": "Dreyfuss", "first": "Philip", "total": "1025065"},
+           {"last": "Foundational Oakland Unites (Nonprofit 501(c) (4))", "first": "", "total": "195000"},
+           {"last": "California Teachers Association - Association for Better Citizenship", "first": "", "total": "186300"},
+           {"last": "Unknown Giver LLC", "first": "", "total": "1000"}]
+
+    def test_classes_are_the_four_of_the_rubric(self):
+        for g in lib.DONOR_GROUPS:
+            self.assertIn(g["cls"], "ABCD")
+            self.assertTrue(g["bullets"], g["entity"])
+            if g["cls"] != "D":
+                self.assertTrue(g["sources"], g["entity"])
+
+    def test_lines_of_one_donor_are_grouped(self):
+        entities, classes = lib.tally_donors(self.TOP)
+        self.assertEqual(entities["Service Employees International Union Local 1021"]["lines"], 2)
+        self.assertEqual(entities["Philip Dreyfuss (and his committee Foundational Oakland Unites)"]["lines"], 2)
+        self.assertEqual(classes["A"]["entities"], 1)
+        self.assertEqual(classes["C"]["entities"], 2)
+        self.assertEqual(classes["D"]["entities"], 1)
+        self.assertEqual(classes["unclassified"]["entities"], 1)
+        self.assertAlmostEqual(classes["A"]["total"], 1003500.0)
+
+    def test_a_giver_matching_no_group_is_unclassified_not_dropped(self):
+        entities, _ = lib.tally_donors([{"last": "Zed", "first": "Q", "total": 5}])
+        self.assertEqual(entities["Q Zed"]["cls"], "unclassified")
+
+
 if __name__ == "__main__":
     unittest.main()

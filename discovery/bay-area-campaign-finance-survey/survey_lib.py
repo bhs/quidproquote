@@ -4,7 +4,9 @@ Deterministic and unit-tested; survey.py does the fetching.
 """
 
 import collections
+import datetime
 import re
+import unicodedata
 import xml.etree.ElementTree as ET
 
 # Oakland's mayor and eight councilmembers, as listed on the City of Oakland's
@@ -153,3 +155,310 @@ def money(value):
         return "${:,.0f}".format(float(value))
     except (TypeError, ValueError):
         return "-"
+
+
+# ---------------------------------------------------------------- cities whose officials are profiled
+#
+# Rosters are read from each city's own council page, agenda or county registrar page (sources in
+# officials-and-committees.md) and describe the council sitting on 2026-12-05, before the members
+# elected on 3 November 2026 are sworn in. `last` is the word or words matched against committee names;
+# `legistar` is the Legistar client name tried for the same city (a guess: the API answers or it does not).
+# `aid` is the NetFile agency code, or "" where the city is not on NetFile.
+
+def _o(name, office, first, last):
+    return {"name": name, "office": office, "first": first, "last": last}
+
+
+CITY_PROFILES = [
+    {"city": "Oakland", "size": "large", "aid": "COAK", "legistar": "oakland",
+     "officials": OAKLAND_OFFICIALS},
+    {"city": "San Jose", "size": "large", "aid": "", "legistar": "sanjose",
+     "officials": [_o("Matt Mahan", "Mayor", "Matt", "Mahan"),
+                   _o("Pam Foley", "Vice Mayor", "Pam", "Foley"),
+                   _o("Rosemary Kamei", "Council District 1", "Rosemary", "Kamei"),
+                   _o("Pamela Campos", "Council District 2", "Pamela", "Campos"),
+                   _o("Anthony Tordillos", "Council District 3", "Anthony", "Tordillos"),
+                   _o("David Cohen", "Council District 4", "David", "Cohen"),
+                   _o("Peter Ortiz", "Council District 5", "Peter", "Ortiz")]},
+    {"city": "Berkeley", "size": "medium", "aid": "BRK", "legistar": "berkeley",
+     "officials": [_o("Adena Ishii", "Mayor", "Adena", "Ishii"),
+                   _o("Rashi Kesarwani", "Council District 1", "Rashi", "Kesarwani"),
+                   _o("Terry Taplin", "Council District 2", "Terry", "Taplin"),
+                   _o("Ben Bartlett", "Council District 3", "Ben", "Bartlett"),
+                   _o("Igor Tregub", "Council District 4", "Igor", "Tregub"),
+                   _o("Shoshana O'Keefe", "Council District 5", "Shoshana", "O'Keefe"),
+                   _o("Brent Blackaby", "Council District 6", "Brent", "Blackaby"),
+                   _o("Cecilia Lunaparra", "Council District 7", "Cecilia", "Lunaparra"),
+                   _o("Mark Humbert", "Council District 8", "Mark", "Humbert")]},
+    {"city": "Hayward", "size": "medium", "aid": "HWD", "legistar": "hayward",
+     "officials": [_o("Mark Salinas", "Mayor", "Mark", "Salinas"),
+                   _o("Julie Roche", "Councilmember", "Julie", "Roche"),
+                   _o("George Syrop", "Councilmember", "George", "Syrop"),
+                   _o("Ray Bonilla Jr.", "Councilmember", "Ray", "Bonilla"),
+                   _o("Angela Andrews", "Councilmember", "Angela", "Andrews"),
+                   _o("Francisco Zermeno", "Councilmember", "Francisco", "Zermeno"),
+                   _o("Dan Goldstein", "Councilmember", "Dan", "Goldstein")]},
+    {"city": "Redwood City", "size": "medium", "aid": "RWC", "legistar": "redwoodcity",
+     "officials": [_o("Elmer Martinez Saballos", "Mayor, District 4", "Elmer", "Saballos"),
+                   _o("Kaia Eakin", "Vice Mayor, District 5", "Kaia", "Eakin"),
+                   _o("Jeff Gee", "Council District 1", "Jeff", "Gee"),
+                   _o("Chris Sturken", "Council District 2", "Chris", "Sturken"),
+                   _o("Isabella Chu", "Council District 3", "Isabella", "Chu"),
+                   _o("Diane Howard", "Council District 6", "Diane", "Howard"),
+                   _o("Marcella Padilla", "Council District 7", "Marcella", "Padilla")]},
+    {"city": "Albany", "size": "small", "aid": "ALB", "legistar": "albany",
+     "officials": [_o("Peggy McQuaid", "Mayor", "Peggy", "McQuaid"),
+                   _o("Jennifer Hansen-Romero", "Vice Mayor", "Jennifer", "Hansen-Romero"),
+                   _o("Preston Jordan", "Councilmember", "Preston", "Jordan"),
+                   _o("Robin D. Lopez", "Councilmember", "Robin", "Lopez"),
+                   _o("John Anthony Miki", "Councilmember", "John", "Miki")]},
+    {"city": "Piedmont", "size": "small", "aid": "PMT", "legistar": "piedmont",
+     "officials": [_o("Betsy Smegal Andersen", "Mayor", "Betsy", "Andersen"),
+                   _o("Conna McCarthy", "Vice Mayor", "Conna", "McCarthy"),
+                   _o("Jennifer Long", "Councilmember", "Jennifer", "Long"),
+                   _o("Lorrel Plimier", "Councilmember", "Lorrel", "Plimier"),
+                   _o("Tom Ramsey", "Councilmember", "Tom", "Ramsey")]},
+    {"city": "Sausalito", "size": "small", "aid": "SAU", "legistar": "sausalito",
+     "officials": [_o("Steven Woodside", "Mayor", "Steven", "Woodside"),
+                   _o("Melissa Blaustein", "Vice Mayor", "Melissa", "Blaustein"),
+                   _o("Joan Cox", "Councilmember", "Joan", "Cox"),
+                   _o("Jill Hoffman", "Councilmember", "Jill", "Hoffman"),
+                   _o("Ian Sobieski", "Councilmember", "Ian", "Sobieski")]},
+]
+
+
+def norm_name(text):
+    """Upper-case ASCII words: accents and apostrophes dropped, every other mark a space."""
+    t = unicodedata.normalize("NFKD", text or "").encode("ascii", "ignore").decode("ascii").upper()
+    t = t.replace("'", "")
+    return " ".join(re.sub(r"[^A-Z0-9]+", " ", t).split())
+
+
+def committee_match(filer_name, official):
+    """How a committee name carries an official's name: 'first and last name', 'surname only', or None.
+
+    A surname is not a person: every match is a name to be read, not a confirmed tie."""
+    hay = " %s " % norm_name(filer_name)
+    if " %s " % norm_name(official["last"]) not in hay:
+        return None
+    return "first and last name" if " %s " % norm_name(official["first"]) in hay else "surname only"
+
+
+def _to_float(value):
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def committee_kind(filer_name):
+    """A reading of the committee's name, never a filing fact: officeholder, ballot measure, independent
+    (names a candidate it supports or opposes), or campaign."""
+    n = norm_name(filer_name)
+    if "OFFICEHOLDER" in n:
+        return "officeholder"
+    if re.search(r"\b(MEASURE|PROPOSITION|PROP)\b", n):
+        return "ballot measure"
+    if re.search(r"\b(SPONSORED BY|SUPPORTING|OPPOSING|OPPOSE|SUPPORT|COALITION|COMMITTEE TO)\b", n):
+        return "outside or independent"
+    return "campaign"
+
+
+def summarise_by_filer(rows, name_key, amount_key, date_key):
+    """Per committee name: rows, amount sum, first and last date, from a list of transaction dicts."""
+    out = {}
+    for row in rows:
+        name = str(row.get(name_key) or "").strip()
+        if not name:
+            continue
+        d = out.setdefault(name, {"rows": 0, "total": 0.0, "first": "", "last": ""})
+        d["rows"] += 1
+        d["total"] += _to_float(row.get(amount_key))
+        date = str(row.get(date_key) or "")[:10]
+        if date:
+            d["first"] = min(d["first"], date) if d["first"] else date
+            d["last"] = max(d["last"], date)
+    return out
+
+
+def match_officials(officials, by_filer):
+    """For each official, the committees (from summarise_by_filer) whose name carries theirs."""
+    table = []
+    for off in officials:
+        for name, st in sorted(by_filer.items(), key=lambda kv: -kv[1]["total"]):
+            how = committee_match(name, off)
+            if how:
+                table.append({"official": off["name"], "office": off["office"], "committee": name,
+                              "how": how, "kind": committee_kind(name), **st})
+    return table
+
+
+def pick_key(keys, patterns):
+    """First key of a JSON row matching any pattern (tried in order), or None."""
+    return pick_column(list(keys), patterns)
+
+
+def connect2_year_route(spec):
+    """The OpenAPI path of NetFile Connect2's transaction export by year, from its OpenAPI document, or None."""
+    paths = (spec or {}).get("paths", {}) if isinstance(spec, dict) else {}
+    for path in sorted(paths):
+        low = path.lower()
+        if "export/cal201/transaction" in low and "year" in low and "firstyear" not in low:
+            return path
+    return None
+
+
+def fill_route(path, aid, year):
+    out = re.sub(r"\{aid\}", aid, path, flags=re.I)
+    return re.sub(r"\{year\}", str(year), out, flags=re.I)
+
+
+# ---------------------------------------------------------------- Legistar rosters
+
+def council_body(bodies):
+    """The body that is the city council itself (not a committee of it) from a Legistar Bodies list."""
+    best = None
+    for b in bodies or []:
+        name = (b.get("BodyName") or "").strip()
+        low = name.lower()
+        if "council" not in low or re.search(r"committee|closed|successor|agency|authority|commission|board", low):
+            continue
+        if best is None or len(name) < len(best.get("BodyName", "")):
+            best = b
+    return best
+
+
+def current_members(records, today=None):
+    """Office records (Legistar OfficeRecords) still in force on `today` (a date or ISO string): name, title, end."""
+    today = today or datetime.date.today().isoformat()
+    today = today.isoformat() if hasattr(today, "isoformat") else str(today)
+    out = []
+    for r in records or []:
+        end = (r.get("OfficeRecordEndDate") or "")[:10]
+        if end and end < today:
+            continue
+        out.append({"name": r.get("OfficeRecordFullName") or "", "title": r.get("OfficeRecordTitle") or "",
+                    "start": (r.get("OfficeRecordStartDate") or "")[:10], "end": end})
+    return sorted(out, key=lambda m: m["name"])
+
+
+# ---------------------------------------------------------------- donor groups and the priority rubric
+#
+# Rubric (from ../donor-priorities-survey): A = the donor's own statement of a priority about a local-government
+# issue, at a stable URL; B = the donor's own words seen only through someone else's page, or not about local
+# government; C = known only from news or other third-party material; D = nothing found.
+# Evidence is what was read in search-result excerpts; a class here is a lead for a journalist to check.
+
+DONOR_GROUPS = [
+    {"entity": "Service Employees International Union Local 1021", "patterns": [r"SERVICE EMPLOYEES|SEIU"], "cls": "A",
+     "bullets": ["Public-sector and healthcare workers' union; publishes endorsement lists for city council and county measures.",
+                 "Endorsed San Jose council candidates and a county transit measure for November 2026."],
+     "sources": ["https://www.seiu1021.org/post/election-endorsements-nov-3-2026"]},
+    {"entity": "IFPTE Local 21", "patterns": [r"PROFESSIONAL AND TECHNICAL ENGINEERS|IFPTE"], "cls": "A",
+     "bullets": ["City-employee union; its endorsement criteria name respect for public service and maintaining or expanding public services and infrastructure.",
+                 "Press releases back the city budget that protects services and endorsed Oakland candidates and measures."],
+     "sources": ["https://ifpte21.org/endorsement-process/",
+                 "https://ifpte21.org/2023/06/22/press-release-oakland-city-workers-applaud-adoption-of-budget-that-protects-public-services"]},
+    {"entity": "National Association of Realtors and California Association of Realtors", "patterns": [r"REALTORS"], "cls": "A",
+     "bullets": ["Opposes local property-tax increases; a Realtors campaign-program page describes an Oakland local association's opposition to a property-tax increase.",
+                 "Led opposition to Oakland's 2026 parcel tax (Measure E), per the San Francisco Chronicle."],
+     "sources": ["https://realtorparty.realtor/success-story/bar-issues0826",
+                 "https://www.sfchronicle.com/eastbay/article/oakland-cut-services-parcel-tax-22261107.php"]},
+    {"entity": "Oakland firefighters (IAFF Local 55)", "patterns": [r"FIREFIGHTER"], "cls": "B",
+     "bullets": ["Funds and backs public-safety taxes (Measure E, 2026); a Local 55 board member is quoted 'Yes on Measure E' to keep fire stations open.",
+                 "Supported a council candidate through a sponsored committee in 2024."],
+     "sources": ["https://ifpte21.org/2026/04/13/press-release-oakland-mayor-labor-unions-and-community-members-unite-to-launch-citywide-campaign-to-safeguard-services-and-keep-fire-stations-open/",
+                 "https://www.kqed.org/news/12086350/oaklands-measure-e-tax-in-trouble-threatening-a-push-to-boost-ailing-city-services"]},
+    {"entity": "Northern California Carpenters Regional Council", "patterns": [r"CARPENTERS"], "cls": "B",
+     "bullets": ["Construction-trades union that backs housing production; its executive secretary is quoted saying the union will produce housing at all income levels."],
+     "sources": ["https://calmatters.org/housing/2023/04/california-housing-law-union-dispute-2/"]},
+    {"entity": "Alameda Labor Council, AFL-CIO", "patterns": [r"ALAMEDA LABOR"], "cls": "B",
+     "bullets": ["Federation of unions; a voter-guide listing describes it as working to improve working families' lives and shows its 2026 county measure endorsements."],
+     "sources": ["https://bluevoterguide.org/endorser-org/Alameda_Labor_Council_AFL-CIO/CA/1349",
+                 "https://www.californiachoices.org/alameda-ballot-endorsements-november-2026"]},
+    {"entity": "Philip Dreyfuss (and his committee Foundational Oakland Unites)", "patterns": [r"DREYFUSS|FOUNDATIONAL"], "cls": "C",
+     "bullets": ["Hedge-fund partner who paid for the 2024 recall campaigns against Oakland's mayor and the county district attorney.",
+                 "Gave about half of Revitalize East Bay's money in 2024; Oaklandside reports the committee later turned to downtown and council races."],
+     "sources": ["https://oaklandside.org/2024/11/01/mayor-sheng-thao-recall-oakland-election-2024-dreyfuss-hedge-fund/",
+                 "https://www.kron4.com/news/bay-area/who-is-funding-the-oakland-mayor-recall-campaign/"]},
+    {"entity": "Revitalize East Bay Committee", "patterns": [r"REVITALIZE"], "cls": "C",
+     "bullets": ["Committee started by a downtown Oakland real-estate investor; its filing names it the Oakland chapter of the Abundance Network.",
+                 "Funded mostly by a few wealthy individuals and companies; supported an Uptown project and mayoral and council candidates, per Oaklandside."],
+     "sources": ["https://oaklandside.org/2025/04/14/oakland-real-estate-investors-pour-money-into-uptown-project/",
+                 "https://oaklandside.org/wp-content/uploads/2026/02/Revitalize-East-Bay-Committee-the-Oakland-Chapter-of-the-Abundance-Network_fppc460_201_02-02-2026-2.pdf"]},
+    {"entity": "Conservation Society of California (Oakland Zoo)", "patterns": [r"CONSERVATION SOCIETY"], "cls": "C",
+     "bullets": ["Nonprofit that runs the Oakland Zoo; put the 2022 zoo parcel tax (Measure Y) on the ballot and funded its campaign."],
+     "sources": ["https://oaklandside.org/2022/10/21/election-2022-oakland-measure-y-zoo-parcel-tax/"]},
+    {"entity": "Jonathan Brooks", "patterns": [r"JONATHAN BROOKS"], "cls": "C",
+     "bullets": ["Southern California financier tied to the proposed Oakland coal terminal; gave $550,000 to an independent committee backing a 2022 mayoral candidate."],
+     "sources": ["https://oaklandside.org/2022/10/26/oakland-election-big-spending-pacs-unions-coal-mayor-council-2022/",
+                 "https://therealdeal.com/san-francisco/2022/10/31/oakland-mayoral-candidate-raises-550k-in-coal-cash/"]},
+    {"entity": "Oakland Education Association", "patterns": [r"OAKLAND EDUCATION"], "cls": "C",
+     "bullets": ["Teachers' union political committee; endorses slates for the school board and backed candidates who favour protecting classroom investment and teacher pay."],
+     "sources": ["https://oaklandside.org/2026/10/27/oakland-school-board-election-2026-endorsements-campaign-spending/",
+                 "https://oaklandside.org/2026/11/03/ousd-oakland-school-board-election-results-live-updates/"]},
+    {"entity": "Kaiser Permanente", "patterns": [r"KAISER"], "cls": "C",
+     "bullets": ["Health system headquartered in Oakland; gave $100,000 to a 2024 Oakland committee, per Oaklandside; no stated Oakland priority read."],
+     "sources": ["https://oaklandside.org/2024/08/06/political-committees-are-raising-big-money-to-influence-oakland-voters/"]},
+    {"entity": "Blue Shield of California", "patterns": [r"BLUE SHIELD"], "cls": "C",
+     "bullets": ["Health insurer; gave $100,000 to a 2024 Oakland committee, per Oaklandside; no stated Oakland priority read."],
+     "sources": ["https://oaklandside.org/2024/08/06/political-committees-are-raising-big-money-to-influence-oakland-voters/"]},
+    {"entity": "PG&E", "patterns": [r"PG&E|\bPGE\b"], "cls": "C",
+     "bullets": ["Utility; gave $50,000 to a 2024 Oakland committee, per Oaklandside. Oakland's council has urged it to underground lines in Montclair; no donor statement about the contribution read."],
+     "sources": ["https://oaklandside.org/2024/08/06/political-committees-are-raising-big-money-to-influence-oakland-voters/",
+                 "https://www.ktvu.com/news/oakland-city-council-wants-pge-bury-power-lines-in-montclair"]},
+    {"entity": "East Bay Community Foundation", "patterns": [r"EAST BAY COMMUNITY"], "cls": "C",
+     "bullets": ["Philanthropy for Alameda and Contra Costa counties; funded all $37,000 of a 2026 committee supporting Oakland's Measure EE (charter measure), per Oaklandside."],
+     "sources": ["https://oaklandside.org/2026/10/29/incumbents-dominate-fundraising-in-oakland-elections-this-year/"]},
+    {"entity": "Arthur Rock", "patterns": [r"ARTHUR ROCK"], "cls": "C",
+     "bullets": ["Retired venture capitalist; funds charter-school and school-board causes (Oakland's Power2Families in 2020; the San Francisco school-board recall in 2022), per Mission Local."],
+     "sources": ["https://missionlocal.org/2022/01/who-is-funding-the-school-board-recall/",
+                 "https://missionlocal.org/2022/02/arthur-rock-billionaire-donor-to-sf-school-board-recall-has-put-money-into-charter-schools-and-school-board-elections-for-decades/"]},
+    {"entity": "Farhad Ebrahimi", "patterns": [r"EBRAHIMI"], "cls": "C",
+     "bullets": ["Individual donor; the state-filings aggregator Transparency USA lists him giving $910,000 in the 2024 cycle, mostly to progressive and environmental-justice committees."],
+     "sources": ["https://www.transparencyusa.org/ca/contributor/farhad-ebrahimi?cycle=2024-election-cycle&filer=bobby-luna-for-judge-2024-1464439-ctl"]},
+    {"entity": "California Teachers Association", "patterns": [r"TEACHERS ASSOCIATION"], "cls": "D",
+     "bullets": ["Teachers' union committee; nothing about Oakland read."], "sources": []},
+]
+
+
+def donor_display(last, first):
+    return ("%s %s" % (first or "", last or "")).strip()
+
+
+def classify_donor(display_name):
+    """The DONOR_GROUPS entry whose pattern matches a giver's name as filed, or None."""
+    name = (display_name or "").upper()
+    for g in DONOR_GROUPS:
+        if any(re.search(p, name) for p in g["patterns"]):
+            return g
+    return None
+
+
+def tally_donors(top):
+    """Group a ranked giver list (dicts with last, first, total) into entities and classes.
+
+    Returns (entities, classes): entities maps entity -> {cls, lines, total}; classes maps class ->
+    {entities, total}. Givers matching no group are reported under class 'unclassified'."""
+    entities, classes = {}, {}
+    for t in top:
+        g = classify_donor(donor_display(t.get("last"), t.get("first")))
+        key, cls = (g["entity"], g["cls"]) if g else (donor_display(t.get("last"), t.get("first")), "unclassified")
+        e = entities.setdefault(key, {"cls": cls, "lines": 0, "total": 0.0})
+        e["lines"] += 1
+        e["total"] += _to_float(t.get("total"))
+    for name, e in entities.items():
+        c = classes.setdefault(e["cls"], {"entities": 0, "total": 0.0})
+        c["entities"] += 1
+        c["total"] += e["total"]
+    return entities, classes
+
+
+def roster_diff(officials, members):
+    """(in roster but not in Legistar, in Legistar but not in roster), matching on the roster's surname words."""
+    member_names = [norm_name(m["name"]) for m in members]
+    missing = [o["name"] for o in officials
+               if not any(" %s " % norm_name(o["last"]) in " %s " % n for n in member_names)]
+    extra = [m["name"] for m in members
+             if not any(" %s " % norm_name(o["last"]) in " %s " % norm_name(m["name"]) for o in officials)]
+    return missing, extra
