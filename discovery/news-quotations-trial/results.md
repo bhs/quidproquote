@@ -16,7 +16,7 @@ Run facts: 46 search requests; 242 distinct articles; 80 publisher pages fetched
 | none | 1 |
 | publisher_page | 6 |
 
-## Kept quotes (164)
+## Kept quotes (164) (Peradapt could not verify this: many kept quotes are someone else's words)
 
 ### 1. Daniel Lurie, Mayor of San Francisco
 
@@ -525,7 +525,7 @@ Run facts: 46 search requests; 242 distinct articles; 80 publisher pages fetched
 |---|---|---|---|---|
 | Alameda County | 17 | 16 | The Oaklandside (3), Headtopics (3), Patch (2), Ktvu (2), Kqed (2), Globalfintechseries (1), The Cu Daily (1), Ein Presswire (1), Berkeleyside (1), Dailycal.org (1) | Nikki Fortunato Bas (21), David Haubert (8), Elisa Márquez (4), Lena Tam (3) |
 | Oakland | 6 | 7 | The Oaklandside (2), Hoodline (1), Tablet Magazine (1), Patch (1), Sfist (1) | Barbara Lee (10) |
-| San Francisco | 91 | 121 | Bay Area Reporter (11), The San Francisco Standard (9), Kqed (8), San Francisco Examiner (6), Sfist (6), Headtopics (6), Chroniclesf (5), Mission Local (5), Globenewswire_fr (4), Newsbreak (3), Ktvu (3), Abc7 News (3), Whatfinger News (2), Usa Today (2), The Manila Times (2), Menafn (2), Financialcontent (1), Nbc10 Philadelphia (1), Courthouse News Service (1), San Francisco Star (1), San Bernardino Sun (1), New York Post (1), Nbc Bay Area (1), Newsday (1), The Real Deal (1), Doncaster Free Press (1), The Economic Times (1), Kion Central Coast (1), Good News Network (1), Sfgate (1) | Daniel Lurie (61), Alan Wong (20), Matt Dorsey (18), Stephen Sherrill (17), Jackie Fielder (16), Rafael Mandelman (15), Myrna Melgar (12), Shamann Walton (11), Bilal Mahmood (7), Danny Sauter (6), Chyanne Chen (5), Connie Chan (3) |
+| San Francisco | 91 | 121 | Bay Area Reporter (11), The San Francisco Standard (9), Kqed (8), San Francisco Examiner (6), Sfist (6), Headtopics (6), Chroniclesf (5), Mission Local (5), Globenewswire_fr (4), Newsbreak (3), Ktvu (3), Abc7 News (3), Whatfinger News (2), Usa Today (2), The Manila Times (2), Menafn (2), Financialcontent (1), Nbc10 Philadelphia (1), Courthouse News Service (1), San Francisco Star (1), San Bernardino Sun (1), New York Post (1), Nbc Bay Area (1), Newsday (1), The Real Deal (1), Doncaster Free Press (1), The Economic Times (1), Kion Central Coast (1), Good News Network (1), Sfgate (1) | Daniel Lurie (61), Alan Wong (20), Matt Dorsey (18), Stephen Sherrill (17), Jackie Fielder (16), Rafael Mandelman (15), Myrna Melgar (12), Shamann Walton (11), Bilal Mahmood (7), Danny Sauter (6), Chyanne Chen (5), Connie Chan (3) | (Peradapt could not verify this: coverage counts include misattributed quotes)
 | San Jose | 11 | 20 | Nbc Bay Area (5), Headtopics (3), San José Spotlight (2), The Mercury News (1) | Matt Mahan (21) |
 
 ## Why articles and quotes fell short
