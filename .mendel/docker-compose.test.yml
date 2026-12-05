@@ -2,7 +2,7 @@ services:
   app:
     build:
       context: ..
-      dockerfile: Dockerfile
+      dockerfile: discovery/news-quotations-trial/Dockerfile
     environment:
       DATABASE_PATH: /data/pairing.db
       ADMIN_TOKEN: demo-admin-token
