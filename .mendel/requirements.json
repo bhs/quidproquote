@@ -47,6 +47,13 @@
       "demo_value": "maintainer@example.org"
     },
     {
+      "kind": "secret",
+      "name": "NEWSDATA_API_KEY",
+      "description": "API key of the owner's Newsdata.io account, used by the news quotations trial to search news for quotes of Bay Area officials.",
+      "provider": "newsdata",
+      "needed_by": ["results"]
+    },
+    {
       "kind": "trait",
       "name": "where-the-form-sits-on-a-card",
       "description": "Where the correction-and-comment form sits on a card, so a reporter who spots an error finds it without it crowding the card.",
