@@ -74,7 +74,7 @@ CONTRACT = {
     },
     "description": (
         "A migration is {up, down}. up is {name, sql}: a new numbered SQL migration file for "
-        "pairing_site/migrations/, named like 002_add_something.sql, holding the SQLite SQL that applies the "
+        "pairing_site/migrations/, named like 004_add_something.sql, the next number after the last one there, holding the SQLite SQL that applies the "
         "change. It is run by the application's own migration function, which executes the file's statements in "
         "one transaction and records its name in the schema_migrations table; a name already recorded there is "
         "refused. down is {name, sql}: name repeats the up's name and sql holds statements that reverse the up "
@@ -82,9 +82,9 @@ CONTRACT = {
         "schema_migrations so a later apply runs the up again. Nothing is repaired, skipped or retried: "
         "a statement that fails fails the step and SQLite's message is returned."),
     "example": {
-        "up": {"name": "002_add_pairings_reviewer_note.sql",
+        "up": {"name": "004_add_pairings_reviewer_note.sql",
                "sql": "ALTER TABLE pairings ADD COLUMN reviewer_note TEXT;"},
-        "down": {"name": "002_add_pairings_reviewer_note.sql",
+        "down": {"name": "004_add_pairings_reviewer_note.sql",
                  "sql": "ALTER TABLE pairings DROP COLUMN reviewer_note;"},
     },
 }
@@ -449,7 +449,7 @@ def read_part():
     part = json.load(sys.stdin)
     if (not isinstance(part, dict) or set(part) != {"name", "sql"} or not isinstance(part["name"], str)
             or not isinstance(part["sql"], str) or not re.match(NAME_RE, part["name"])):
-        raise Failure("the part on stdin must be an object with exactly name (like 002_add_x.sql) and sql")
+        raise Failure("the part on stdin must be an object with exactly name (like 004_add_x.sql) and sql")
     return part
 
 
