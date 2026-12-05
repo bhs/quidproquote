@@ -24,7 +24,7 @@ import time
 import traceback
 import uuid
 
-from . import config, db, logs, money, pipeline, reference, sources, status
+from . import config, db, logs, money, pipeline, reference, sources, status, wording
 
 import fmap_lib as fl  # noqa: E402
 import judge as judge_mod  # noqa: E402
@@ -129,7 +129,7 @@ def load_state():
 def step_shortlist(cfg, found):
     src, meetings, prios, seen = load_state()
     if "family_rows:sf-chamber" not in src:
-        return "skipped", "no campaign finance rows stored yet, so no donor has money to pair", {}
+        return "skipped", "no campaign finance rows stored yet, so no %s can be built" % wording.current().units, {}
     snap = pipeline.load_snapshot(src, src["families"])
     pairs = pipeline.funded_pairs(snap)
     transcripts = [pipeline.Transcript(m) for m in meetings]
@@ -266,7 +266,7 @@ class SummaryHandler(http.server.BaseHTTPRequestHandler):
                 body, code = status.current(), 200
             except Exception as exc:  # the process is alive; the summary says the database is not answering
                 logs.emit("error", "summary failed", request_id=rid, error=str(exc), stack=traceback.format_exc())
-                body, code = {"service": "pairing worker", "database_error": str(exc)}, 200
+                body, code = {"service": status.service_name(), "database_error": str(exc)}, 200
         else:
             body, code = {"error": "not found"}, 404
         data = json.dumps(body, indent=1, default=str).encode("utf-8")

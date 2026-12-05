@@ -90,7 +90,7 @@ def build():
                           "meeting_id": mid, "meeting_date": meetings[mid]["meeting_date"],
                           "first_stamp": p["quote"]["first_stamp"], "quote_text": p["quote"]["text"], "card": card,
                           "ai": None, "recording_url": meetings[mid]["recording_url"], "published_at": today,
-                          "decision_note": "Shown by hand in the earlier hop (Pairings end to end); the wording was "
+                          "decision_note": "Shown by hand in the earlier hop; the wording was "
                                            "re-read from the transcript word for word, not checked against the recording."})
 
     subjects = {s["id"]: s for s in _ffp("subjects.json")["subjects"]}
@@ -268,7 +268,7 @@ def run(reset=False):
         for row in built["published"]:
             pid = insert_pairing(conn, row)
             published_ids.append(pid)
-            db.audit(conn, SEED_ACTOR, "published from the earlier hop's hand-shown pairings", pid,
+            db.audit(conn, SEED_ACTOR, "published from the earlier hop's hand-shown set", pid,
                      "Quote re-read word for word from the transcript; not checked against the recording.")
         add_demo_feedback(conn, published_ids)
         for row in built["pending"]:

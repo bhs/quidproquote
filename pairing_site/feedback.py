@@ -11,7 +11,7 @@ import datetime
 import threading
 import time
 
-from . import auth, db, traits
+from . import auth, db, traits, wording
 from .views import week_start
 
 KINDS = (("correction", "A correction"), ("request", "A request"), ("other", "Something else"))
@@ -214,7 +214,7 @@ def weekly_report(conn):
         for pairing_id, c in weeks[monday]["cards"].items():
             totals.update(c["counts"])
             views += c["views"] or 0
-            slug, title = titles.get(pairing_id, (None, GENERAL if pairing_id is None else "Card %s" % pairing_id))
+            slug, title = titles.get(pairing_id, (None, GENERAL if pairing_id is None else "%s %s" % (wording.current().Unit, pairing_id)))
             cards.append({"slug": slug, "title": title, "counts": c["counts"], "total": sum(c["counts"].values()),
                           "views": c["views"]})
         cards.sort(key=lambda c: (-c["total"], -(c["views"] or 0), c["title"]))

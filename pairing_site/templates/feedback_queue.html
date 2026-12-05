@@ -4,7 +4,7 @@
 <h1>Feedback queue</h1>
 {% if done %}<p class="notice">Done: {{ done }}</p>{% endif %}
 {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
-<p class="lede">What readers sent from a card page or the front page. Mark each one acted on (you changed something or
+<p class="lede">What readers sent from a {{ W.unit }} page or the front page. Mark each one acted on (you changed something or
 answered) or dismissed. Every decision is written to the <a href="/review">log</a>. <a href="/review/feedback/weekly">Weekly report</a></p>
 <h2>New</h2>
 <p class="small">Newest first.</p>
@@ -13,7 +13,7 @@ answered) or dismissed. Every decision is written to the <a href="/review">log</
 <section class="qitem fb-item" id="feedback-{{ f.id }}">
   <p class="small">#{{ f.id }} &middot; {{ f.created_at.strftime('%Y-%m-%d %H:%M UTC') }} &middot;
     <b>{{ kind_labels.get(f.kind, f.kind) }}</b>{% if f.area %} about {{ area_labels.get(f.area, f.area) }}{% endif %} &middot;
-    {% if f.slug %}card <a href="/pairings/{{ f.slug }}">{{ f.card.title }}</a>{% else %}front page (general){% endif %}</p>
+    {% if f.slug %}{{ W.unit }} <a href="{{ W.url(f.slug) }}">{{ f.card.title }}</a>{% else %}front page (general){% endif %}</p>
   <blockquote class="fb-message">{{ f.message }}</blockquote>
   {% if show_outlet and f.outlet %}<p class="small">Outlet: {{ f.outlet }}</p>{% endif %}
   {% if show_reply and f.reply_method %}<p class="small">Reply method (for you only): {{ f.reply_method }}</p>{% endif %}

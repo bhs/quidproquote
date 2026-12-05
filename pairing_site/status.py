@@ -3,15 +3,20 @@ serves it at /, and the site serves it at /status."""
 
 import datetime
 
-from . import db
+from . import db, wording
 
 
 def _iso(value):
     return value.isoformat(timespec="seconds") if value else None
 
 
-def summary(conn, now=None):
+def service_name(words=None):
+    return "%s worker" % (words or wording.current()).unit
+
+
+def summary(conn, now=None, words=None):
     now = now or datetime.datetime.now(datetime.timezone.utc)
+    words = words or wording.current()
     state = conn.execute("SELECT * FROM worker_state WHERE id = 1").fetchone() or {}
     run_id = state.get("last_run_id")
     steps = []
@@ -38,13 +43,13 @@ def summary(conn, now=None):
         counts[key] = conn.execute(sql).fetchone()["n"]
     nxt = state.get("next_run_at")
     return {
-        "service": "pairing worker",
+        "service": service_name(words),
         "now": _iso(now),
         "does": ("Once a day, slowly: fetches new Board and committee transcripts from Legistar and the officials' "
                  "campaign filings from DataSF, shortlists passages that touch a donor's stated priority, asks the "
-                 "AI filter to drop pairs that share only topic words or take opposing positions (kept with "
-                 "reasons), publishes the rest at once labelled as not reviewed by a person, and holds low-confidence pairs "
-                 "for review."),
+                 "AI filter to drop %s that share only topic words or take opposing positions (kept with "
+                 "reasons), publishes the rest at once labelled as not reviewed by a person, and holds "
+                 "low-confidence %s for review." % (words.units, words.units)),
         "last_run": last_run,
         "next_run_at": _iso(nxt),
         "next_run_in_seconds": max(0, int((nxt - now).total_seconds())) if nxt else None,
@@ -56,4 +61,4 @@ def summary(conn, now=None):
 
 def current():
     with db.session() as conn:
-        return summary(conn)
+        return summary(conn, words=wording.current())

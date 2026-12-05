@@ -10,7 +10,7 @@ from unittest import mock
 
 from fastapi.testclient import TestClient
 
-from pairing_site import app as app_module, db, feedback, traits, views
+from pairing_site import app as app_module, db, feedback, traits, views, wording
 
 from helpers import temp_database
 from test_db import insert_pairing, pairing_row
@@ -93,20 +93,20 @@ class Capture(FeedbackCase):
 
     def test_the_forms_are_on_the_card_page_and_the_front_page(self):
         card = self.card()
-        page = self.anon.get("/pairings/" + card["slug"]).text
+        page = self.anon.get(wording.current().url(card["slug"])).text
         placement = self.placement()
         needles = ("Send a correction or comment", 'action="/feedback"', 'name="pairing" value="%s"' % card["slug"],
                    'name="website"', '<option value="speaker_credit">Speaker credit', '<option value="donor_page">Donor page')
         for needle in needles:
             self.assertEqual(needle in page, not placement.own_page, needle)
         front = self.anon.get("/").text
-        link = "/feedback?card=" + card["slug"] if placement.own_page else "/pairings/%s#feedback" % card["slug"]
+        link = "/feedback?card=" + card["slug"] if placement.own_page else wording.current().url(card["slug"]) + "#feedback"
         self.assertIn('href="%s"' % link, front)
         self.assertEqual(front.count('action="/feedback"'), 1)
         self.assertNotIn('name="pairing"', front)
 
     def test_the_card_page_form_is_closed_or_open_as_placed(self):
-        page = self.anon.get("/pairings/" + self.card()["slug"]).text
+        page = self.anon.get(wording.current().url(self.card()["slug"])).text
         self.assertEqual('<details class="feedback" id="feedback">' in page, self.placement().page == "_feedback_collapsed.html")
 
     def test_the_feedback_page_is_the_form_with_the_card_title_or_goes_to_where_the_form_sits(self):
@@ -115,13 +115,13 @@ class Capture(FeedbackCase):
         if self.placement().own_page:
             self.assertEqual(res.status_code, 200)
             self.assertIn('name="pairing" value="%s"' % card["slug"], res.text)
-            self.assertIn('About the card: <a href="/pairings/%s">' % card["slug"], res.text)
+            self.assertIn('About the %s: <a href="%s">' % (wording.current().unit, wording.current().url(card["slug"])), res.text)
             self.assertEqual(self.anon.get("/feedback?card=no-such-card").status_code, 404)
             res = self.send(pairing=card["slug"], message="")  # an error shows the form again, still with the title
-            self.assertIn("About the card:", res.text)
+            self.assertIn("About the %s:" % wording.current().unit, res.text)
             self.assertEqual(self.anon.get("/feedback").status_code, 200)
         else:
-            self.assertEqual((res.status_code, res.headers["location"]), (303, "/pairings/%s#feedback" % card["slug"]))
+            self.assertEqual((res.status_code, res.headers["location"]), (303, wording.current().url(card["slug"]) + "#feedback"))
             self.assertEqual(self.anon.get("/feedback").headers["location"], "/#feedback")
 
     def test_a_reply_method_on_the_form_says_only_the_maintainer_sees_it(self):
@@ -200,10 +200,10 @@ class Queue(FeedbackCase):
         page = self.admin.get("/review/feedback").text
         self.assertIn("&lt;script&gt;alert(1)&lt;/script&gt; fix this", page)
         self.assertNotIn("<script>alert(1)", page)
-        self.assertIn('href="/pairings/%s"' % card["slug"], page)
+        self.assertIn('href="%s"' % wording.current().url(card["slug"]), page)
         self.assertEqual("&lt;b&gt;Daily&lt;/b&gt;" in page, self.offered("outlet"))
         self.assertEqual("&lt;i&gt;call&lt;/i&gt;" in page, self.offered("reply_method"))
-        self.assertNotIn("<b>Daily</b>", self.anon.get("/pairings/" + card["slug"]).text)
+        self.assertNotIn("<b>Daily</b>", self.anon.get(wording.current().url(card["slug"])).text)
 
     def test_marking_an_entry_changes_its_state_and_writes_an_audit_row(self):
         card = self.card()
@@ -241,10 +241,10 @@ class Views(FeedbackCase):
     def test_a_reader_view_is_counted_and_the_maintainers_is_not(self):
         card = self.card()
         before = self.views_of(card["id"])
-        self.assertEqual(self.anon.get("/pairings/" + card["slug"]).status_code, 200)
+        self.assertEqual(self.anon.get(wording.current().url(card["slug"])).status_code, 200)
         self.assertEqual(self.views_of(card["id"]), before + 1)
-        self.assertEqual(self.admin.get("/pairings/" + card["slug"]).status_code, 200)
-        self.assertEqual(self.anon.get("/pairings/no-such-card").status_code, 404)
+        self.assertEqual(self.admin.get(wording.current().url(card["slug"])).status_code, 200)
+        self.assertEqual(self.anon.get(wording.current().url("no-such-card")).status_code, 404)
         self.assertEqual(self.views_of(card["id"]), before + 1)
         with db.session() as conn:
             self.assertEqual({r["name"] for r in conn.execute("PRAGMA table_info(page_views)")},
@@ -316,7 +316,7 @@ class Placements(FeedbackCase):
     def test_the_separate_page_leaves_the_card_page_without_a_form(self):
         card = self.card()
         with mock.patch.object(feedback, "placement", lambda request: feedback.separate_feedback_page()):
-            page = self.anon.get("/pairings/" + card["slug"]).text
+            page = self.anon.get(wording.current().url(card["slug"])).text
             front = self.anon.get("/").text
             form = self.anon.get("/feedback?card=" + card["slug"]).text
         self.assertNotIn('action="/feedback"', page)

@@ -3,10 +3,10 @@
 {% set q = card.quote %}
 {% set T = card.highlight %}
 {% set credit = card.speaker_credit %}
-{% set g = glance(card, row.recording_checked) %}
+{% set g = glance(card, row.recording_checked, W) %}
 {% set stamps %}{{ q.first_stamp }}{% if q.last_stamp != q.first_stamp %} to {{ q.last_stamp }}{% endif %}{% endset %}
 <article class="card" id="card-{{ row.slug }}" data-official="{{ card.official.name }}" data-donor="{{ card.donor.name }}">
-  <h2><a href="/pairings/{{ row.slug }}">{{ card.title }}</a></h2>
+  <h2><a href="{{ W.url(row.slug) }}">{{ card.title }}</a></h2>
   <p class="review-label {{ 'verified' if row.recording_checked else 'unverified' }}">
     {% if row.recording_checked %}<b>Reviewed and verified by a human against the recording on {{ row.recording_checked_at.date() if row.recording_checked_at else 'an unrecorded date' }}</b>
     {% else %}<b>Not yet reviewed by a person: automated match</b>
@@ -32,16 +32,16 @@
       <div class="small">{{ source_label(g.statement.kind, g.statement.outlet, g.statement.whose_words) }} <a href="{{ g.statement.url }}">Source page</a></div>
     </section>
     <section class="field">
-      <h3>Money</h3>
+      <h3>{{ W.money }}</h3>
       <ul class="lines">
         {% for m in g.money %}<li><span class="amt">{{ m.amount }}</span> <span class="lbl">{{ m.label }}</span> <span class="small">{{ m.committee }}</span></li>{% endfor %}
-        {% for o in card.money.outside_spending %}<li class="outside"><span class="amt">{{ o.amount_text }}</span> <span class="lbl">Outside spending</span> <span class="small">{{ o.spender }}, {{ o.stance }}; apart from the committee lines</span></li>{% endfor %}
+        {% for o in g.outside %}<li class="outside"><span class="amt">{{ o.amount }}</span> <span class="lbl">{{ o.label }}</span> <span class="small">{{ o.note }}</span></li>{% endfor %}
       </ul>
       <div class="small">Schedule A, one line per committee; nothing summed.</div>
     </section>
   </div>
   <div class="chiprow">
-    <b class="reading-label">Reading, not a finding.</b>
+    <b class="reading-label">{{ W.reading_label }}</b>
     <ul class="chips" aria-label="Confidence in this reading">
       {% for c in g.chips %}<li class="chip lvl-{{ c.level }}" title="{{ c.reason }}"><b>{{ c.label }}: {{ c.text }}</b> <span class="why">{{ c.reason }}</span></li>{% endfor %}
     </ul>
@@ -53,7 +53,7 @@
       &middot; Official's words: {{ q.meeting }}, {{ q.date }}, transcript time {{ stamps }}
       &middot; <a href="{{ q.transcript_url }}">City transcript</a>
       &middot; <a href="{{ q.recording_url }}">Meeting recording</a>
-      <button type="button" class="copy-link" data-path="/pairings/{{ row.slug }}">Copy link</button>
+      <button type="button" class="copy-link" data-path="{{ W.url(row.slug) }}">Copy link</button>
     </p>
     <h3>Checklist</h3>
     <table class="rows checklist">
@@ -75,7 +75,7 @@
       <div class="small">{% if s.page_date %}page dated {{ s.page_date }}{% else %}page undated{% endif %}; <a href="{{ s.url }}">source page</a>; retrieved {{ s.retrieved }}</div>
       {% endfor %}
     </div>
-    <h3>Money in, by committee</h3>
+    <h3>{{ W.money_by_committee }}</h3>
     {% for m in card.money.committees %}
       <div class="money">
         <span class="amt">{{ m.schedule_a_total_text }}</span> Schedule A to <b>{{ m.committee }}</b> <span class="small">(filer {{ m.filer }})</span>
@@ -101,10 +101,10 @@
       {% endfor %}
     <div class="small">One line per receiving committee; totals are never summed across committees. Retrieved {{ card.money.retrieved }} from the Ethics Commission's <a href="{{ card.money.dataset_url }}">Transactions dataset</a> (data loaded through {{ card.money.data_loaded_at }}).</div>
     {% for o in card.money.outside_spending %}
-    <div class="money outside"><b>Outside spending, kept apart</b> (form 496; not a gift to any committee above): {{ o.spender }}, {{ o.stance }}, {{ o.amount_text }}, {{ o.filings }} filings, {{ o.first }} to {{ o.last }}</div>
+    <div class="money outside"><b>{{ W.Outside }}, kept apart</b> ({{ W.outside_filing }}; not a gift to any committee above): {{ o.spender }}, {{ o.stance }}, {{ o.amount_text }}, {{ o.filings }} filings, {{ o.first }} to {{ o.last }}</div>
     {% endfor %}
     <div class="strip">
-      <b>Reading, not a finding.</b>
+      <b>{{ W.reading_label }}</b>
       In common: {{ card.reading.in_common }} Where they differ: {{ card.reading.differs }} {{ card.reading.cause }}
       <div class="small"><b>Who is speaking:</b> {{ credit.official }}, {{ credit.role }}. {{ credit.support }}
         Doubt in the credit: {{ credit.reason }}</div>

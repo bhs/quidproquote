@@ -1,13 +1,13 @@
 """The pairing site: FastAPI with Jinja templates and HTMX.
 
 Public:  /               approved pairings as cards, filterable by official or donor (a little JavaScript)
-         /pairings/<slug>  one card at its own URL
+         /pairings/<slug>  one pairing at its own URL (another name for the unit moves the path and redirects this one)
          /status          the worker's summary as JSON
          /feedback        POST: a correction, request or comment, from a card page (tied to that card) or the front page
 Sign-in: /login           the ADMIN_TOKEN sets a signed session cookie
-Admin:   /review          cards held for review: approve (needs the recording check ticked) or reject, inline through HTMX;
-                          and cards published automatically: mark verified (same recording check) or unpublish
-         /review/dropped  pairs the AI filter dropped, with reasons
+Admin:   /review          pairings held for review: approve (needs the recording check ticked) or reject, inline through HTMX;
+                          and pairings published automatically: mark verified (same recording check) or unpublish
+         /review/dropped  pairings the AI filter dropped, with reasons
          /review/feedback  reader feedback: mark each entry acted on or dismissed; /review/feedback/weekly counts it by week
          /priority        add a donor's priority (own site or news report): the page is fetched and the pasted words must be on it
          /priority/<key>/edit  correct one: prefilled and checked against the page again; the old row goes to the log
@@ -29,7 +29,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from markupsafe import Markup
 
-from . import auth, config, db, feedback, logs, pipeline, priorities, sources, spotcheck, status, views  # noqa: F401  (sources: discovery libraries on the path)
+from . import auth, config, db, feedback, logs, pipeline, priorities, sources, spotcheck, status, views, wording  # noqa: F401  (sources: discovery libraries on the path)
 
 import pairing_cards as pc  # noqa: E402
 
@@ -76,7 +76,7 @@ def create_app():
     templates.env.filters["quoted"] = quoted
     templates.env.globals.update(NEWS_KIND=priorities.NEWS, WHOSE_WORDS=priorities.WHOSE_WORDS, glance=pipeline.glance,
                                  FEEDBACK_KINDS=feedback.KINDS, FEEDBACK_AREAS=feedback.AREAS,
-                                 FEEDBACK_MESSAGE_MAX=feedback.MESSAGE_MAX)
+                                 FEEDBACK_MESSAGE_MAX=feedback.MESSAGE_MAX, words=wording.current)
 
     def admin(request):
         try:
@@ -85,7 +85,7 @@ def create_app():
             return False
 
     def render(request, name, status_code=200, **ctx):
-        ctx.update(is_admin=admin(request), now=datetime.datetime.now(datetime.timezone.utc))
+        ctx.update(is_admin=admin(request), now=datetime.datetime.now(datetime.timezone.utc), W=wording.current())
         return templates.TemplateResponse(request, name, ctx, status_code=status_code)
 
     def require_admin(request):
@@ -123,12 +123,12 @@ def create_app():
                       officials=sorted({r["official"] for r in rows}), donors=sorted({r["donor_name"] for r in rows}),
                       **feedback_context(request))
 
-    @app.get("/pairings/{slug}", response_class=HTMLResponse)
-    def pairing(request: Request, slug: str):
+    def pairing_page(request: Request, slug: str):
+        words = wording.current()
         with db.session() as conn:
             row = conn.execute("SELECT * FROM pairings WHERE slug = ?", (slug,)).fetchone()
         if not row or (row["status"] != "approved" and not admin(request)):
-            raise HTTPException(404, "No such pairing")
+            raise HTTPException(404, "No such %s" % words.unit)
         response = render(request, "pairing.html", row=row, **feedback_context(request, slug=row["slug"]))
         if not admin(request):  # the maintainer's own visits are never counted
             try:
@@ -137,8 +137,10 @@ def create_app():
                 logs.emit("error", "card view not counted", error=str(exc) or type(exc).__name__)
         return response
 
+    app.add_api_route("/%s/{slug}" % wording.current().path, pairing_page, methods=["GET"], response_class=HTMLResponse)
+
     @app.get("/status")
-    def worker_status():
+    def worker_status(request: Request):
         try:
             return JSONResponse(status.current())
         except Exception as exc:
@@ -159,10 +161,10 @@ def create_app():
         instead, this goes to that place."""
         slug = card.strip()[:200]
         if not feedback.placement(request).own_page:
-            return RedirectResponse(("/pairings/" + urllib.parse.quote(slug, safe="") if slug else "/") + "#feedback",
-                                    status_code=303)
+            return RedirectResponse((wording.current().url(urllib.parse.quote(slug, safe="")) if slug else "/")
+                                    + "#feedback", status_code=303)
         if slug and not feedback.card_title(slug):
-            raise HTTPException(404, "No such pairing")
+            raise HTTPException(404, "No such %s" % wording.current().unit)
         return render(request, "feedback.html", **feedback_context(request, slug=slug))
 
     @app.post("/feedback", response_class=HTMLResponse)
@@ -191,7 +193,7 @@ def create_app():
             if slug:
                 row = conn.execute("SELECT id FROM pairings WHERE slug = ? AND status = 'approved'", (slug,)).fetchone()
                 if not row:
-                    return refuse("That card is not available, so the message was not saved.", 422)
+                    return refuse("That %s is not available, so the message was not saved." % wording.current().unit, 422)
                 pairing_id = row["id"]
             feedback.save(conn, pairing_id, values)
         return thanks
@@ -251,28 +253,29 @@ def create_app():
         return render(request, "review.html", done=done, error=error, **ctx)
 
     def decide(request, pairing_id, action, checked, note):
-        """Records a decision: approve a held card, verify a published card against the recording, or reject (which
-        also unpublishes). Returns (row, error): error is a sentence when nothing was changed. The write lock is held
-        from the read of the row to the audit entry, so two decisions on one pairing cannot both apply."""
+        """Records a decision: approve a held pairing, verify a published pairing against the recording, or reject
+        (which also unpublishes). Returns (row, error): error is a sentence when nothing was changed. The write lock
+        is held from the read of the row to the audit entry, so two decisions on one pairing cannot both apply."""
+        unit = wording.current().unit
         with db.session(write=True) as conn:
             row = conn.execute("SELECT * FROM pairings WHERE id = ?", (pairing_id,)).fetchone()
             if not row:
-                raise HTTPException(404, "No such pairing")
+                raise HTTPException(404, "No such %s" % unit)
             if action == "verify":
                 if row["status"] != "approved":
-                    return row, "Only a published card can be marked verified; this pairing is %s." % row["status"]
+                    return row, "Only a published %s can be marked verified; this %s is %s." % (unit, unit, row["status"])
                 if row["recording_checked"]:
-                    return row, "This pairing was already verified against the recording."
+                    return row, "This %s was already verified against the recording." % unit
             elif action == "reject" and row["status"] == "approved":
-                pass  # unpublishes a card that was published
+                pass  # unpublishes a pairing that was published
             elif row["status"] != "pending":
-                return row, "This pairing was already %s." % row["status"]
+                return row, "This %s was already %s." % (unit, row["status"])
             if action in ("approve", "verify"):
                 if not checked:
                     return row, "Tick the recording check first: play the recording at the transcript time and confirm the words."
                 failed = spotcheck.problems(conn, row)
                 if failed:
-                    reason = "Not approved: the card's quote does not match the stored transcript (%s)." % "; ".join(failed)
+                    reason = "Not approved: the %s's quote does not match the stored transcript (%s)." % (unit, "; ".join(failed))
                     db.audit(conn, auth.ACTOR, "approval blocked by the spot check", pairing_id, "; ".join(failed))
                     return row, reason
                 stamp = db.now()
