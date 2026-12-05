@@ -59,6 +59,6 @@ def summary(conn, now=None, words=None):
     }
 
 
-def current(request=None):
+def current():
     with db.session() as conn:
-        return summary(conn, words=wording.current(request))
+        return summary(conn, words=wording.current())

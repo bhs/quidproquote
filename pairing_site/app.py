@@ -85,7 +85,7 @@ def create_app():
             return False
 
     def render(request, name, status_code=200, **ctx):
-        ctx.update(is_admin=admin(request), now=datetime.datetime.now(datetime.timezone.utc), W=wording.current(request))
+        ctx.update(is_admin=admin(request), now=datetime.datetime.now(datetime.timezone.utc), W=wording.current())
         return templates.TemplateResponse(request, name, ctx, status_code=status_code)
 
     def require_admin(request):
@@ -124,9 +124,7 @@ def create_app():
                       **feedback_context(request))
 
     def pairing_page(request: Request, slug: str):
-        words = wording.current(request)
-        if request.url.path != words.url(slug):  # the unit has another name now: the old path moves to the new one
-            return RedirectResponse(words.url(slug), status_code=301)
+        words = wording.current()
         with db.session() as conn:
             row = conn.execute("SELECT * FROM pairings WHERE slug = ?", (slug,)).fetchone()
         if not row or (row["status"] != "approved" and not admin(request)):
@@ -139,13 +137,12 @@ def create_app():
                 logs.emit("error", "card view not counted", error=str(exc) or type(exc).__name__)
         return response
 
-    for segment in wording.current().paths:  # one path per name the unit can have; all but the current one redirect
-        app.add_api_route("/%s/{slug}" % segment, pairing_page, methods=["GET"], response_class=HTMLResponse)
+    app.add_api_route("/%s/{slug}" % wording.current().path, pairing_page, methods=["GET"], response_class=HTMLResponse)
 
     @app.get("/status")
     def worker_status(request: Request):
         try:
-            return JSONResponse(status.current(request))
+            return JSONResponse(status.current())
         except Exception as exc:
             logs.emit("error", "status failed", error=str(exc))
             return JSONResponse({"error": "the database did not answer: %s" % exc}, status_code=503)
@@ -164,10 +161,10 @@ def create_app():
         instead, this goes to that place."""
         slug = card.strip()[:200]
         if not feedback.placement(request).own_page:
-            return RedirectResponse((wording.current(request).url(urllib.parse.quote(slug, safe="")) if slug else "/")
+            return RedirectResponse((wording.current().url(urllib.parse.quote(slug, safe="")) if slug else "/")
                                     + "#feedback", status_code=303)
         if slug and not feedback.card_title(slug):
-            raise HTTPException(404, "No such %s" % wording.current(request).unit)
+            raise HTTPException(404, "No such %s" % wording.current().unit)
         return render(request, "feedback.html", **feedback_context(request, slug=slug))
 
     @app.post("/feedback", response_class=HTMLResponse)
@@ -196,7 +193,7 @@ def create_app():
             if slug:
                 row = conn.execute("SELECT id FROM pairings WHERE slug = ? AND status = 'approved'", (slug,)).fetchone()
                 if not row:
-                    return refuse("That %s is not available, so the message was not saved." % wording.current(request).unit, 422)
+                    return refuse("That %s is not available, so the message was not saved." % wording.current().unit, 422)
                 pairing_id = row["id"]
             feedback.save(conn, pairing_id, values)
         return thanks
@@ -259,7 +256,7 @@ def create_app():
         """Records a decision: approve a held pairing, verify a published pairing against the recording, or reject
         (which also unpublishes). Returns (row, error): error is a sentence when nothing was changed. The write lock
         is held from the read of the row to the audit entry, so two decisions on one pairing cannot both apply."""
-        unit = wording.current(request).unit
+        unit = wording.current().unit
         with db.session(write=True) as conn:
             row = conn.execute("SELECT * FROM pairings WHERE id = ?", (pairing_id,)).fetchone()
             if not row:

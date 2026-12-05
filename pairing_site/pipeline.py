@@ -396,7 +396,7 @@ def glance(card, recording_checked=False, words=None):
     donor = best_sentence(statement["text"], shared)
     money = [{"label": committee_label(m["kind"]), "committee": m["committee"], "amount": m["schedule_a_total_text"]}
              for m in card["money"]["committees"]]
-    outside = [{"label": words.outside_label, "amount": o["amount_text"],
+    outside = [{"label": words.Outside, "amount": o["amount_text"],
                 "note": "%s, %s; apart from the committee lines" % (o["spender"], o["stance"])}
                for o in card["money"].get("outside_spending") or []]
     return {"chips": confidence(card, recording_checked), "quote": quote, "statement": statement, "donor": donor,
