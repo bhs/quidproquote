@@ -1,5 +1,12 @@
 services:
   app:
     build:
-      context: ../discovery/bay-area-campaign-finance-survey
-    command: ["sleep", "infinity"]
+      context: ..
+      dockerfile: discovery/bay-area-campaign-finance-survey/Dockerfile
+    environment:
+      DATABASE_PATH: /data/pairing.db
+      ADMIN_TOKEN: demo-admin-token
+      FETCH_CONTACT_EMAIL: maintainer@example.org
+      WORKER_INITIAL_DELAY_S: "86400"
+    expose:
+      - "8080"
