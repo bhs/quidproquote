@@ -1,0 +1,3 @@
+# Python writes these when the code is run; they are not source.
+__pycache__/
+*.py[cod]
