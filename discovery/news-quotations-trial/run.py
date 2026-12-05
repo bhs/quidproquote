@@ -1,7 +1,7 @@
 """Searches news through the Newsdata.io account for quotes of Bay Area officials and prints what it found.
 
 Reads NEWSDATA_API_KEY (required; the run stops with an error without it). Optional settings:
-NEWSDATA_BASE_URL (default: the version 2 news endpoint), NEWSDATA_MAX_REQUESTS (default 30 searches),
+NEWSDATA_BASE_URL (default: the version 2 news endpoint), NEWSDATA_MAX_REQUESTS (default 60 searches: the grouped queries, then one per official),
 NEWSDATA_PAGES (result pages per query, default 2), NEWSDATA_MAX_PAGE_FETCHES (publisher pages read, default 80),
 NEWSDATA_FROM_DATE (YYYY-MM-DD, optional), NEWSDATA_PAGE_BUDGET_S (seconds spent reading publisher pages, default 240).
 """
@@ -24,7 +24,7 @@ def load_roster():
 def collect(api_key, roster, base, max_requests, pages, from_date, search=nd.search):
     """Run the queries; returns (articles by url, per-query log, requests used)."""
     articles, log, used = {}, [], 0
-    for item in nd.build_queries(roster):
+    for item in nd.build_queries(roster) + nd.build_official_queries(roster):
         page = None
         for _ in range(pages):
             if used >= max_requests:
@@ -54,7 +54,7 @@ def main():
     roster = load_roster()
     base = os.environ.get("NEWSDATA_BASE_URL", nd.DEFAULT_BASE)
     articles, log, used = collect(
-        api_key, roster, base, int(os.environ.get("NEWSDATA_MAX_REQUESTS", "30")),
+        api_key, roster, base, int(os.environ.get("NEWSDATA_MAX_REQUESTS", "60")),
         int(os.environ.get("NEWSDATA_PAGES", "2")), os.environ.get("NEWSDATA_FROM_DATE", ""))
     fetch_cap, fetched, judged = int(os.environ.get("NEWSDATA_MAX_PAGE_FETCHES", "80")), 0, []
     deadline = time.monotonic() + int(os.environ.get("NEWSDATA_PAGE_BUDGET_S", "240"))
@@ -67,6 +67,12 @@ def main():
             except Exception as err:  # the page is recorded as unreadable, the article as unchecked
                 art["page_error"] = "%s: %s" % (type(err).__name__, err)
         j = nd.evaluate_article(art, page, roster)
+        if page is None and art["url"] and fetched < fetch_cap and any(q["kept"] for q in j["quotes"]):
+            fetched += 1  # a kept quote on the service's own text: read the publisher's page for its date and a second look
+            try:
+                nd.confirm_on_page(j, nd.fetch_page(art["url"], timeout=15))
+            except Exception as err:
+                j["article_reasons"].append("page_unreadable_for_date: %s: %s" % (type(err).__name__, err))
         if art.get("page_error"):
             j["article_reasons"].append("page_unreadable: " + art["page_error"])
         judged.append(j)

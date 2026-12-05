@@ -39,8 +39,10 @@ def _verification(article, quote):
              "publisher_page": "the publisher's own page, read at the article link"}.get(v.get("source"), v.get("source"))
     if not v.get("verified"):
         return "no"
-    return "yes, in %s (%d characters); the words stand between quotation marks at character %d" % (
-        where, v["text_chars"], v["offset"])
+    also = {True: "; the publisher's own page prints them in quotation marks too",
+            False: "; the publisher's own page could not confirm them"}.get(v.get("also_on_publisher_page"), "")
+    return "yes, in %s (%d characters); the words stand between quotation marks at character %d%s" % (
+        where, v["text_chars"], v["offset"], also)
 
 
 def render_markdown(summary, agg, roster):

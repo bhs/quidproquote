@@ -82,6 +82,11 @@ class ClientTests(unittest.TestCase):
         for item in nd.build_queries(ROSTER):
             self.assertLessEqual(len(item["q"]), nd.QUERY_LIMIT)
 
+    def test_one_query_per_official(self):
+        items = nd.build_official_queries(ROSTER)
+        self.assertEqual(len(items), len(ROSTER))
+        self.assertIn('"Daniel Lurie"', [i["q"] for i in items])
+
     def test_normalise_both_versions(self):
         v2 = nd.normalise_article({"url": "u", "published_at": "d", "source": {"name": "S"}, "meta_description": "m"})
         v1 = nd.normalise_article({"link": "u", "pubDate": "d", "source_name": "S", "description": "m"})
@@ -91,6 +96,18 @@ class ClientTests(unittest.TestCase):
     def test_error_status_fails_loudly(self):
         with self.assertRaises(nd.NewsdataError):
             nd.search("k", "q", fetch=lambda url, params: {"status": "error", "results": {"message": "bad"}})
+
+
+class ConfirmTests(unittest.TestCase):
+    def test_page_gives_date_and_second_confirmation_without_changing_kept(self):
+        j = nd.evaluate_article(ART, None, ROSTER)
+        page = nd.parse_page('<html><head><meta property="article:published_time" content="2026-10-01T09:00:00Z">'
+                             '</head><body><p>' + BODY.split("\n")[0] + '</p></body></html>')
+        nd.confirm_on_page(j, page)
+        kept = [q for q in j["quotes"] if q["kept"]]
+        self.assertEqual(len(kept), 1)
+        self.assertEqual(j["date_page"], "2026-10-01T09:00:00Z")
+        self.assertTrue(kept[0]["verification"]["also_on_publisher_page"])
 
 
 class ReportTests(unittest.TestCase):

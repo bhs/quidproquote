@@ -104,6 +104,11 @@ def build_queries(officials, limit=QUERY_LIMIT):
     return queries
 
 
+def build_official_queries(officials):
+    """One query per official (the full quoted name), to reach articles the grouped queries' first pages miss."""
+    return [{"jurisdiction": person["jurisdiction"], "q": '"%s"' % person["name"]} for person in officials]
+
+
 # ----------------------------------------------------------------------------------------- article text
 
 class _TextParser(HTMLParser):
@@ -198,6 +203,19 @@ def verify_against_full_text(quote, body, source, summary=""):
         return result
     result.update(verified=True, offset=at + 1)
     return result
+
+
+def confirm_on_page(judged, page):
+    """For an article judged on the service's own text, note on each kept quote whether the publisher's page also
+    prints the words in quotation marks, and take the date the page declares. Never changes whether a quote is kept."""
+    if not page:
+        return
+    if page.get("date") and not judged["date_page"]:
+        judged["date_page"] = page["date"]
+    text = squash(page.get("text") or "")
+    for rec in judged["quotes"]:
+        if rec.get("kept") and rec.get("verification"):
+            rec["verification"]["also_on_publisher_page"] = bool(text) and ('"' + squash(rec["quote"]) + '"') in text
 
 
 # ------------------------------------------------------------------------------------------ the checks
