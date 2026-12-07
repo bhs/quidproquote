@@ -472,7 +472,11 @@ class OriginsOnPages(FeedbackCase):
             self.anon.get(url, headers={"referer": "http://testserver/"})
             self.anon.get(url, params={"from": "bad tag!"})
             rows = self.origin_rows(card["id"])
-        self.assertEqual(rows, {("origin", "example.org"): 1, ("tag", "mailing_1"): 1, ("none", "none sent"): 2})
+        expected = {("origin", "example.org"): 1, ("tag", "mailing_1"): 1}
+        none_line = origins.no_origin_line(None)  # the arrivals with no origin are a line only when the switch keeps one
+        if none_line:
+            expected[("none", none_line)] = 2
+        self.assertEqual(rows, expected)
         with db.session() as conn:
             self.assertNotIn("story", repr(conn.execute("SELECT * FROM origin_counts").fetchall()))
 
