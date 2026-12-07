@@ -162,6 +162,14 @@
         {
           "value": "sections-below-existing",
           "path": "pairing_site/feedback.py:sections_below_existing"
+        },
+        {
+          "value": "origin-columns-per-card",
+          "path": "pairing_site/report_layouts.py:origin_columns_per_card"
+        },
+        {
+          "value": "summary-then-detail",
+          "path": "pairing_site/report_layouts.py:summary_then_detail"
         }
       ]
     }

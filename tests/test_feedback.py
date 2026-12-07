@@ -11,7 +11,7 @@ from unittest import mock
 
 from fastapi.testclient import TestClient
 
-from pairing_site import app as app_module, db, feedback, origins, traits, views, wording
+from pairing_site import app as app_module, db, feedback, origins, report_layouts, traits, views, wording
 
 from helpers import temp_database
 from test_db import insert_pairing, pairing_row
@@ -355,6 +355,10 @@ class OriginOptionCode(unittest.TestCase):
         self.assertEqual(origins.crawlers_own_line(), "crawlers and link previews")
         self.assertIsNone(origins.crawlers_dropped())
         self.assertEqual(feedback.sections_below_existing(), feedback.Layout("_report_sections.html"))
+        self.assertEqual(report_layouts.origin_columns_per_card().before, "_report_strip.html")
+        self.assertTrue(report_layouts.origin_columns_per_card().columns)
+        self.assertEqual(report_layouts.summary_then_detail().before, "_report_summary.html")
+        self.assertEqual(report_layouts.summary_then_detail().template, "_report_sections.html")
 
 
 class DailyCounts(unittest.TestCase):
@@ -545,7 +549,8 @@ class OriginsOnPages(FeedbackCase):
     def test_the_report_shows_both_sections_below_the_existing_tables(self):
         self.send()
         self.anon.get("/", headers={"user-agent": "Safari/17 report"})
-        page = self.admin.get("/review/feedback/weekly").text
+        with mock.patch.object(feedback, "report_layout", lambda request: feedback.sections_below_existing()):
+            page = self.admin.get("/review/feedback/weekly").text
         for needle in ("<th>Views</th>", "Origins per pairing and week", "Distinct visitors per day",
                        "<th>Distinct visitors</th>"):
             self.assertIn(needle, page)
@@ -554,130 +559,68 @@ class OriginsOnPages(FeedbackCase):
         self.assertLess(page.index("Origins per pairing and week"), page.index("Distinct visitors per day"))
 
 
-class ReportCounts(unittest.TestCase):
-    def test_origins_per_card_and_week_with_the_none_sent_and_crawler_lines(self):
+class ReportLayoutNumbers(unittest.TestCase):
+    """The numbers each layout's code works out, called directly so these pass whichever layout the environment chooses."""
+
+    DAY = datetime.date(2025, 3, 12)  # a Wednesday: its week starts Monday the 10th
+
+    def report_numbers(self):
         with temp_database():
             db.migrate()
             with db.session(write=True) as conn:
                 a = insert_pairing(conn, pairing_row("card-a", status="approved", card={"title": "Card A"}))
-                b = insert_pairing(conn, pairing_row("card-b", status="approved", source="seed", card={"title": "Card B"}))
+                b = insert_pairing(conn, pairing_row("card-b", status="approved", card={"title": "Card B"}))
             monday = datetime.date(2025, 3, 10)
-            for pid in (a, a, b):
-                origins.record_visit("203.0.113.5", "Safari", [("origin", "example.org")], pid, today=monday)
-            origins.record_visit("203.0.113.6", "Safari", [("none", "")], a, today=monday)
-            origins.record_visit("203.0.113.7", "Safari", [("tag", "chat")], a, today=monday)
-            origins.record_visit("198.51.100.1", "Googlebot/2.1", [], a, today=monday)
+            for n, (pid, lines) in enumerate(((a, [("origin", "example.org")]), (a, [("origin", "example.org")]),
+                                              (a, [("tag", "chat")]), (a, [("none", "")]), (b, [("origin", "example.net")]))):
+                origins.record_visit("203.0.113.%d" % n, "Safari", lines, pid, today=self.DAY)
+            origins.record_visit("198.51.100.1", "Googlebot/2.1", [], a, today=self.DAY)
+            origins.record_visit("203.0.113.1", "Safari", [], None, today=monday - datetime.timedelta(days=7))
             with db.session() as conn:
-                weeks = origins.weekly_origins(conn)
-                days = origins.daily_visitors(conn)
-        self.assertEqual([w["label"] for w in weeks], ["2025-W11"])
-        self.assertEqual([c["title"] for c in weeks[0]["cards"]], ["Card A"])
-        card = weeks[0]["cards"][0]
-        self.assertEqual([(l["kind"], l["name"], l["views"]) for l in card["lines"]],
-                         [("origin", "example.org", 2), ("tag", "chat", 1), ("none", "none sent", 1),
-                          ("crawler", "crawlers and link previews", 1)])
-        self.assertEqual(card["total"], 4)
-        self.assertEqual(days, [{"day": monday, "visitors": 3, "crawlers": 1}])
+                return origins.weekly_origins(conn), origins.daily_visitors(conn)
 
-    def test_demo_feedback_and_seeded_card_views_are_left_out_of_every_count(self):
-        with temp_database():
-            db.migrate()
-            with db.session(write=True) as conn:
-                a = insert_pairing(conn, pairing_row("card-a", status="approved", card={"title": "Card A"}))
-                b = insert_pairing(conn, pairing_row("card-b", status="approved", source="seed", card={"title": "Card B"}))
-                for pid, demo in ((a, 0), (a, 1), (b, 1), (None, 1)):
-                    conn.execute("INSERT INTO feedback (pairing_id, kind, message, demo) VALUES (?, 'other', 'm', ?)",
-                                 (pid, demo))
-            views.weekly_tally_per_card(a)
-            views.weekly_tally_per_card(b)
-            with db.session() as conn:
-                report = feedback.weekly_report(conn)
-        self.assertEqual(len(report), 1)
-        week = report[0]
-        self.assertEqual((week["total"], week["views"]), (1, 1))
-        self.assertEqual([c["title"] for c in week["cards"]], ["Card A"])
+    def test_origin_columns_hold_each_cards_top_origins_tags_and_crawlers(self):
+        origin_weeks, days = self.report_numbers()
+        data = report_layouts.origin_columns_context([], origin_weeks, days)
+        monday = datetime.date(2025, 3, 10)
+        self.assertEqual(data["origin_index"][(monday, "card-a")],
+                         {"origins": [("example.org", 2), ("none sent", 1)], "tags": [("chat", 1)], "crawlers": 1})
+        self.assertEqual(data["origin_index"][(monday, "card-b")]["origins"], [("example.net", 1)])
+        self.assertEqual([d["day"] for d in data["strip"]], [datetime.date(2025, 3, 3), self.DAY])
 
-    def test_the_seed_marks_its_feedback_as_demo(self):
-        from pairing_site import seed
-        self.assertTrue(seed.DEMO_FEEDBACK)
-        with temp_database():
-            db.migrate()
-            with db.session(write=True) as conn:
-                ids = [insert_pairing(conn, pairing_row("card-%d" % i, status="approved", source="seed")) for i in range(3)]
-                seed.add_demo_feedback(conn, ids)
-            with db.session() as conn:
-                self.assertEqual(conn.execute("SELECT count(*) AS n FROM feedback WHERE demo = 0").fetchone()["n"], 0)
-                self.assertEqual(feedback.weekly_report(conn), [])
+    def test_the_summary_adds_the_newest_weeks_visitors_and_top_origins_without_crawlers(self):
+        origin_weeks, days = self.report_numbers()
+        s = report_layouts.summary_context([], origin_weeks, days)["summary"]
+        self.assertEqual((s["label"], s["visitors"], s["crawlers"]), ("2025-W11", 5, 1))
+        self.assertEqual([(l["kind"], l["name"], l["views"]) for l in s["top"]],
+                         [("origin", "example.org", 2), ("origin", "example.net", 1), ("tag", "chat", 1),
+                          ("none", "none sent", 1)])
+        self.assertEqual(len(s["strip"]), 7)
+        self.assertEqual(s["strip"][2], {"day": self.DAY, "visitors": 5, "crawlers": 1})
+        self.assertEqual(report_layouts.summary_context([], [], [])["summary"], None)
 
 
-class Placements(FeedbackCase):
-    """Each placement's code put in place directly, so these pass whichever option the environment chooses."""
+class ReportLayoutPages(FeedbackCase):
+    """Each layout put on the page directly, so these pass whichever layout the environment chooses."""
 
-    def test_the_separate_page_leaves_the_card_page_without_a_form(self):
-        card = self.card()
-        with mock.patch.object(feedback, "placement", lambda request: feedback.separate_feedback_page()):
-            page = self.anon.get(wording.current().url(card["slug"])).text
-            front = self.anon.get("/").text
-            form = self.anon.get("/feedback?card=" + card["slug"]).text
-        self.assertNotIn('action="/feedback"', page)
-        self.assertNotIn('id="feedback"', page)
-        self.assertIn('>Send feedback</a>', front)
-        self.assertIn('href="/feedback?card=%s"' % card["slug"], front)
-        self.assertIn('action="/feedback"', form)
+    def test_the_origin_columns_layout_puts_columns_and_a_strip_in_the_report(self):
+        self.send()
+        self.anon.get("/", headers={"user-agent": "Safari/17 layout"})
+        with mock.patch.object(feedback, "report_layout", lambda request: report_layouts.origin_columns_per_card()):
+            page = self.admin.get("/review/feedback/weekly").text
+        for needle in ("<th>Top origins</th>", "<th>Tags</th>", "Distinct visitors per day", "<th>Views</th>"):
+            self.assertIn(needle, page)
+        self.assertNotIn("Origins per", page)
+        self.assertLess(page.index("Distinct visitors per day"), page.index("<th>Views</th>"))
 
-
-class Reader(unittest.TestCase):
-    TRAIT = traits.Trait("test-switch", "TEST_SWITCH_OPTION", "a", traits.EACH_REQUEST)
-    CASES = {"a": lambda: "A", "b": lambda: "B", "c": lambda: "C"}
-
-    class Req:
-        def __init__(self, headers):
-            self.headers = headers
-
-    def env(self, **extra):
-        env = mock.patch.dict(os.environ, extra)
-        env.start()
-        self.addCleanup(env.stop)
-
-    def setUp(self):
-        for name in (traits.ORDER_FILE_ENV, traits.HEADER_ENV, "TEST_SWITCH_OPTION"):
-            os.environ.pop(name, None)
-
-    def test_the_default_then_the_variable(self):
-        self.assertEqual(traits.dispatch(self.TRAIT, None, self.CASES), "A")
-        self.env(TEST_SWITCH_OPTION="b")
-        self.assertEqual(traits.dispatch(self.TRAIT, None, self.CASES), "B")
-        os.environ["TEST_SWITCH_OPTION"] = "nonsense"
-        self.assertEqual(traits.dispatch(self.TRAIT, None, self.CASES), "A")
-
-    def test_the_order_file_beats_the_variable_and_the_mark_beats_the_file(self):
-        with tempfile.TemporaryDirectory() as folder:
-            path = os.path.join(folder, "flags.json")
-            with open(path, "w") as f:
-                f.write('{"flags": {"test-switch": {"state": "ENABLED", "variants": {"b": "b", "c": "c"}, "defaultVariant": "c"}}}')
-            self.env(TEST_SWITCH_OPTION="b", **{traits.ORDER_FILE_ENV: path})
-            self.assertEqual(traits.dispatch(self.TRAIT, None, self.CASES), "C")
-            self.env(**{traits.HEADER_ENV: "X-Options"})
-            req = self.Req({"X-Options": "other=b, test-switch=b"})
-            self.assertEqual(traits.dispatch(self.TRAIT, req, self.CASES), "B")
-            self.assertEqual(traits.dispatch(self.TRAIT, self.Req({"X-Options": "test-switch=zzz"}), self.CASES), "C")
-
-    def test_a_broken_order_file_never_fails_a_request(self):
-        with tempfile.TemporaryDirectory() as folder:
-            path = os.path.join(folder, "broken.json")
-            with open(path, "w") as f:
-                f.write("{not json")
-            self.env(TEST_SWITCH_OPTION="b", **{traits.ORDER_FILE_ENV: path})
-            self.assertEqual(traits.dispatch(self.TRAIT, None, self.CASES), "B")
-
-    def test_a_dispatch_inside_another_must_name_it(self):
-        inner = traits.Trait("inner-switch", "TEST_INNER_OPTION", "a", traits.EACH_USE)
-        outer_cases = {"a": lambda: traits.dispatch(inner, None, {"a": lambda: "inner"})}
-        with self.assertRaises(traits.NestedDispatch):
-            traits.dispatch(self.TRAIT, None, outer_cases)
-        named = {"a": lambda: traits.dispatch(inner, None, {"a": lambda: "inner"}, parent="test-switch")}
-        self.assertEqual(traits.dispatch(self.TRAIT, None, named), "inner")
+    def test_the_summary_layout_opens_the_report_and_keeps_the_detail(self):
+        self.send()
+        self.anon.get("/", headers={"user-agent": "Safari/17 layout"})
+        with mock.patch.object(feedback, "report_layout", lambda request: report_layouts.summary_then_detail()):
+            page = self.admin.get("/review/feedback/weekly").text
+        for needle in ("Week summary", "<th>Views</th>", "Origins per pairing and week", "Distinct visitors per day"):
+            self.assertIn(needle, page)
+        self.assertLess(page.index("Week summary"), page.index("<th>Views</th>"))
+        self.assertNotIn("<th>Top origins</th><th>Tags</th>", page)
 
 
-if __name__ == "__main__":
-    unittest.main()

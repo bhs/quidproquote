@@ -12,7 +12,7 @@ import datetime
 import threading
 import time
 
-from . import auth, db, origins, traits, wording
+from . import auth, db, origins, report_layouts, traits, wording
 from .views import week_start
 
 KINDS = (("correction", "A correction"), ("request", "A request"), ("other", "Something else"))
@@ -190,12 +190,14 @@ def decide(conn, feedback_id, status):
 
 # --------------------------------------------------------------------------- the weekly report
 
-Layout = collections.namedtuple("Layout", "template")  # the template that puts the origin and daily counts on the page
+Layout = report_layouts.Layout  # the templates, columns and numbers that put the origin and daily counts on the page
 
 
 def report_layout(request):
     """The dispatch: where the origin and daily visitor counts go on the weekly report."""
-    return traits.dispatch(LAYOUT, request, {"sections-below-existing": sections_below_existing})
+    return traits.dispatch(LAYOUT, request, {"sections-below-existing": sections_below_existing,
+                                             "origin-columns-per-card": report_layouts.origin_columns_per_card,
+                                             "summary-then-detail": report_layouts.summary_then_detail})
 
 
 def sections_below_existing():

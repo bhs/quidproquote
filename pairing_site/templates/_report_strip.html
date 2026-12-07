@@ -1,0 +1,20 @@
+<h2>Distinct visitors per day</h2>
+<p class="lede">Different readers of the {{ W.units }} and the front page on each of the last days (UTC), oldest first. A visitor is a
+one-way hash of address and browser with a random salt that changes every day; the hashes and the salt are deleted when the day is
+over and only the day's count stays.{% if crawler_label %} Crawlers and link previews are counted apart, as requests.{% else %} Crawlers and link previews are not recorded.{% endif %}
+In the tables below, the origin columns show where readers came from, counted per {{ W.unit }} and week: the host of the page that
+linked to it (never the full address) and any <code>?from=</code> tag on the link{% if none_label %}; "{{ none_label }}" is arrivals that sent neither (email, chat and
+app links often send no referrer, so the named origins undercount arrivals){% else %}; arrivals that sent neither are not recorded, so arrivals from email, chat and app links are missing{% endif %}.
+A visit with both a referrer and a tag is counted under each. Clicks from inside the site, the maintainer's own visits and the demo
+{{ W.units }} are not counted.</p>
+{% if layout_data.strip %}
+<table class="rows weekly strip">
+  <thead><tr><th></th>{% for d in layout_data.strip %}<th>{{ d.day }}</th>{% endfor %}</tr></thead>
+  <tbody>
+  <tr><th>Distinct visitors</th>{% for d in layout_data.strip %}<td class="num">{{ d.visitors }}</td>{% endfor %}</tr>
+  {% if crawler_label %}<tr><th>Crawlers and link previews</th>{% for d in layout_data.strip %}<td class="num">{{ d.crawlers }}</td>{% endfor %}</tr>{% endif %}
+  </tbody>
+</table>
+{% else %}
+<p>No visitors counted yet.</p>
+{% endif %}
