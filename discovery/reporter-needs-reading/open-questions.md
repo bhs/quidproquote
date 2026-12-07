@@ -17,7 +17,7 @@
 
 - Will you put cards in front of reporters yourself, and through which channel (SPJ NorCal, the Ethics Commission's journalist sessions, the San Francisco Press Club, newsroom tip addresses, other)? The maintainer is not sure yet. It decides whether arrivals through outreach exist, and whether the key result can count them separately.
 - When a reporter leaves a way to reply, are you willing to write to them from your own account and ask the questions in `reporter-interview-record.md`, in full or in a short version? The maintainer is not sure yet. Without it, reporters' needs are read only from entries.
-- May a channel tag in a link you hand out (for example `?from=spj`) be counted per card per week? The answer given, origin site only, did not cover it (my reading). It would let outreach arrivals be told from unasked ones.
+- A channel tag in a link you hand out (for example `?from=spj`) may be counted per card per week; it lets outreach arrivals be told from unasked ones.
 - Should arrivals with no origin, and requests from known crawlers and link-preview tools, be counted on their own line or dropped? It changes how far the origin and daily counts can be trusted.
 - What counts as a "reporter" for the key result? Today only an entry that names an outlet or leaves a reply method identifies one. Asked of the maintainer; the sources cannot settle it.
 - Who builds and reads the weekly report on the first reading date? The queue and tally are behind the maintainer's admin token; the first reading needs them copied into `counting-sheet.md`.

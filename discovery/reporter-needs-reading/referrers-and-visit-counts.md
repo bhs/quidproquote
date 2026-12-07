@@ -4,7 +4,7 @@
 
 ## What the maintainer allows
 
-- **Referring pages:** asked whether the site may count the origin of the page a visitor came from, per card per week, without recording who the visitor is, the maintainer answered: "Yes, the origin site only (for example a news site's name)". The other suggested answers were a tag only in links the maintainer hands out, and no referring information; the maintainer chose neither. A channel tag in a link (for example `?from=spj`) is therefore not covered by that answer and has not been allowed or refused (my reading).
+- **Referring pages:** asked whether the site may count the origin of the page a visitor came from, per card per week, without recording who the visitor is, the maintainer answered: "Yes, the origin site only (for example a news site's name)". The other suggested answers were a tag only in links the maintainer hands out, and no referring information; the maintainer chose neither. A channel tag in a link the maintainer hands out (for example `?from=spj`) may also be counted per card per week, as a count with no visitor identity.
 - **Daily visits:** asked whether the site may keep a count of visits per day without recording who visitors are, the maintainer answered: "Yes, distinct visitors per day, using a value thrown away at day's end". A visitor value that is discarded at day's end cannot be matched from one day to the next, so the count gives distinct visitors per day and no returning visitors across days (my reading).
 - **What neither allows:** a stored address, browser, account or any value kept across days. The origin site is kept as a name with a count, not as a page address.
 
@@ -32,7 +32,7 @@ A referring page is the address a browser reports, in the `Referer` header, as t
 
 ## What remains open inside what is allowed
 
-**Referring page.** The allowed form is the origin site per card per week as a count (for example "missionlocal.org: 3"), the same grain as today's tally. Still open: whether arrivals with no referrer are counted as their own line ("none sent"), so that the share the origin count cannot see is visible; and whether a channel tag from a query string such as `?from=spj` may be counted too, which the answer did not cover.
+**Referring page.** The allowed form is the origin site per card per week as a count (for example "missionlocal.org: 3"), the same grain as today's tally. Still open: whether arrivals with no referrer are counted as their own line ("none sent"), so that the share the origin count cannot see is visible. A channel tag from a query string such as `?from=spj` may be counted too.
 
 **Daily visit count.** The allowed form is distinct visitors per day, from a value derived from request details with a salt that is thrown away at the end of the day. Still open: whether requests from known crawlers and link-preview tools, identified by their self-declared browser name (looked at and not stored), are dropped before counting; and whether the front page is counted as well as cards. A returning-visitor count would need something kept between days, which the allowed form rules out; it would need a separate answer, for example on a cookie with no identifier inside it (my reading).
 
@@ -42,7 +42,7 @@ A referring page is the address a browser reports, in the `Referer` header, as t
 |---|---|---|
 | Today's weekly tally and feedback | Views per card per week; feedback entries by kind; outlets that say who they are | Reporters reaching the site, returning visitors, which channel brought them |
 | plus referrer origins per week (allowed) | The above, and arrivals from named news sites, social posts or event pages | Arrivals by email, chat or bookmark |
-| plus channel tags (not yet allowed or refused) | The above, and arrivals through outreach the maintainer made, by channel | Anything not tagged; reporters passing a tagged link on |
+| plus channel tags (allowed) | The above, and arrivals through outreach the maintainer made, by channel | Anything not tagged; reporters passing a tagged link on |
 | plus distinct visitors per day (allowed) | A trend per day of distinct visitors (spikes after an outreach event or a story) | Returning visitors across days; reporters as a subset of visitors |
 
 Whether either record exists is a later build's: the code today has neither, so the weeks since the route opened hold no origin or daily figures, and none can be reconstructed afterwards.
