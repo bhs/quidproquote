@@ -1,0 +1,4 @@
+# Python and the local virtual environment used to run the scripts; not source.
+__pycache__/
+*.py[cod]
+.venv/
