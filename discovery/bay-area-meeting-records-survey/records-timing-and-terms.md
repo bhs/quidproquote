@@ -6,9 +6,9 @@
 
 | Platform | Used by (seen) | What a fetcher gets | Time reference |
 |---|---|---|---|
-| **Legistar** (`<city>.legistar.com`) | SF, Oakland, San Jose, Sunnyvale, Mountain View, Cupertino, Hayward, Santa Rosa, Contra Costa, San Mateo, Sonoma, Napa | Calendar, meeting pages with minutes status, agenda and a "Video" link, often one Video link per agenda item (Oakland, Hayward, Sunnyvale extracts) | Item entry point; SF alone adds a Transcript with stamps |
+| **Legistar** (`<city>.legistar.com`) | SF, Oakland, San Jose, Sunnyvale, Mountain View, Cupertino, Hayward, Santa Rosa, Contra Costa, San Mateo, Sonoma, Napa | Calendar, meeting pages with minutes status, agenda, a meeting-level "Video" link, and an item-level Video (Oakland) or Audio/Video (Sunnyvale, with "Caption Notes" and "Download") column. San Jose's 25 August 2026 page, read in full, has a meeting-level Video link and "Not available" in every item row. Oakland and Sunnyvale meetings with no recording show "Not available" at meeting level | Item entry point only where the item column holds links; SF alone adds a Transcript with stamps |
 | **Granicus** (`<city>.granicus.com`) | Berkeley, Oakland, San Jose, Mountain View, Santa Clara, Richmond, Redwood City, Marin, Alameda, Contra Costa, Sonoma, Napa, Solano and the Legistar cities | `ViewPublisher.php` lists of meetings, `player/clip/<n>` pages headed "Video Player and Subtitles", `DocumentViewer.php` PDFs (agendas, minutes, and in San Jose the ASR transcript), MP3/MP4 downloads (Berkeley, Marin) | Clip player; indexed agenda items; `entrytime` parameter pattern (SF survey) |
-| **Granicus `TranscriptViewer.php`** | SF, **Marin County**, South San Francisco | Caption text of the recording. Marin's carries `>>` turn marks and no names | Stamps not observed in Marin's extract |
+| **Granicus `TranscriptViewer.php`** | SF, **Marin County**, South San Francisco | Caption text of the recording. Marin's carries `>>` turn marks and no names | No stamp appears in the page text of seven Marin transcripts seen in search extracts (2024 to 2026); the only times in the text are spoken ("the time is 9:02"). Whether the HTML behind each line links to a second is not known |
 | **PrimeGov** | Palo Alto | Agenda portal; video not assessed | not assessed |
 | **IQM2** | Santa Clara County, Fremont | Agenda portal | not assessed |
 | **YouTube / Telvue** | Santa Clara County (livestream), San Rafael, Concord | Video with auto-captions (recalled, not read) | `t=` offset (recalled) |
@@ -34,6 +34,12 @@ The Legistar Web API (`webapi.legistar.com/v1/{Client}`) returns structured meet
 | CivicSearch (civicsearch.org) | "443 recent meeting transcripts in 241 towns"; Santa Rosa, Pacifica and Half Moon Bay seen | `HH:MM:SS` on remarks | not seen | A conference abstract says it holds transcripts of about 650 cities and towns and builds on the LocalView corpus; terms not read |
 | EmpoweredVote `on-the-record` | An open-source pipeline for speaker diarization and naming; no Bay Area output seen | yes | yes, with human review | Code only |
 
+### Jumping to an item or a second
+
+- **Granicus clip player.** Player pages for other jurisdictions (Los Angeles World Airports, Arlington, Round Rock, Fort Worth, Indianapolis, Orange County Transportation Authority, Erie, Cheyenne, Frederick County), read in search extracts, share one layout: an agenda list beside the video, "Share the current item or the full video" with "Start From Current Item" and "Full Video", and Entry Time and Stop Time fields. Granicus's support article on Legistar and LiveManager describes the clerk timestamping each agenda item while recording. Together they say the player can start at an item or second. (unverified) for the Bay Area: no Bay Area clip player was opened in full, so what a given link does there is not seen.
+- **Legistar item Video link.** Where the item column holds a link, its target was not seen (Legistar renders the meeting-level link as a script action, `#`, in the San Jose page read). It is therefore not known whether an Oakland or Sunnyvale item link starts playback at that item.
+- **Marin and San Jose caption text.** Neither shows a time in the text read, so a quote from them can be located only by finding the words in the recording.
+
 ## 3. Who is speaking
 
 - Official text names no speaker in San Jose, Marin or SF 2026. The record gives cues: the chair calls roll ("Supervisor Lucan.") and recognises members by name before they speak; San Jose's roll call and the agenda order identify who is present.
@@ -50,11 +56,13 @@ The Legistar Web API (`webapi.legistar.com/v1/{Client}`) returns structured meet
 | Oakland | Oakland's agendas direct viewers to a "In Progress" Video link on Legistar; the archive lag was not measured. |
 | Mountain View | mvyimby.com lists a 25 August 2026 transcript; posting date not captured. |
 | SF baseline | 72-hour rule; observed a few days (earlier survey). |
+| Marin County | The Board archive list on `marin.granicus.com` shows Video, Captions, MP3 and MP4 for a meeting on 10 November 2026; the date of that extract is not recorded, so no lag is measured. |
 | Others | Not measured. |
 
 ## 5. Terms of use and limits on fetching
 
 - **Berkeley**: the website policy says the City retains copyright on text, graphics and other content unless noted and gives a webmaster address for permission (read in an extract). It says nothing about robots or rates in the extract. Recordings themselves are public records.
+- **Sonoma County**: its Board of Supervisors page, read in early December 2026, says the Granicus site was down and posts the 8 December agenda as a PDF on the county site, so Granicus availability can lapse; its terms page (`sonomacounty.gov/terms-of-use`) is linked but was not read.
 - **Granicus hosts**: a third-party project's issue tracker (open-navigator, issues 536 and 546) reports that every Granicus host in its survey served `User-agent: * / Disallow: /` in robots.txt, and so did the Legistar PDF hosts. This was not confirmed against the Bay Area hosts (unverified). Granicus's Master Subscription Agreement was seen in an extract; it binds customers, not visitors.
 - **Legistar sites**: some Legistar installations carry their own terms (a Prince George's County site forbids screen scraping and bots); none of the Bay Area terms pages were read.
 - **Oakland**: `oakland.granicusideas.com/terms` governs the eComment site only. The city's website terms were not found.
@@ -63,5 +71,5 @@ The Legistar Web API (`webapi.legistar.com/v1/{Client}`) returns structured meet
 
 ## 6. What this means for the objectives
 
-- *Let a reporter quickly understand pay-to-play speech*: a pairing from a Bay Area city can cite meeting, item and a link into the recording today; a stamped quote needs either Mountain View's third-party text or a step that transcribes the recording.
+- *Let a reporter quickly understand pay-to-play speech*: a pairing from a Bay Area city can cite the meeting and a link to the recording today; an item-level link exists only where the Legistar item column is filled or a Granicus clip player's item share works (not confirmed in the Bay Area), and a stamped quote needs either Mountain View's third-party text or a step that transcribes the recording.
 - *Everything shown is current and correct*: ASR text carries known errors (San Jose's own notice), so each quote needs checking against the recording, as in the SF findings. Seats change at swearing-in, so rosters need a recheck date.
