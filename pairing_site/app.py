@@ -382,7 +382,8 @@ def create_app():
             weeks = feedback.weekly_report(conn)
             origin_weeks, days = origins.weekly_origins(conn), origins.daily_visitors(conn)
         return render(request, "feedback_weekly.html", weeks=weeks, kinds=feedback.KINDS,
-                      layout=feedback.report_layout(request), origin_weeks=origin_weeks, days=days)
+                      layout=feedback.report_layout(request), origin_weeks=origin_weeks, days=days,
+                      none_label=origins.no_origin_line(request))
 
     # ------------------------------------------------------------------ the priority form
 
