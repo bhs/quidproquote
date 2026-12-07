@@ -124,6 +124,10 @@
         {
           "value": "own-line",
           "path": "pairing_site/origins.py:none_sent_line"
+        },
+        {
+          "value": "dropped",
+          "path": "pairing_site/origins.py:none_dropped"
         }
       ]
     },

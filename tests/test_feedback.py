@@ -351,6 +351,7 @@ class OriginParsing(unittest.TestCase):
 class OriginOptionCode(unittest.TestCase):
     def test_each_option_of_the_origin_and_report_switches(self):
         self.assertEqual(origins.none_sent_line(), "none sent")
+        self.assertIsNone(origins.none_dropped())
         self.assertEqual(origins.crawlers_own_line(), "crawlers and link previews")
         self.assertEqual(feedback.sections_below_existing(), feedback.Layout("_report_sections.html"))
 
@@ -420,6 +421,21 @@ class DailyCounts(unittest.TestCase):
             with db.session() as conn:
                 self.assertEqual(conn.execute("SELECT count(*) AS n FROM origin_counts").fetchone()["n"], 0)
             self.assertEqual(self.counts(), {(day, "visitors"): 1})
+
+    def test_dropped_leaves_arrivals_with_no_origin_out_but_keeps_named_ones(self):
+        day = datetime.date(2025, 3, 10)
+        with temp_database():
+            db.migrate()
+            with db.session(write=True) as conn:
+                pid = insert_pairing(conn, pairing_row("card-a", status="approved"))
+            label = origins.none_dropped()
+            origins.record_visit("203.0.113.5", "Safari", [("none", "")], pid, none_label=label, today=day)
+            origins.record_visit("203.0.113.6", "Safari", [("origin", "example.com"), ("tag", "chat")], pid,
+                                 none_label=label, today=day)
+            with db.session() as conn:
+                rows = {(r["kind"], r["name"]): r["views"] for r in conn.execute("SELECT * FROM origin_counts")}
+            self.assertEqual(rows, {("origin", "example.com"): 1, ("tag", "chat"): 1})
+            self.assertEqual(self.counts(), {(day, "visitors"): 2})
 
 
 class OriginsOnPages(FeedbackCase):

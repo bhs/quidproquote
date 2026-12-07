@@ -50,11 +50,16 @@ KNOWN_CRAWLERS = (
 
 def no_origin_line(request):
     """The dispatch: the label of the line that counts arrivals with no referrer and no tag, or None to count none."""
-    return traits.dispatch(NO_ORIGIN, request, {"own-line": none_sent_line})
+    return traits.dispatch(NO_ORIGIN, request, {"own-line": none_sent_line, "dropped": none_dropped})
 
 
 def none_sent_line():
     return NONE_SENT
+
+
+def none_dropped():
+    """No line: arrivals with no referrer and no tag are not recorded, so only named sites and tags appear."""
+    return None
 
 
 def crawler_line(request):
