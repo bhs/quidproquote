@@ -123,7 +123,7 @@ def create_app():
 
     def count_visit(request, pairing=None):
         """Counts a reader's visit of the front page or a card page; the maintainer's own visits are never counted."""
-        if admin(request):
+        if admin(request) or origins.is_health_probe(request.headers.get("user-agent", "")):
             return
         try:
             origins.count_visit(request, sender_of(request), pairing)

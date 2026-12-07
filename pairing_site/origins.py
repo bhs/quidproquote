@@ -84,6 +84,15 @@ def is_crawler(agent):
     return any(name in agent for name in KNOWN_CRAWLERS)
 
 
+HEALTH_PROBES = ("healthcheck", "kube-probe", "elb-healthchecker", "googlehc", "python-urllib")
+
+
+def is_health_probe(agent):
+    """True for the platform's own liveness checks of the front page, which are not readers and not crawlers."""
+    agent = (agent or "").lower()
+    return any(agent.startswith(name) or name in agent for name in HEALTH_PROBES)
+
+
 def site_host(host):
     """A host as the report names it: lowercase, without a leading www., or '' when it is not a host name."""
     host = (host or "").strip().lower().rstrip(".")

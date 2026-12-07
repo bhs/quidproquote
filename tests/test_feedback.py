@@ -347,6 +347,12 @@ class OriginParsing(unittest.TestCase):
                       "Mozilla/5.0 (Linux; Android 14; CUBOT P80) Chrome/120.0 Mobile Safari/537.36", "", None):
             self.assertFalse(origins.is_crawler(agent), agent)
 
+    def test_the_platforms_health_checks_are_not_readers(self):
+        for agent in ("healthcheck", "kube-probe/1.29", "Python-urllib/3.12"):
+            self.assertTrue(origins.is_health_probe(agent), agent)
+        for agent in ("Mozilla/5.0 (X11; Linux x86_64) Chrome/120.0 Safari/537.36", "", None):
+            self.assertFalse(origins.is_health_probe(agent), agent)
+
 
 class OriginOptionCode(unittest.TestCase):
     def test_each_option_of_the_origin_and_report_switches(self):
