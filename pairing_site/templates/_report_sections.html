@@ -1,0 +1,37 @@
+<h2>Origins per {{ W.unit }} and week</h2>
+<p class="lede">Where readers came from, counted per {{ W.unit }} and week: the host of the page that linked to it (never the full
+address), a <code>?from=</code> tag on the link, arrivals that sent neither ("none sent": email, chat and app links often send no
+referrer, so the named origins undercount arrivals), and requests from known crawlers and link previews on a line of their own,
+kept out of the other lines. A visit with both a referrer and a tag is counted under each. Clicks from inside the site, the
+maintainer's own visits and the demo {{ W.units }} are not counted.</p>
+{% for w in origin_weeks %}
+<h3>{{ w.label }}: {{ w.week_start }}</h3>
+<table class="rows weekly origins">
+  <thead><tr><th>{{ W.Unit }}</th><th>Line</th><th>Arrivals</th></tr></thead>
+  <tbody>
+  {% for c in w.cards %}{% for l in c.lines %}
+  <tr><td>{% if loop.first %}<a href="{{ W.url(c.slug) }}">{{ c.title }}</a>{% endif %}</td>
+    <td>{% if l.kind == 'tag' %}tag: {{ l.name }}{% else %}{{ l.name }}{% endif %}</td><td class="num">{{ l.views }}</td></tr>
+  {% endfor %}{% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p>No arrivals counted yet.</p>
+{% endfor %}
+
+<h2>Distinct visitors per day</h2>
+<p class="lede">Different readers of the {{ W.units }} and the front page each day (UTC). A visitor is a one-way hash of address and
+browser with a random salt that changes every day; the hashes and the salt are deleted when the day is over and only the day's
+count stays, so nobody is followed from one day to the next. Crawlers and link previews are counted apart, as requests.</p>
+{% if days %}
+<table class="rows weekly daily">
+  <thead><tr><th>Day</th><th>Distinct visitors</th><th>Crawlers and link previews</th></tr></thead>
+  <tbody>
+  {% for d in days %}
+  <tr><td>{{ d.day }}</td><td class="num">{{ d.visitors }}</td><td class="num">{{ d.crawlers }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p>No visitors counted yet.</p>
+{% endif %}

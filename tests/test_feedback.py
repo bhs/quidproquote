@@ -1,7 +1,8 @@
 """Reporter feedback: saving, the card link, the admin-only queue and its audit rows, the honeypot, the rate limit,
-the weekly counts and the view tally. Each option of the form's switches is also called directly, so this passes
+the weekly counts and the view tally, the origin and daily visitor counts and the report's layout of them. Each option of the form's switches is also called directly, so this passes
 whichever option the environment chooses."""
 
+import contextlib
 import datetime
 import os
 import tempfile
@@ -10,7 +11,7 @@ from unittest import mock
 
 from fastapi.testclient import TestClient
 
-from pairing_site import app as app_module, db, feedback, traits, views, wording
+from pairing_site import app as app_module, db, feedback, origins, traits, views, wording
 
 from helpers import temp_database
 from test_db import insert_pairing, pairing_row
@@ -308,6 +309,259 @@ class WeeklyCounts(unittest.TestCase):
                 rows = conn.execute("SELECT week_start, views FROM page_views ORDER BY week_start").fetchall()
         self.assertEqual([(r["week_start"], r["views"]) for r in rows],
                          [(datetime.date(2025, 3, 3), 3), (datetime.date(2025, 3, 10), 1)])
+
+
+class OriginParsing(unittest.TestCase):
+    def test_the_referrer_is_reduced_to_its_host(self):
+        host = origins.referrer_host
+        self.assertEqual(host("https://www.Example.org:8443/news/story?id=7#top"), "example.org")
+        self.assertEqual(host("http://news.example.net/a"), "news.example.net")
+        for none in (None, "", "not a url", "https://", "http://[::1]/x"):
+            self.assertEqual(host(none), "")
+
+    def test_a_tag_is_kept_only_when_it_is_letters_digits_underscore_and_hyphen_up_to_32(self):
+        self.assertEqual(origins.clean_tag("Newsletter-2025_03"), "newsletter-2025_03")
+        self.assertEqual(origins.clean_tag("a" * 32), "a" * 32)
+        for bad in (None, "", " ", "a" * 33, "two words", "x/y", "<b>", "a.b", "caf\u00e9"):
+            self.assertEqual(origins.clean_tag(bad), "")
+
+    def test_an_arrival_is_counted_under_its_origin_its_tag_or_none_sent(self):
+        lines = lambda referer, tag: origins.arrival_lines(referer, tag, "pairings.example.org")
+        self.assertEqual(lines("https://www.example.com/p?q=1", None), [("origin", "example.com")])
+        self.assertEqual(lines(None, "mailing"), [("tag", "mailing")])
+        self.assertEqual(lines("https://example.com/", "mailing"), [("origin", "example.com"), ("tag", "mailing")])
+        self.assertEqual(lines(None, None), [("none", "")])
+        self.assertEqual(lines("", "bad tag!"), [("none", "")])
+
+    def test_a_click_inside_the_site_is_not_an_arrival(self):
+        self.assertEqual(origins.arrival_lines("https://www.pairings.example.org/", None, "pairings.example.org"), [])
+        self.assertEqual(origins.arrival_lines("https://pairings.example.org/", "chat", "Pairings.example.org"),
+                         [("tag", "chat")])
+
+    def test_known_crawlers_and_link_previews_are_told_by_the_browser_name(self):
+        for agent in ("Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)",
+                      "facebookexternalhit/1.1", "Slackbot-LinkExpanding 1.0", "Mozilla/5.0 (compatible; bingbot/2.0)",
+                      "Twitterbot/1.0", "Mozilla/5.0 AppleWebKit/537.36 (compatible; GPTBot/1.1)", "some-site-CRAWLER 2"):
+            self.assertTrue(origins.is_crawler(agent), agent)
+        for agent in ("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/17.0 Safari/605.1.15",
+                      "Mozilla/5.0 (Linux; Android 14; CUBOT P80) Chrome/120.0 Mobile Safari/537.36", "", None):
+            self.assertFalse(origins.is_crawler(agent), agent)
+
+
+class OriginOptionCode(unittest.TestCase):
+    def test_each_option_of_the_origin_and_report_switches(self):
+        self.assertEqual(origins.none_sent_line(), "none sent")
+        self.assertEqual(origins.crawlers_own_line(), "crawlers and link previews")
+        self.assertEqual(feedback.sections_below_existing(), feedback.Layout("_report_sections.html"))
+
+
+class DailyCounts(unittest.TestCase):
+    def counts(self):
+        with db.session() as conn:
+            return {(r["day"], r["kind"]): r["visitors"] for r in conn.execute("SELECT * FROM daily_counts")}
+
+    def test_a_visitor_is_counted_once_a_day_and_the_hashes_go_at_the_rollover(self):
+        day1, day2 = datetime.date(2025, 3, 10), datetime.date(2025, 3, 11)
+        with temp_database():
+            db.migrate()
+            for address, agent in (("203.0.113.5", "Safari"), ("203.0.113.5", "Safari"), ("203.0.113.6", "Safari"),
+                                   ("203.0.113.5", "Firefox")):
+                origins.record_visit(address, agent, [], today=day1)
+            self.assertEqual(self.counts(), {(day1, "visitors"): 3})
+            with db.session() as conn:
+                self.assertEqual(conn.execute("SELECT count(*) AS n FROM daily_visitors").fetchone()["n"], 3)
+                first = conn.execute("SELECT salt FROM daily_salt").fetchone()["salt"]
+            origins.record_visit("203.0.113.5", "Safari", [], today=day2)
+            self.assertEqual(self.counts(), {(day1, "visitors"): 3, (day2, "visitors"): 1})
+            with db.session() as conn:
+                self.assertEqual([(r["day"]) for r in conn.execute("SELECT day FROM daily_visitors")], [day2])
+                salts = conn.execute("SELECT day, salt FROM daily_salt").fetchall()
+                self.assertEqual([r["day"] for r in salts], [day2])
+                self.assertNotEqual(salts[0]["salt"], first)
+                stored = repr([conn.execute("SELECT * FROM " + t).fetchall() for t in
+                               ("daily_visitors", "daily_salt", "daily_counts", "origin_counts")])
+            for secret in ("203.0.113", "Safari", "Firefox"):
+                self.assertNotIn(secret, stored)
+
+    def test_purging_finished_days_keeps_only_the_counts(self):
+        with temp_database():
+            db.migrate()
+            origins.record_visit("203.0.113.5", "Safari", [], today=datetime.date(2025, 3, 10))
+            origins.purge_finished_days()
+            with db.session() as conn:
+                for table in ("daily_visitors", "daily_salt"):
+                    self.assertEqual(conn.execute("SELECT count(*) AS n FROM " + table).fetchone()["n"], 0)
+            self.assertEqual(self.counts(), {(datetime.date(2025, 3, 10), "visitors"): 1})
+
+    def test_a_crawler_is_counted_apart_and_not_as_a_visitor_or_an_origin(self):
+        day = datetime.date(2025, 3, 10)
+        with temp_database():
+            db.migrate()
+            with db.session(write=True) as conn:
+                pid = insert_pairing(conn, pairing_row("card-a", status="approved"))
+            bot = "Mozilla/5.0 (compatible; Googlebot/2.1)"
+            for _ in range(2):
+                origins.record_visit("198.51.100.1", bot, [("origin", "example.com")], pid, today=day)
+            origins.record_visit("203.0.113.5", "Safari", [("origin", "example.com")], pid, today=day)
+            self.assertEqual(self.counts(), {(day, "crawlers"): 2, (day, "visitors"): 1})
+            with db.session() as conn:
+                rows = {(r["kind"], r["name"]): r["views"] for r in conn.execute("SELECT * FROM origin_counts")}
+                self.assertEqual(conn.execute("SELECT count(*) AS n FROM daily_visitors").fetchone()["n"], 1)
+            self.assertEqual(rows, {("crawler", "crawlers and link previews"): 2, ("origin", "example.com"): 1})
+
+    def test_a_line_with_no_label_is_not_counted(self):
+        day = datetime.date(2025, 3, 10)
+        with temp_database():
+            db.migrate()
+            with db.session(write=True) as conn:
+                pid = insert_pairing(conn, pairing_row("card-a", status="approved"))
+            origins.record_visit("203.0.113.5", "Safari", [("none", "")], pid, none_label=None, today=day)
+            origins.record_visit("198.51.100.1", "Googlebot/2.1", [], pid, crawler_label=None, today=day)
+            with db.session() as conn:
+                self.assertEqual(conn.execute("SELECT count(*) AS n FROM origin_counts").fetchone()["n"], 0)
+            self.assertEqual(self.counts(), {(day, "visitors"): 1})
+
+
+class OriginsOnPages(FeedbackCase):
+    def origin_rows(self, pairing_id):
+        with db.session() as conn:
+            return {(r["kind"], r["name"]): r["views"] for r in conn.execute(
+                "SELECT kind, name, views FROM origin_counts WHERE pairing_id = ?", (pairing_id,))}
+
+    def visitors_today(self):
+        with db.session() as conn:
+            rows = conn.execute("SELECT kind, visitors FROM daily_counts WHERE day = ?", (db.today(),)).fetchall()
+        return {r["kind"]: r["visitors"] for r in rows}
+
+    @contextlib.contextmanager
+    def as_real_card(self, card):
+        """The card made to look like one a worker published (not the seed's) for the block, with no origin lines
+        before or after, so the tests of this class do not see each other's."""
+        def set_source(source):
+            with db.session(write=True) as conn:
+                conn.execute("UPDATE pairings SET source = ? WHERE id = ?", (source, card["id"]))
+                conn.execute("DELETE FROM origin_counts WHERE pairing_id = ?", (card["id"],))
+        set_source("test")
+        try:
+            yield
+        finally:
+            set_source("seed")
+
+    def test_a_reader_arrival_is_counted_by_host_and_tag_without_the_full_address(self):
+        card = self.card()
+        url = wording.current().url(card["slug"])
+        with self.as_real_card(card):
+            self.anon.get(url, headers={"referer": "https://www.Example.org/news/story?id=7"}, params={"from": "Mailing_1"})
+            self.anon.get(url)
+            self.anon.get(url, headers={"referer": "http://testserver/"})
+            self.anon.get(url, params={"from": "bad tag!"})
+            rows = self.origin_rows(card["id"])
+        self.assertEqual(rows, {("origin", "example.org"): 1, ("tag", "mailing_1"): 1, ("none", "none sent"): 2})
+        with db.session() as conn:
+            self.assertNotIn("story", repr(conn.execute("SELECT * FROM origin_counts").fetchall()))
+
+    def test_a_crawler_is_on_its_own_line_and_not_a_visitor(self):
+        card = self.card()
+        url = wording.current().url(card["slug"])
+        before = self.visitors_today().get("visitors", 0)
+        with self.as_real_card(card):
+            self.anon.get(url, headers={"user-agent": "facebookexternalhit/1.1", "referer": "https://example.com/"})
+            rows = self.origin_rows(card["id"])
+        self.assertEqual(rows, {("crawler", "crawlers and link previews"): 1})
+        self.assertEqual(self.visitors_today().get("visitors", 0), before)
+        self.assertGreaterEqual(self.visitors_today().get("crawlers", 0), 1)
+
+    def test_the_maintainer_is_never_counted(self):
+        card = self.card()
+        url = wording.current().url(card["slug"])
+        before = self.visitors_today()
+        with self.as_real_card(card):
+            self.assertEqual(self.admin.get(url).status_code, 200)
+            self.assertEqual(self.admin.get("/").status_code, 200)
+            self.assertEqual(self.origin_rows(card["id"]), {})
+        self.assertEqual(self.visitors_today(), before)
+
+    def test_a_seeded_card_adds_to_the_day_but_has_no_origin_lines(self):
+        card = self.card()
+        before = self.visitors_today().get("visitors", 0)
+        res = self.anon.get(wording.current().url(card["slug"]), headers={"user-agent": "Safari/17 seed-test"},
+                            params={"from": "mailing"})
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(self.origin_rows(card["id"]), {})
+        self.assertEqual(self.visitors_today().get("visitors", 0), before + 1)
+
+    def test_the_front_page_counts_a_visitor_and_a_missing_card_counts_nothing(self):
+        before = self.visitors_today().get("visitors", 0)
+        self.assertEqual(self.anon.get("/", headers={"user-agent": "Safari/17 front-page"}).status_code, 200)
+        self.assertEqual(self.visitors_today().get("visitors", 0), before + 1)
+        self.assertEqual(self.anon.get(wording.current().url("no-such-card"), headers={"user-agent": "Safari/17 none"}).status_code, 404)
+        self.assertEqual(self.visitors_today().get("visitors", 0), before + 1)
+
+    def test_the_report_shows_both_sections_below_the_existing_tables(self):
+        self.send()
+        self.anon.get("/", headers={"user-agent": "Safari/17 report"})
+        page = self.admin.get("/review/feedback/weekly").text
+        for needle in ("<th>Views</th>", "Origins per pairing and week", "Distinct visitors per day",
+                       "<th>Distinct visitors</th>", "Crawlers and link previews"):
+            self.assertIn(needle, page)
+        self.assertLess(page.index("<th>Views</th>"), page.index("Origins per pairing and week"))
+        self.assertLess(page.index("Origins per pairing and week"), page.index("Distinct visitors per day"))
+
+
+class ReportCounts(unittest.TestCase):
+    def test_origins_per_card_and_week_with_the_none_sent_and_crawler_lines(self):
+        with temp_database():
+            db.migrate()
+            with db.session(write=True) as conn:
+                a = insert_pairing(conn, pairing_row("card-a", status="approved", card={"title": "Card A"}))
+                b = insert_pairing(conn, pairing_row("card-b", status="approved", source="seed", card={"title": "Card B"}))
+            monday = datetime.date(2025, 3, 10)
+            for pid in (a, a, b):
+                origins.record_visit("203.0.113.5", "Safari", [("origin", "example.org")], pid, today=monday)
+            origins.record_visit("203.0.113.6", "Safari", [("none", "")], a, today=monday)
+            origins.record_visit("203.0.113.7", "Safari", [("tag", "chat")], a, today=monday)
+            origins.record_visit("198.51.100.1", "Googlebot/2.1", [], a, today=monday)
+            with db.session() as conn:
+                weeks = origins.weekly_origins(conn)
+                days = origins.daily_visitors(conn)
+        self.assertEqual([w["label"] for w in weeks], ["2025-W11"])
+        self.assertEqual([c["title"] for c in weeks[0]["cards"]], ["Card A"])
+        card = weeks[0]["cards"][0]
+        self.assertEqual([(l["kind"], l["name"], l["views"]) for l in card["lines"]],
+                         [("origin", "example.org", 2), ("tag", "chat", 1), ("none", "none sent", 1),
+                          ("crawler", "crawlers and link previews", 1)])
+        self.assertEqual(card["total"], 4)
+        self.assertEqual(days, [{"day": monday, "visitors": 3, "crawlers": 1}])
+
+    def test_demo_feedback_and_seeded_card_views_are_left_out_of_every_count(self):
+        with temp_database():
+            db.migrate()
+            with db.session(write=True) as conn:
+                a = insert_pairing(conn, pairing_row("card-a", status="approved", card={"title": "Card A"}))
+                b = insert_pairing(conn, pairing_row("card-b", status="approved", source="seed", card={"title": "Card B"}))
+                for pid, demo in ((a, 0), (a, 1), (b, 1), (None, 1)):
+                    conn.execute("INSERT INTO feedback (pairing_id, kind, message, demo) VALUES (?, 'other', 'm', ?)",
+                                 (pid, demo))
+            views.weekly_tally_per_card(a)
+            views.weekly_tally_per_card(b)
+            with db.session() as conn:
+                report = feedback.weekly_report(conn)
+        self.assertEqual(len(report), 1)
+        week = report[0]
+        self.assertEqual((week["total"], week["views"]), (1, 1))
+        self.assertEqual([c["title"] for c in week["cards"]], ["Card A"])
+
+    def test_the_seed_marks_its_feedback_as_demo(self):
+        from pairing_site import seed
+        self.assertTrue(seed.DEMO_FEEDBACK)
+        with temp_database():
+            db.migrate()
+            with db.session(write=True) as conn:
+                ids = [insert_pairing(conn, pairing_row("card-%d" % i, status="approved", source="seed")) for i in range(3)]
+                seed.add_demo_feedback(conn, ids)
+            with db.session() as conn:
+                self.assertEqual(conn.execute("SELECT count(*) AS n FROM feedback WHERE demo = 0").fetchone()["n"], 0)
+                self.assertEqual(feedback.weekly_report(conn), [])
 
 
 class Placements(FeedbackCase):

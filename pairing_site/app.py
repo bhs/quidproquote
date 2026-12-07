@@ -29,7 +29,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from markupsafe import Markup
 
-from . import auth, config, db, feedback, logs, pipeline, priorities, sources, spotcheck, status, views, wording  # noqa: F401  (sources: discovery libraries on the path)
+from . import auth, config, db, feedback, logs, origins, pipeline, priorities, sources, spotcheck, status, views, wording  # noqa: F401  (sources: discovery libraries on the path)
 
 import pairing_cards as pc  # noqa: E402
 
@@ -66,6 +66,7 @@ def create_app():
     async def lifespan(app):
         config.admin_token()  # a site nobody can sign in to is a misconfiguration
         db.migrate()
+        origins.purge_finished_days()
         yield
 
     app = FastAPI(title="Pairings", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
@@ -113,15 +114,33 @@ def create_app():
                 "fb_form": form or {}, "fb_error": error, "fb_slug": slug,
                 "fb_title": feedback.card_title(slug) if placement.own_page else ""}
 
+    def sender_of(request):
+        """Who a request comes from: the last hop of X-Forwarded-For (added by the nearest proxy) or the connection's
+        own address. The rate limit holds it in memory for its window and the visitor count only hashes it with the
+        day's salt; it is never stored."""
+        hop = request.headers.get("x-forwarded-for", "").split(",")[-1].strip()
+        return hop or (request.client.host if request.client else "unknown")
+
+    def count_visit(request, pairing=None):
+        """Counts a reader's visit of the front page or a card page; the maintainer's own visits are never counted."""
+        if admin(request):
+            return
+        try:
+            origins.count_visit(request, sender_of(request), pairing)
+        except Exception as exc:  # a visit that could not be counted never costs the reader the page
+            logs.emit("error", "visit origin not counted", error=str(exc) or type(exc).__name__)
+
     @app.get("/", response_class=HTMLResponse)
     def index(request: Request):
         with db.session() as conn:
             rows = conn.execute("SELECT id, slug, official, donor_name, card, published_at, recording_checked, "
                                 "recording_checked_at FROM pairings WHERE status = 'approved' "
                                 "ORDER BY published_at DESC, id").fetchall()
-        return render(request, "index.html", rows=rows,
-                      officials=sorted({r["official"] for r in rows}), donors=sorted({r["donor_name"] for r in rows}),
-                      **feedback_context(request))
+        response = render(request, "index.html", rows=rows,
+                          officials=sorted({r["official"] for r in rows}), donors=sorted({r["donor_name"] for r in rows}),
+                          **feedback_context(request))
+        count_visit(request)
+        return response
 
     def pairing_page(request: Request, slug: str):
         words = wording.current()
@@ -135,6 +154,7 @@ def create_app():
                 views.weekly_tally_per_card(row["id"])
             except Exception as exc:  # a view that could not be counted never costs the reader the page
                 logs.emit("error", "card view not counted", error=str(exc) or type(exc).__name__)
+            count_visit(request, row)
         return response
 
     app.add_api_route("/%s/{slug}" % wording.current().path, pairing_page, methods=["GET"], response_class=HTMLResponse)
@@ -148,12 +168,6 @@ def create_app():
             return JSONResponse({"error": "the database did not answer: %s" % exc}, status_code=503)
 
     # ------------------------------------------------------------------ reader feedback (public)
-
-    def sender_of(request):
-        """Who to count a submission against for the rate limit: the last hop of X-Forwarded-For (added by the nearest
-        proxy) or the connection's own address. It is held in memory for the window only, never stored."""
-        hop = request.headers.get("x-forwarded-for", "").split(",")[-1].strip()
-        return hop or (request.client.host if request.client else "unknown")
 
     @app.get("/feedback", response_class=HTMLResponse)
     def feedback_page(request: Request, card: str = ""):
@@ -366,7 +380,9 @@ def create_app():
         require_admin(request)
         with db.session() as conn:
             weeks = feedback.weekly_report(conn)
-        return render(request, "feedback_weekly.html", weeks=weeks, kinds=feedback.KINDS)
+            origin_weeks, days = origins.weekly_origins(conn), origins.daily_visitors(conn)
+        return render(request, "feedback_weekly.html", weeks=weeks, kinds=feedback.KINDS,
+                      layout=feedback.report_layout(request), origin_weeks=origin_weeks, days=days)
 
     # ------------------------------------------------------------------ the priority form
 

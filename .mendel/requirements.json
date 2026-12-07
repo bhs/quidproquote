@@ -111,6 +111,51 @@
           "path": "pairing_site/feedback.py:reply_method_off"
         }
       ]
+    },
+    {
+      "kind": "trait",
+      "name": "arrivals-with-no-origin",
+      "description": "Whether arrivals that sent no referrer and no ?from= tag are counted on a line of their own, so the report shows how far the origin counts undercount arrivals.",
+      "env": "ARRIVALS_WITH_NO_ORIGIN",
+      "dispatch": "pairing_site/origins.py:no_origin_line",
+      "takes_effect": "each_request",
+      "default": "own-line",
+      "options": [
+        {
+          "value": "own-line",
+          "path": "pairing_site/origins.py:none_sent_line"
+        }
+      ]
+    },
+    {
+      "kind": "trait",
+      "name": "crawlers-and-link-previews",
+      "description": "Whether requests from known crawlers and link previews are counted on a line of their own, kept out of the visitor and origin lines.",
+      "env": "CRAWLERS_AND_LINK_PREVIEWS",
+      "dispatch": "pairing_site/origins.py:crawler_line",
+      "takes_effect": "each_request",
+      "default": "own-line",
+      "options": [
+        {
+          "value": "own-line",
+          "path": "pairing_site/origins.py:crawlers_own_line"
+        }
+      ]
+    },
+    {
+      "kind": "trait",
+      "name": "how-the-report-lays-out-counts",
+      "description": "How the weekly report lays out the origin and daily visitor counts beside the views and feedback tables.",
+      "env": "HOW_THE_REPORT_LAYS_OUT_COUNTS",
+      "dispatch": "pairing_site/feedback.py:report_layout",
+      "takes_effect": "each_request",
+      "default": "sections-below-existing",
+      "options": [
+        {
+          "value": "sections-below-existing",
+          "path": "pairing_site/feedback.py:sections_below_existing"
+        }
+      ]
     }
   ]
 }
