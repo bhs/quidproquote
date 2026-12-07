@@ -25,6 +25,10 @@ OAKLAND_OFFICIALS = [
     {"name": "Ken Houston", "office": "Council District 7", "first": "Ken", "last": "Houston"},
 ]
 
+# Cities The Ballot Book's list (a subscription aggregator over NetFile) names that the registry had no filing source for.
+BALLOT_BOOK_CITIES = ("Hercules", "Martinez", "Oakley", "Fairfax", "Larkspur", "Calistoga", "Yountville",
+                      "Burlingame", "Half Moon Bay", "Millbrae", "Sonoma")
+
 VENDOR_HOSTS = [
     ("netfile.com", "NetFile"),
     ("southtechhosting.com", "SouthTech"),
@@ -308,9 +312,186 @@ def connect2_year_route(spec):
     return None
 
 
+def route_containing(spec, *fragments, exclude=()):
+    """First OpenAPI path (sorted) whose lower-cased text holds every fragment and none of exclude, or None."""
+    paths = (spec or {}).get("paths", {}) if isinstance(spec, dict) else {}
+    for path in sorted(paths):
+        low = path.lower()
+        if all(f in low for f in fragments) and not any(x in low for x in exclude):
+            return path
+    return None
+
+
+def agency_routes(spec):
+    """OpenAPI paths that look like a list of agencies."""
+    paths = (spec or {}).get("paths", {}) if isinstance(spec, dict) else {}
+    return [p for p in sorted(paths) if "agenc" in p.lower() and "{" not in p]
+
+
+def _body_properties(spec, path):
+    """Property name -> JSON type of the POST body the OpenAPI document describes for path; {} when it says none."""
+    paths = (spec or {}).get("paths", {}) if isinstance(spec, dict) else {}
+    op = (paths.get(path) or {}).get("post") or {}
+    schema = ((((op.get("requestBody") or {}).get("content") or {}).get("application/json") or {}).get("schema")) or {}
+    ref = schema.get("$ref")
+    if ref:
+        node = spec
+        for part in ref.lstrip("#/").split("/"):
+            node = node.get(part, {}) if isinstance(node, dict) else {}
+        schema = node if isinstance(node, dict) else {}
+    props = schema.get("properties") or {}
+    return {k: (v or {}).get("type", "") for k, v in props.items()}
+
+
+def request_body(spec, path, values):
+    """The POST body for path: the properties the OpenAPI document lists for it that values (keyed by lower-case
+    name) can fill, with integer properties given integers. When the document lists none, values under their
+    camel-case names (aid, year, currentPageIndex, pageSize, showSuperceded)."""
+    props = _body_properties(spec, path)
+    if not props:
+        names = {"aid": "aid", "year": "year", "currentpageindex": "currentPageIndex", "pagesize": "pageSize",
+                 "showsuperceded": "showSuperceded"}
+        return {names[k]: v for k, v in values.items() if k in names}
+    body = {}
+    for name, kind in props.items():
+        key = name.lower()
+        if key not in values:
+            continue
+        value = values[key]
+        if kind == "integer":
+            try:
+                value = int(value)
+            except (TypeError, ValueError):
+                continue
+        body[name] = value
+    return body
+
+
+def agency_records(data):
+    """(name, code, number) per agency from an agency-list answer: a list of objects, or an object holding one
+    (under agencies, results, items, data or list)."""
+    if isinstance(data, dict):
+        for key in ("agencies", "results", "items", "data", "list"):
+            if isinstance(data.get(key), list):
+                data = data[key]
+                break
+    out = []
+    for rec in data if isinstance(data, list) else []:
+        if not isinstance(rec, dict):
+            continue
+        keys = list(rec)
+        name = pick_key(keys, [r"^agencyname$", r"^name$", r"name"])
+        code = pick_key(keys, [r"^shortcut$", r"^aid$", r"^code$", r"^abbr", r"shortcut", r"aid$"])
+        number = pick_key(keys, [r"^id$", r"^agencyid$", r"^number$", r"id$"])
+        if name and rec.get(name):
+            out.append((str(rec[name]).strip(), str(rec.get(code) or "").strip(), str(rec.get(number) or "").strip()))
+    return out
+
+
+def _agency_core(name):
+    n = norm_name(name).lower()
+    n = re.sub(r"\b(city and county of|city of|town of|county of|the)\b", " ", n)
+    n = re.sub(r"\b(electronic filing system|public portal|clerk department|city|town)\b", " ", n)
+    return " ".join(n.split())
+
+
+def match_agency(name, kind, records):
+    """Agency records whose name is the jurisdiction's own: 'City of X', 'Town of X' or 'X' for a city,
+    'County of X' or 'X County' for a county. Exact on the name once those words are dropped."""
+    want = _agency_core(name)
+    out = []
+    for rec in records:
+        low = rec[0].lower()
+        if _agency_core(rec[0]) != want:
+            continue
+        if kind == "county" and "count" not in low:
+            continue
+        if kind == "city" and re.search(r"\bcounty\b", low):
+            continue
+        out.append(rec)
+    return out
+
+
 def fill_route(path, aid, year):
     out = re.sub(r"\{aid\}", aid, path, flags=re.I)
     return re.sub(r"\{year\}", str(year), out, flags=re.I)
+
+
+# ---------------------------------------------------------------- amended rows
+
+def _version(row):
+    try:
+        return int(float(row.get("report_num")))
+    except (TypeError, ValueError):
+        return 0
+
+
+def transaction_key(row):
+    return (str(row.get("filer_id") or ""), str(row.get("tran_id") or ""))
+
+
+def latest_per_transaction(rows):
+    """One row per (filer id, transaction id): the one from the highest report version, and among equals the
+    latest report date. Rows with no transaction id are all kept."""
+    best, loose = {}, []
+    for row in rows:
+        key = transaction_key(row)
+        if not key[1]:
+            loose.append(row)
+            continue
+        rank = (_version(row), str(row.get("rpt_date") or ""))
+        if key not in best or rank > best[key][0]:
+            best[key] = (rank, row)
+    return [r for _, r in best.values()] + loose
+
+
+def version_report(rows):
+    """What the rows say about amended transactions. A group is the rows sharing a filer id and transaction id.
+    amended_beside: groups holding more than one report version (an amendment sits beside the original);
+    repeated_same_version: groups holding several rows of one version (the same transaction listed in several
+    reports, filed on different dates); amended_rows_with_original: rows of version 1 or higher whose group also
+    holds version 0; amount_changed: groups whose amount differs between versions."""
+    groups = collections.defaultdict(list)
+    for row in rows:
+        groups[transaction_key(row)].append(row)
+    out = {"rows": len(rows), "groups": len(groups), "groups_with_several_rows": 0, "amended_beside": 0,
+           "repeated_same_version": 0, "amended_rows": 0, "amended_rows_with_original": 0,
+           "amended_rows_without_original": 0, "amount_changed": 0, "all_rows_total": 0.0, "latest_total": 0.0}
+    for key, grp in groups.items():
+        out["all_rows_total"] += sum(_to_float(r.get("tran_amt1")) for r in grp)
+        if len(grp) > 1:
+            out["groups_with_several_rows"] += 1
+            versions = {_version(r) for r in grp}
+            if len(versions) > 1:
+                out["amended_beside"] += 1
+                by_version = {}
+                for r in grp:
+                    by_version.setdefault(_version(r), set()).add(_to_float(r.get("tran_amt1")))
+                if len({tuple(sorted(a)) for a in by_version.values()}) > 1:
+                    out["amount_changed"] += 1
+            else:
+                out["repeated_same_version"] += 1
+        for r in grp:
+            if _version(r) >= 1:
+                out["amended_rows"] += 1
+                if any(_version(o) == 0 for o in grp):
+                    out["amended_rows_with_original"] += 1
+                else:
+                    out["amended_rows_without_original"] += 1
+    out["latest_total"] = sum(_to_float(r.get("tran_amt1")) for r in latest_per_transaction(rows))
+    return out
+
+
+def amended_examples(rows, limit=3):
+    """Up to limit groups (filer id, transaction id) that hold more than one report version, most versions first:
+    [(key, [(report_num, report date, amount), ...])]."""
+    groups = collections.defaultdict(list)
+    for row in rows:
+        groups[transaction_key(row)].append(row)
+    multi = [(k, g) for k, g in groups.items() if len({_version(r) for r in g}) > 1]
+    multi.sort(key=lambda kg: (-len({_version(r) for r in kg[1]}), kg[0]))
+    return [(k, sorted((_version(r), str(r.get("rpt_date") or "")[:10], _to_float(r.get("tran_amt1"))) for r in g))
+            for k, g in multi[:limit]]
 
 
 # ---------------------------------------------------------------- Legistar rosters

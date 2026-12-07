@@ -1,6 +1,6 @@
 # Sitting officials, filing completeness and how committees tie to an official
 
-**Kind of hop: a survey.** This file answers charter question 2 for eight cities chosen to span sizes: two large (Oakland, San Jose), three medium (Berkeley, Hayward, Redwood City) and three small (Albany, Piedmont, Sausalito). San Francisco was profiled in full by an earlier survey (`../campaign-finance-survey/findings.md`). The size bands are approximate (recalled); the choice leaves out the 92 other Bay Area cities and eight counties, which this survey does not profile. Rosters and committee names below come from the pages named in each section; `survey.py` repeats the matching on live NetFile rows and writes it to `results.md` sections 6 to 8, and matches Oakland's officials on the city's open-data portal in section 4.
+**Kind of hop: a survey.** This file answers charter question 2 for eight cities chosen to span sizes: two large (Oakland, San Jose), three medium (Berkeley, Hayward, Redwood City) and three small (Albany, Piedmont, Sausalito). San Francisco was profiled in full by an earlier survey (`../campaign-finance-survey/findings.md`). The size bands are approximate (recalled); the choice leaves out the 92 other Bay Area cities and eight counties, which this survey does not profile. Rosters and committee names below come from the pages named in each section; Oakland's officials are matched on the city's open-data portal (`results.md` section 4). For the other seven cities, committee names come from the portal pages, city pages and news excerpts named below, and `results.md` section 6 holds the Legistar rosters. `results.md` section 8 matches their officials on itemized NetFile rows; on 5 December 2026 the transaction export refused every request, so no itemized row was read for them and no official outside Oakland was matched on rows. The script requests NetFile's transaction search as well as the export, and section 8 shows what each returned.
 
 ## What was profiled
 
@@ -10,7 +10,7 @@
 | San Jose | large | SouthTech CampaignDocs (PDFs) | Mayor Matt Mahan, Vice Mayor Pam Foley (Wikipedia), Districts 1 to 5 from the county registrar's page; Districts 6 to 10 come from the Legistar roster (`results.md` section 6) | 11 seats | No filing rows exist to match; committees are found by filer in PDFs |
 | Berkeley | medium | NetFile (BRK) plus city-posted PDFs | Council agendas of 20 January and 1 December 2026: mayor and Districts 1 to 8 | 9 | Committee names seen for the mayor; the city's public-financing sheets list committees by candidate |
 | Hayward | medium | NetFile (HWD) | City Council page: mayor and six councilmembers (at-large; first district-based election was 3 November 2026) | 7 | Per-candidate NetFile page for the mayor; 2026 committee totals for two officials |
-| Redwood City | medium | NetFile (RWC) plus city candidate pages | City members page and county LAFCO table: Districts 1 to 7 | 7 | City page links each candidate's Form 460; measure committees seen in NetFile rows |
+| Redwood City | medium | NetFile (RWC) plus city candidate pages | City members page and county LAFCO table: Districts 1 to 7 | 7 | City page links each candidate's Form 460; measure committees seen on the NetFile portal (excerpt) |
 | Albany | small | NetFile (ALB) | City Council page: mayor, vice mayor and three members, at large | 5 | Measure committee seen; no sitting official's committee name read |
 | Piedmont | small | NetFile (PMT), with county log entries | Council minutes of June and August 2026: mayor, vice mayor, three members | 5 | Measure committees seen; no sitting official's committee name read |
 | Sausalito | small | NetFile (SAU) | City Council page: mayor, vice mayor, three members | 5 | Mayor's committee and its rows seen in the portal; three Measure X committees listed by the city |
@@ -19,7 +19,7 @@ Rosters describe the councils sitting on 5 December 2026. Members elected on 3 N
 
 ## Oakland: all nine officials matched
 
-`results.md` section 4 (run of 5 December 2026) matches the mayor and eight council seats to committee names in the Schedule A open-data dataset (73,043 itemized rows, transaction dates 7 October 2010 to 30 June 2026). The match is the official's surname inside the recipient name. It returned 33 committee lines for 32 distinct committees:
+`results.md` section 4 (run of 5 December 2026) matches the mayor and eight council seats to committee names in the Schedule A open-data dataset (73,043 itemized rows, transaction dates 7 October 2010 to 30 June 2026). The match is the official's surname inside the recipient name. The totals add every row of a committee in the dataset, including rows from amended report versions; `results.md` section 4b gives each committee's total with one row per transaction, and the dollar figures below may be higher than that (unverified). It returned 33 committee lines for 32 distinct committees:
 
 | Official | Committees whose name carries theirs | What they are |
 |---|---|---|
@@ -43,6 +43,8 @@ What this shows about the tie:
 
 ## The other seven cities
 
+No itemized NetFile row was read for any of them (see the top of this file), so the committees below are the ones named on portal pages, city pages and in news excerpts, and none is matched to an official on rows.
+
 **San Jose (SouthTech, no rows).** The city links CampaignDocs eRetrieval, which returns redacted PDFs by filer or form. A script cannot sum or match rows there, so an official's committees are found by reading filer lists. News names San Jose money rather than committees: the mayor's governor bid is funded through independent committees reporting to the state, with Michael Moritz the largest contributor at $2 million (San Francisco Chronicle tracker excerpt) (unverified), which sits on state filings outside every local source; the 49ers were reported as the largest independent spender in 2026 (Silicon Valley Voice, excerpt) (unverified).
 
 **Berkeley.** The city's public-financing tracking sheets (PDFs, numbered, 2024) list committees by candidate, with a "(PF)" flag for public-financing participants, for example "Adena Ishii for Mayor of Berkeley 2024"; the city's page says the total a candidate raised is read from Form 460 filings in NetFile and that matching funds appear on Schedule I (Miscellaneous Increases to Cash), so a "raised" figure and Schedule A differ by the public match. The City Clerk's 2024 campaign contribution report (a PDF through 19 October 2024) is another record by committee. NetFile's newer Berkeley address shows rows such as a 3 October 2026 late contribution to "Berkeley Arts Coalition ... Yes on Measure Y" (excerpt), a measure committee with no official's name.
@@ -60,7 +62,7 @@ What this shows about the tie:
 ## How a committee ties to an official
 
 - **By name, in every source.** The committee's filer name carries the candidate, office and year ("Re-Elect Noel Gallo for Oakland City Council 2024"); a supporting, opposing or measure committee is named in its own words. No source read carries an official id or term.
-- **By a candidate entity, in NetFile.** Portals list "Candidates/Officeholders" as entities (Sausalito) and keep a per-candidate page of filings (Hayward). NetFile's Connect2 service has an entity record with candidate first name, last name, office and office description (from its published service description); whether the public read endpoints return those fields is read from `results.md` section 7b (the field list of the rows).
+- **By a candidate entity, in NetFile.** Portals list "Candidates/Officeholders" as entities (Sausalito) and keep a per-candidate page of filings (Hayward). NetFile's Connect2 service has an entity record with candidate first name, last name, office and office description (from its published service description); whether the public read endpoints return those fields is not known: no row was read, and `results.md` section 7b lists the fields of any rows the transaction routes return.
 - **By the office on the filing's cover.** Oakland's dataset carries the cover-page office; it identifies the seat, not the person.
 - **By the county or the city.** A city race's committee can file with the county (Piedmont example), and one committee can serve several candidates (Oakland example).
 - **Kinds of committee seen for officials:** campaign (one per election), officeholder, supporting or opposing independent committees (some shared between candidates), and ballot-measure committees (tied by endorsement only). Money for another office sits in state filings.
@@ -68,7 +70,7 @@ What this shows about the tie:
 ## Completeness of the filings
 
 - **Local sources hold e-filed filings only.** Santa Clara County's portal says paper-filing transactions are not included; Alameda County's Elections Commission discussed "manual" reports in 2025. A committee that files on paper has a PDF and no rows.
-- **How far back depends on the system.** Oakland's open data starts in 2011 (earliest transaction in the dataset: 7 October 2010). San Francisco's starts in 1998. Richmond began NetFile in January 2018, Newark in February 2021, Union City in October 2025. `results.md` section 7b lists each profiled NetFile agency's first year of transactions from Connect2.
+- **How far back depends on the system.** Oakland's open data starts in 2011 (earliest transaction in the dataset: 7 October 2010). San Francisco's starts in 1998. Richmond began NetFile in January 2018, Newark in February 2021, Union City in October 2025. The first year of each profiled NetFile agency's transactions was requested from Connect2 and not returned (HTTP 400, `results.md` section 7b).
 - **Data-entry defects are visible.** Open Disclosure flags a 2026 Oakland candidate's page where employers and occupations were switched; totals are right and the employer grouping is not.
 - **A "raised" figure depends on the date, the committees and public matching** (Berkeley example), and incumbents' totals are spread across campaign and officeholder accounts.
 

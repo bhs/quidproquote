@@ -22,7 +22,7 @@ Rubric (from the San Francisco donor survey): **A** = the donor's own statement 
 
 ### Oakland: the 25 largest lines, grouped into 18 donors
 
-The frame is the ranked list `survey.py` produces (itemized receipts since 1 January 2022 across all Oakland committees, `results.md` section 4). `survey_lib.py` holds the grouping and the sources (`DONOR_GROUPS`), and `results.md` section 9 recomputes the shares below from the live list. Search-result excerpts were read for each source; no donor's own site was opened in full.
+The frame is the ranked list `survey.py` produces (itemized receipts since 1 January 2022 across all Oakland committees, `results.md` section 4). `survey_lib.py` holds the grouping and the sources (`DONOR_GROUPS`), and `results.md` section 9 recomputes the shares below from the live list. Search-result excerpts were read for each source; no donor's own site was opened in full. The dollars and shares add every Schedule A row of the donor's lines, including rows from amended report versions and any transaction listed in more than one report; `results.md` section 4b totals one row per transaction for committees, and a donor-level total on that basis was not computed, so these dollars may be higher than one-row-per-transaction totals (unverified).
 
 | Donor (lines in the top 25) | Dollars | Class | Likely priorities, from the sources | Where to check |
 |---|---|---|---|---|
@@ -58,7 +58,7 @@ So a donor with a link of its own can be shown for about one in six Oakland dono
 
 ### Other cities: donors named in reporting, with no ranked list yet
 
-Ranked donor lists for these cities come from NetFile's itemized rows, which `survey.py` reads for each profiled NetFile city and prints as the ten largest givers per city (`results.md` section 8); applying the rubric to those lists gives each city's share. What reporting names so far:
+Ranked donor lists for these cities would come from NetFile's itemized rows, which `survey.py` requests for each profiled NetFile city and prints as the ten largest givers per city (`results.md` section 8). The transaction export refused every request on 5 December 2026, so no list was read and no share is computed for these cities. What reporting names so far:
 
 | City | Donor named | Gave to | What was read | Class |
 |---|---|---|---|---|
@@ -77,4 +77,4 @@ No share is computed outside Oakland: the other frames are donors that reporting
 
 ## What would let a measurable result be written for this objective
 
-The pending result concerns timing local reporters as they verify pairings; the maintainer reports no reporter to ask. The sources give three things a result could be written on without one: (1) the share of each jurisdiction's largest donors at each class, countable once a ranked list exists (Oakland's is above: 17% class A, 33% A or B, 94% with any source; San Francisco's is in the earlier survey; the other cities' lists come from `results.md` section 8); (2) the time one person takes to source and verify a handful of pairings from the filing sources in `jurisdiction-sources.md`, which the maintainer or a volunteer can time; (3) the share of cards whose money comes from a source that returns transaction rows (San Francisco, Oakland, NetFile through Connect2) rather than PDFs (San Jose). A reporter-timed result needs two or three reporters willing to be timed, found through the feedback route the maintainer wants on the cards; none was identified.
+The pending result concerns timing local reporters as they verify pairings; the maintainer reports no reporter to ask. The sources give three things a result could be written on without one: (1) the share of each jurisdiction's largest donors at each class, countable once a ranked list exists (Oakland's is above: 17% class A, 33% A or B, 94% with any source; San Francisco's is in the earlier survey; the other cities' lists would come from `results.md` section 8, which held no rows on 5 December 2026); (2) the time one person takes to source and verify a handful of pairings from the filing sources in `jurisdiction-sources.md`, which the maintainer or a volunteer can time; (3) the share of cards whose money comes from a source that returns transaction rows (San Francisco and Oakland; NetFile once a transaction route answers) rather than PDFs (San Jose). A reporter-timed result needs two or three reporters willing to be timed, found through the feedback route the maintainer wants on the cards; none was identified.

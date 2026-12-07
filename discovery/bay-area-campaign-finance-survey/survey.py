@@ -1,21 +1,25 @@
 """Probe where Bay Area counties and cities publish campaign filings, and profile what can be read.
 
 Run once:  python survey.py
-Writes results.md (comparable output) and prints it. Every request is a plain GET or a
-Socrata query; nothing is posted, no login or browser check is attempted, and a source
-that refuses is recorded as refused.
+Writes results.md (comparable output) and prints it. Every request is a plain GET, a Socrata
+query or a read-only JSON query to NetFile's public Connect2 routes; no login or browser check
+is attempted, and a source that refuses is recorded as refused.
 
 Parts:
   1. each jurisdiction's portal address in registry.py: status, system reached, markers;
      a SouthTech address guessed for every jurisdiction still marked unknown;
      how many NetFile portals say their reports are updated overnight
-  2. each NetFile agency's public filing log (the feed NetFile documents for republishing)
+  2. each NetFile agency's public filing log (the feed NetFile documents for republishing), with a made-up
+     code as a control, and a mark on the cities The Ballot Book's list names
+     (2b: NetFile's agency list matched by name to every jurisdiction with no NetFile code)
   3. open-data catalogs of Bay Area portals: which hold campaign finance datasets
-  4. Oakland's open-data Schedule A: columns, years, sitting officials' committees, top donors
+  4. Oakland's open-data Schedule A: columns, years, sitting officials' committees, top donors; 4b: every row read
+     once to compare amended report versions with their originals and to total one row per transaction
   5. whether Oakland's top donors also appear by name in San Francisco's DataSF transactions
   6. the council roster of each profiled city from the Legistar Web API (one API shape for every Legistar city)
-  7. NetFile: one request to the newer portal API; the older Connect2 API's OpenAPI document, first year of
-     transactions, and the latest years' itemized rows, matched to each profiled city's officials
+  7. NetFile: one request to the newer portal API; the older Connect2 API's OpenAPI document, the address its
+     retired transaction export points to, first year of transactions, and the latest years' itemized rows (the
+     transaction export, then the transaction search), matched to each profiled city's officials
   8. the largest Oakland givers grouped into donors and put through the priority rubric
 """
 
@@ -215,15 +219,104 @@ def probe_log(row):
     return [row["name"], row["aid"], "%d items" % len(items), first.get("title", "")[:60], first.get("date", "")]
 
 
+CONTROL_CODE = "ZZNOSUCHAGENCY"
+
+
 def section_logs():
     rows = [r for r in registry.rows() if r["system"] == "netfile" and r["aid"]]
+    control = {"name": "(control: a code that is not an agency)", "aid": CONTROL_CODE}
     with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:
-        table = list(pool.map(probe_log, rows))
+        table = list(pool.map(probe_log, rows + [control]))
+    marked = []
+    for row, line in zip(rows + [control], table):
+        marked.append(line + ["yes" if row["name"] in lib.BALLOT_BOOK_CITIES else ""])
     lines = ["## 2. NetFile public filing logs (last 15 days or 1,000 items, per NetFile's own description)", "",
-             "One feed per agency code in the registry. The item count is how many filings, paper-only filings "
-             "included, the agency received in the window; the newest item shows what an entry looks like.", "",
-             lib.md_table(["Agency", "AID", "Answer", "Newest item title", "Newest item date"], table)]
+             "One feed per agency code in the registry, and one request with a code that is not an agency. The item "
+             "count is how many filings, paper-only filings included, the agency received in the window; the newest "
+             "item shows what an entry looks like. If the control answers like the agencies, an answer here does not "
+             "show that a code exists. The last column marks the cities The Ballot Book's list names.", "",
+             lib.md_table(["Agency", "AID", "Answer", "Newest item title", "Newest item date", "On The Ballot Book's list"], marked)]
     return "\n".join(lines)
+
+
+def load_connect2_spec():
+    """Connect2's OpenAPI document: (spec or None, text lines for section 7b, transaction-by-year route, search route)."""
+    lines = []
+    spec_url = CONNECT2_HOST + "/api/openapi.json"
+    try:
+        status, _, text = get(spec_url, retries=0, accept="application/json")
+        lines.append("GET `%s` -> HTTP %s." % (spec_url, status))
+        if status == 200:
+            spec = json.loads(text)
+            paths = sorted(spec.get("paths", {}))
+            year_route = lib.connect2_year_route(spec)
+            search_route = lib.route_containing(spec, "search/transaction/query")
+            lines.append("The document lists %d paths. Paths about transactions, filers, entities or agencies: %s." % (
+                len(paths), ", ".join("`%s`" % p for p in paths if re.search(r"transaction|filer|entit|candidate|agenc", p, re.I))[:2000] or "none"))
+            lines.append("Transaction-by-year route chosen: %s. Transaction-search route chosen: %s." % (
+                ("`%s`" % year_route) if year_route else "none found", ("`%s`" % search_route) if search_route else "none found"))
+            if search_route:
+                lines.append("Fields the document lists for the search request body: %s." % (
+                    ", ".join(sorted(lib._body_properties(spec, search_route))) or "none listed"))
+            return spec, lines, year_route, search_route
+    except (FetchError, ValueError) as exc:
+        lines.append("GET `%s` -> not read: %s" % (spec_url, str(exc)[:100]))
+    return None, lines, None, None
+
+
+def section_netfile_agencies(spec):
+    """NetFile's own list of agencies, matched by name to every jurisdiction that has no NetFile code in the registry."""
+    lines = ["## 2b. NetFile's agency list matched by name to jurisdictions with no NetFile code", ""]
+    candidates = ["/public/campaign/agencies"] + [p for p in lib.agency_routes(spec) if p != "/public/campaign/agencies"]
+    records, tried = [], []
+    for path in candidates:
+        for method in ("GET", "POST"):
+            url = connect2_url(path)
+            try:
+                if method == "GET":
+                    status, _, text = get(url, retries=0, accept="application/json")
+                else:
+                    status, text = post_json(url, {})
+            except FetchError as exc:
+                tried.append("%s `%s` -> no answer: %s" % (method, path, str(exc)[:60]))
+                continue
+            note = "%s `%s` -> HTTP %s" % (method, path, status)
+            if status == 200:
+                try:
+                    got = lib.agency_records(json.loads(text))
+                except ValueError:
+                    got = []
+                note += ", %d agencies read" % len(got)
+                if got:
+                    tried.append(note)
+                    records = got
+                    break
+            else:
+                note += " (%s)" % " ".join(text.split())[:80]
+            tried.append(note)
+        if records:
+            break
+    lines += ["Requests: " + "; ".join(tried) + ".", ""]
+    if not records:
+        return "\n".join(lines + ["No agency list was read, so no jurisdiction was matched."]), []
+    lines += ["Agencies in the list: %d. Each jurisdiction marked unknown, and each NetFile jurisdiction with no code, is "
+              "matched on its name (the words city, town and county of dropped); a match is a name match, then its "
+              "filing log is requested (section 2 shows what a made-up code returns)." % len(records), ""]
+    table, found = [], []
+    for r in registry.rows():
+        if r["aid"] or r["system"] not in ("unknown", "netfile"):
+            continue
+        hits = lib.match_agency(r["name"], r["kind"], records)
+        if not hits:
+            table.append([r["name"], r["system"], "no agency of that name", "", "", "yes" if r["name"] in lib.BALLOT_BOOK_CITIES else ""])
+            continue
+        for name, code, number in hits:
+            answer = probe_log({"name": r["name"], "aid": code})[2] if code else "no code in the list"
+            table.append([r["name"], r["system"], name, code or number, answer, "yes" if r["name"] in lib.BALLOT_BOOK_CITIES else ""])
+            found.append(r["name"])
+    lines.append(lib.md_table(["Jurisdiction", "System (registry)", "Agency name in NetFile's list", "Code or number", "Filing log answer", "On The Ballot Book's list"], table))
+    lines += ["", "Jurisdictions with no code in the registry that match an agency: %d of %d." % (len(set(found)), len(table))]
+    return "\n".join(lines), found
 
 
 # ---------------------------------------------------------------- 3. open-data catalogs
@@ -367,6 +460,59 @@ def section_oakland():
     return "\n".join(lines), top
 
 
+OAKLAND_PAGE = 5000
+OAKLAND_MAX_PAGES = 20
+
+
+def section_oakland_versions():
+    """Every Schedule A row read once (a few columns): do amended versions sit beside originals, and what do
+    the totals come to with one row per transaction?"""
+    lines = ["### 4b. Amended report versions against their originals, and totals with one row per transaction", ""]
+    cols = "filer_id,filer_naml,tran_id,report_num,rpt_date,tran_amt1,tran_date"
+    rows = []
+    try:
+        for page in range(OAKLAND_MAX_PAGES):
+            batch = soda(OAKLAND, OAKLAND_SCHEDULE_A, **{"$select": cols, "$order": ":id",
+                                                         "$limit": str(OAKLAND_PAGE), "$offset": str(page * OAKLAND_PAGE)})
+            rows += batch
+            if len(batch) < OAKLAND_PAGE:
+                break
+        else:
+            lines.append("Stopped after %d pages of %d rows; the figures below cover those rows only." % (OAKLAND_MAX_PAGES, OAKLAND_PAGE))
+    except FetchError as exc:
+        return "\n".join(lines + ["Not computed after %d rows: %s" % (len(rows), str(exc)[:120])])
+    rep = lib.version_report(rows)
+    lines += [
+        "Rows read: %d, in %d groups (a group is the rows sharing a filer id and a transaction id); %d groups hold more than one row." % (
+            rep["rows"], rep["groups"], rep["groups_with_several_rows"]),
+        "", "- Groups holding more than one report version (an amended row sits beside an earlier one): %d. In %d of them the amount differs between versions." % (
+            rep["amended_beside"], rep["amount_changed"]),
+        "- Groups whose several rows are all one report version, filed on different dates (the same transaction listed in more than one report): %d." % rep["repeated_same_version"],
+        "- Rows of report version 1 or higher: %d. Of those, rows whose group also holds a version 0 row: %d; rows with no version 0 row in their group (the original is not in the dataset, or the transaction is new in the amendment): %d." % (
+            rep["amended_rows"], rep["amended_rows_with_original"], rep["amended_rows_without_original"]),
+        "- Sum of every row's amount: %s. Sum with one row per group (highest report version, then latest report date): %s." % (
+            lib.money(rep["all_rows_total"]), lib.money(rep["latest_total"])), ""]
+    examples = lib.amended_examples(rows)
+    if examples:
+        lines.append("Groups with more than one version (filer id / transaction id: report, report date, amount): " + "; ".join(
+            "%s / %s: %s" % (k[0], k[1], ", ".join("%d, %s, %s" % (v, d, a) for v, d, a in vs)) for k, vs in examples) + ".")
+    else:
+        lines.append("No group holds more than one report version.")
+    table = []
+    for off in lib.OAKLAND_OFFICIALS:
+        mine = [r for r in rows if lib.committee_match(r.get("filer_naml") or "", off)]
+        for name in sorted({r.get("filer_naml") for r in mine}):
+            rs = [r for r in mine if r.get("filer_naml") == name]
+            latest = lib.latest_per_transaction(rs)
+            table.append([off["name"], name, len(rs), len(latest),
+                          lib.money(sum(lib._to_float(r.get("tran_amt1")) for r in rs)),
+                          lib.money(sum(lib._to_float(r.get("tran_amt1")) for r in latest))])
+    lines += ["", "Committees whose name carries a sitting official's surname (as in the table above): rows, rows with one per transaction, "
+              "and the Schedule A total both ways.", "",
+              lib.md_table(["Official", "Committee (recipient name)", "Rows", "Rows, one per transaction", "Total, every row", "Total, one row per transaction"], table)]
+    return "\n".join(lines)
+
+
 # ---------------------------------------------------------------- 5. cross-jurisdiction check
 
 def section_cross(top):
@@ -461,11 +607,13 @@ def connect2_url(path):
     return CONNECT2_HOST + "/api" + (path if path.startswith("/") else "/" + path)
 
 
-def read_year(route, aid, year):
-    """Itemized rows of one agency and year from Connect2's transaction export: (status, rows, note)."""
+def read_rows(spec, route, aid, year):
+    """Itemized rows of one agency and year from a Connect2 transaction route (the by-year export or the
+    transaction search): (status, rows, note)."""
     rows, note = [], ""
     for page in range(MAX_PAGES):
-        body = {"aid": aid, "year": year, "currentPageIndex": page, "pageSize": PAGE_SIZE, "showSuperceded": False}
+        body = lib.request_body(spec, route, {"aid": aid, "year": year, "currentpageindex": page,
+                                              "pagesize": PAGE_SIZE, "showsuperceded": False})
         try:
             status, text = post_json(connect2_url(lib.fill_route(route, aid, year)), body)
         except FetchError as exc:
@@ -487,7 +635,7 @@ def read_year(route, aid, year):
     return "200", rows, note
 
 
-def profile_connect2(profile, route):
+def profile_connect2(profile, spec, routes):
     """Per city: first year, row keys, committees matched to officials, top givers."""
     out = {"city": profile["city"], "aid": profile["aid"], "first_year": "-", "status": [], "keys": [], "types": "",
            "matches": [], "givers": [], "rows": 0, "note": ""}
@@ -500,14 +648,17 @@ def profile_connect2(profile, route):
             out["first_year"] = "HTTP %d" % status
     except (FetchError, ValueError) as exc:
         out["first_year"] = "no answer: %s" % str(exc)[:50]
-    if not route:
-        out["note"] = "no transaction-by-year route found in the OpenAPI document"
+    if not routes:
+        out["note"] = "no transaction route found in the OpenAPI document"
         return out
     rows = []
     for year in TRANSACTION_YEARS:
-        status, got, note = read_year(route, aid, year)
-        out["status"].append("%s: %s%s" % (year, status, (" (%s)" % note) if note else ""))
-        rows += got
+        for label, route in routes:
+            status, got, note = read_rows(spec, route, aid, year)
+            out["status"].append("%s %s: %s%s" % (year, label, status, (" (%s)" % note) if note else ""))
+            if got:
+                rows += got
+                break
     out["rows"] = len(rows)
     if not rows:
         return out
@@ -536,27 +687,28 @@ def profile_connect2(profile, route):
     return out
 
 
-def section_connect2():
-    lines = ["### 7b. Connect2: the older public API NetFile documents", ""]
-    spec, route = None, None
-    spec_url = CONNECT2_HOST + "/api/openapi.json"
+def probe_retired_export_target():
+    """The address the retired export's refusal names: what a plain GET returns."""
+    url = "https://netfile.com/connect2/public/"
     try:
-        status, _, text = get(spec_url, retries=0, accept="application/json")
-        lines.append("GET `%s` -> HTTP %s." % (spec_url, status))
-        if status == 200:
-            spec = json.loads(text)
-            paths = sorted(spec.get("paths", {}))
-            route = lib.connect2_year_route(spec)
-            lines.append("The document lists %d paths. Paths about transactions, filers or entities: %s." % (
-                len(paths), ", ".join("`%s`" % p for p in paths if re.search(r"transaction|filer|entit|candidate", p, re.I))[:1500] or "none"))
-            lines.append("Transaction-by-year route chosen: %s." % (("`%s`" % route) if route else "none found"))
-    except (FetchError, ValueError) as exc:
-        lines.append("GET `%s` -> not read: %s" % (spec_url, str(exc)[:100]))
+        status, final, text = get(url, retries=0)
+    except FetchError as exc:
+        return ["GET `%s` -> no answer: %s" % (url, str(exc)[:100])]
+    out = ["GET `%s` -> HTTP %s (final address `%s`). Title: `%s`. Start of the body: `%s`." % (
+        url, status, final, lib.html_title(text)[:80], " ".join(text.split())[:200])]
+    return out
+
+
+def section_connect2(spec, spec_lines, year_route, search_route):
+    lines = ["### 7b. Connect2: the older public API NetFile documents", ""] + spec_lines
+    lines += ["", "The transaction-by-year export's refusal names a new address; a plain GET of it:", ""]
+    lines += probe_retired_export_target()
+    routes = [(label, r) for label, r in (("export", year_route), ("search", search_route)) if r]
     lines.append("")
     profiles = [p for p in lib.CITY_PROFILES if p["aid"]]
     with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
-        results = list(pool.map(lambda p: profile_connect2(p, route), profiles))
-    lines += [lib.md_table(["City", "NetFile code", "First year with transactions", "Rows read (years %s)" % ", ".join(map(str, TRANSACTION_YEARS)), "Answers by year", "Note"],
+        results = list(pool.map(lambda p: profile_connect2(p, spec, routes), profiles))
+    lines += [lib.md_table(["City", "NetFile code", "First year with transactions", "Rows read (years %s)" % ", ".join(map(str, TRANSACTION_YEARS)), "Answers by year and route", "Note"],
                            [[r["city"], r["aid"], r["first_year"], r["rows"], "; ".join(r["status"]) or "-", r["note"]] for r in results]), ""]
     for r in results:
         if r["keys"]:
@@ -625,13 +777,16 @@ def main():
     logs = section_logs()
     legistar = section_legistar()
     newer = section_newer_api()
-    connect2 = section_connect2()
+    spec, spec_lines, year_route, search_route = load_connect2_spec()
+    agencies, _ = section_netfile_agencies(spec)
+    connect2 = section_connect2(spec, spec_lines, year_route, search_route)
     guesses = section_southtech_guesses()
     catalogs = section_catalogs()
     oakland, top = section_oakland()
+    versions = section_oakland_versions()
     cross = section_cross(top)
     rubric = section_donor_rubric(top)
-    for text in (probes, guesses, logs, catalogs, oakland, cross, legistar, newer, connect2, rubric):
+    for text in (probes, guesses, logs, agencies, catalogs, oakland, versions, cross, legistar, newer, connect2, rubric):
         parts += [text, ""]
     report = "\n".join(parts)
     with open(os.path.join(HERE, "results.md"), "w", encoding="utf-8") as fh:

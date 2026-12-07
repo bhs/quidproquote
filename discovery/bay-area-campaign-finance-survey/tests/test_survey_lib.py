@@ -31,7 +31,7 @@ class RegistryTests(unittest.TestCase):
 
     def test_netfile_rows_with_a_code_have_no_spaces_and_a_known_basis(self):
         for r in registry.rows():
-            self.assertIn(r["basis"], ("read", "excerpt-third-party", "none"))
+            self.assertIn(r["basis"], ("read", "probe", "excerpt-third-party", "none"))
             self.assertNotIn(" ", r["aid"])
             if r["aid"] and r["system"] == "netfile":
                 self.assertTrue(r["portal_url"], r["name"])
@@ -41,7 +41,7 @@ class RegistryRecordTests(unittest.TestCase):
     def test_systems_are_known_and_counts_match_the_findings(self):
         counts = lib.count_by(registry.rows(), "system")
         self.assertEqual(set(counts), {"netfile", "southtech", "own-site", "unknown"})
-        self.assertEqual((counts["netfile"], counts["southtech"], counts["own-site"], counts["unknown"]), (47, 9, 8, 45))
+        self.assertEqual((counts["netfile"], counts["southtech"], counts["own-site"], counts["unknown"]), (56, 18, 9, 26))
 
     def test_every_county_has_a_source(self):
         for r in registry.rows():
@@ -57,6 +57,28 @@ class RegistryRecordTests(unittest.TestCase):
         for r in registry.rows():
             if r["basis"] == "read":
                 self.assertTrue(r["portal_url"], r["name"])
+
+
+class RegistrySourceTests(unittest.TestCase):
+    def test_probed_southtech_sites_are_in_the_table(self):
+        probed = {r["name"] for r in registry.rows() if r["basis"] == "probe"}
+        self.assertEqual(probed, {"Clayton", "Lafayette", "Orinda", "San Pablo", "St. Helena", "Belmont",
+                                  "South San Francisco", "Rohnert Park", "Sebastopol"})
+        for r in registry.rows():
+            if r["basis"] == "probe":
+                self.assertEqual(r["system"], "southtech", r["name"])
+                self.assertIn("southtechhosting.com", r["portal_url"], r["name"])
+
+    def test_ballot_book_cities_are_placed_or_still_unknown_with_a_reason(self):
+        by_name = {r["name"]: r for r in registry.rows()}
+        for name in lib.BALLOT_BOOK_CITIES:
+            self.assertIn(name, by_name)
+        self.assertEqual(by_name["Fairfax"]["system"], "own-site")
+        self.assertEqual(by_name["Oakley"]["system"], "unknown")
+        for name in ("Hercules", "Larkspur", "Yountville", "Calistoga", "Burlingame", "Millbrae", "Half Moon Bay", "Sonoma"):
+            self.assertEqual(by_name[name]["system"], "netfile", name)
+            self.assertTrue(by_name[name]["aid"], name)
+        self.assertEqual(by_name["Martinez"]["system"], "netfile")
 
 
 class LibTests(unittest.TestCase):
@@ -244,6 +266,95 @@ class DonorRubricTests(unittest.TestCase):
     def test_a_giver_matching_no_group_is_unclassified_not_dropped(self):
         entities, _ = lib.tally_donors([{"last": "Zed", "first": "Q", "total": 5}])
         self.assertEqual(entities["Q Zed"]["cls"], "unclassified")
+
+
+SPEC = {"paths": {
+    "/public/campaign/search/transaction/query": {"post": {"requestBody": {"content": {"application/json": {
+        "schema": {"$ref": "#/components/schemas/Query"}}}}}},
+    "/public/campaign/agencies": {"get": {}},
+    "/public/campaign/export/cal201/transaction/year": {"post": {}},
+}, "components": {"schemas": {"Query": {"properties": {
+    "Aid": {"type": "string"}, "agency": {"type": "integer"}, "pageSize": {"type": "integer"}, "unrelated": {"type": "string"}}}}}}
+
+
+class Connect2RouteTests(unittest.TestCase):
+    def test_routes_are_found_by_fragment(self):
+        self.assertEqual(lib.route_containing(SPEC, "search/transaction/query"), "/public/campaign/search/transaction/query")
+        self.assertIsNone(lib.route_containing(SPEC, "no/such/route"))
+        self.assertEqual(lib.agency_routes(SPEC), ["/public/campaign/agencies"])
+
+    def test_request_body_uses_the_properties_the_document_lists(self):
+        values = {"aid": "COAK", "year": 2024, "pagesize": 1000, "currentpageindex": 0}
+        body = lib.request_body(SPEC, "/public/campaign/search/transaction/query", values)
+        self.assertEqual(body, {"Aid": "COAK", "pageSize": 1000})
+
+    def test_request_body_falls_back_to_camel_case_names(self):
+        body = lib.request_body(SPEC, "/public/campaign/export/cal201/transaction/year",
+                                {"aid": "COAK", "year": 2024, "pagesize": 10, "currentpageindex": 1, "showsuperceded": False})
+        self.assertEqual(body, {"aid": "COAK", "year": 2024, "pageSize": 10, "currentPageIndex": 1, "showSuperceded": False})
+
+
+class AgencyMatchTests(unittest.TestCase):
+    DATA = {"agencies": [
+        {"id": 12, "shortcut": "HCS", "name": "City of Hercules"},
+        {"id": 13, "shortcut": "CMAR", "name": "County of Marin"},
+        {"id": 14, "shortcut": "LARK", "name": "City of Larkspur Electronic Filing System"},
+        {"id": 15, "shortcut": "XX", "name": "Marin County Office of Education"}]}
+
+    def test_records_are_read_from_a_wrapped_list(self):
+        recs = lib.agency_records(self.DATA)
+        self.assertEqual(recs[0], ("City of Hercules", "HCS", "12"))
+        self.assertEqual(len(recs), 4)
+        self.assertEqual(lib.agency_records("<html>"), [])
+
+    def test_a_city_matches_its_own_name_only(self):
+        recs = lib.agency_records(self.DATA)
+        self.assertEqual([r[1] for r in lib.match_agency("Hercules", "city", recs)], ["HCS"])
+        self.assertEqual([r[1] for r in lib.match_agency("Larkspur", "city", recs)], ["LARK"])
+        self.assertEqual(lib.match_agency("Marin", "city", recs), [])
+        self.assertEqual([r[1] for r in lib.match_agency("Marin", "county", recs)], ["CMAR"])
+        self.assertEqual(lib.match_agency("Oakley", "city", recs), [])
+
+
+def _row(filer, tran, version, rpt, amount, name="Committee A"):
+    return {"filer_id": filer, "tran_id": tran, "report_num": version, "rpt_date": rpt, "tran_amt1": amount,
+            "filer_naml": name}
+
+
+class AmendedRowTests(unittest.TestCase):
+    ROWS = [
+        _row("1", "a", 0, "2024-01-31", 100),            # an original, amended below with a changed amount
+        _row("1", "a", 1, "2024-03-01", 150),
+        _row("1", "b", 0, "2023-06-30", 50),             # the same version listed in two reports
+        _row("1", "b", 0, "2024-01-31", 50),
+        _row("1", "c", 2, "2024-05-01", 20),             # an amendment whose original is not present
+        _row("2", "a", 0, "2024-01-31", 10),             # the same transaction id under another filer is another group
+    ]
+
+    def test_report(self):
+        rep = lib.version_report(self.ROWS)
+        self.assertEqual((rep["rows"], rep["groups"], rep["groups_with_several_rows"]), (6, 4, 2))
+        self.assertEqual((rep["amended_beside"], rep["repeated_same_version"], rep["amount_changed"]), (1, 1, 1))
+        self.assertEqual((rep["amended_rows"], rep["amended_rows_with_original"], rep["amended_rows_without_original"]), (2, 1, 1))
+        self.assertEqual(rep["all_rows_total"], 380.0)
+        self.assertEqual(rep["latest_total"], 150 + 50 + 20 + 10)
+
+    def test_latest_row_per_transaction(self):
+        latest = lib.latest_per_transaction(self.ROWS)
+        self.assertEqual(len(latest), 4)
+        by = {(r["filer_id"], r["tran_id"]): r for r in latest}
+        self.assertEqual(by[("1", "a")]["tran_amt1"], 150)
+        self.assertEqual(by[("1", "b")]["rpt_date"], "2024-01-31")
+
+    def test_rows_without_a_transaction_id_are_all_kept(self):
+        rows = [_row("1", "", 0, "2024-01-31", 5), _row("1", "", 0, "2024-01-31", 5)]
+        self.assertEqual(len(lib.latest_per_transaction(rows)), 2)
+
+    def test_examples_are_groups_with_several_versions(self):
+        ex = lib.amended_examples(self.ROWS)
+        self.assertEqual(len(ex), 1)
+        self.assertEqual(ex[0][0], ("1", "a"))
+        self.assertEqual([v[0] for v in ex[0][1]], [0, 1])
 
 
 if __name__ == "__main__":
