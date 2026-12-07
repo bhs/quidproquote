@@ -18,8 +18,9 @@ Parts:
   5. whether Oakland's top donors also appear by name in San Francisco's DataSF transactions
   6. the council roster of each profiled city from the Legistar Web API (one API shape for every Legistar city)
   7. NetFile: one request to the newer portal API; the older Connect2 API's OpenAPI document, the address its
-     retired transaction export points to, first year of transactions, and the latest years' itemized rows (the
-     transaction export, then the transaction search), matched to each profiled city's officials
+     retired transaction export points to, the transaction types, first year of transactions, and the latest years'
+     itemized rows from the transaction search filtered to each agency's number (7b), matched to each profiled city's
+     officials; 7c: the same search for every NetFile jurisdiction with a code, with a control agency that does not exist
   8. the largest Oakland givers grouped into donors and put through the priority rubric
 """
 
@@ -298,7 +299,7 @@ def section_netfile_agencies(spec):
             break
     lines += ["Requests: " + "; ".join(tried) + ".", ""]
     if not records:
-        return "\n".join(lines + ["No agency list was read, so no jurisdiction was matched."]), []
+        return "\n".join(lines + ["No agency list was read, so no jurisdiction was matched."]), [], []
     lines += ["Agencies in the list: %d. Each jurisdiction marked unknown, and each NetFile jurisdiction with no code, is "
               "matched on its name (the words city, town and county of dropped); a match is a name match, then its "
               "filing log is requested (section 2 shows what a made-up code returns)." % len(records), ""]
@@ -316,7 +317,7 @@ def section_netfile_agencies(spec):
             found.append(r["name"])
     lines.append(lib.md_table(["Jurisdiction", "System (registry)", "Agency name in NetFile's list", "Code or number", "Filing log answer", "On The Ballot Book's list"], table))
     lines += ["", "Jurisdictions with no code in the registry that match an agency: %d of %d." % (len(set(found)), len(table))]
-    return "\n".join(lines), found
+    return "\n".join(lines), found, records
 
 
 # ---------------------------------------------------------------- 3. open-data catalogs
@@ -466,9 +467,9 @@ OAKLAND_MAX_PAGES = 20
 
 def section_oakland_versions():
     """Every Schedule A row read once (a few columns): do amended versions sit beside originals, and what do
-    the totals come to with one row per transaction?"""
+    the totals come to with one row per transaction? Returns (text, giver totals since 2022 with one row per transaction)."""
     lines = ["### 4b. Amended report versions against their originals, and totals with one row per transaction", ""]
-    cols = "filer_id,filer_naml,tran_id,report_num,rpt_date,tran_amt1,tran_date"
+    cols = "filer_id,filer_naml,tran_id,report_num,rpt_date,tran_amt1,tran_date,tran_naml,tran_namf"
     rows = []
     try:
         for page in range(OAKLAND_MAX_PAGES):
@@ -480,14 +481,15 @@ def section_oakland_versions():
         else:
             lines.append("Stopped after %d pages of %d rows; the figures below cover those rows only." % (OAKLAND_MAX_PAGES, OAKLAND_PAGE))
     except FetchError as exc:
-        return "\n".join(lines + ["Not computed after %d rows: %s" % (len(rows), str(exc)[:120])])
+        return "\n".join(lines + ["Not computed after %d rows: %s" % (len(rows), str(exc)[:120])]), {}
     rep = lib.version_report(rows)
     lines += [
         "Rows read: %d, in %d groups (a group is the rows sharing a filer id and a transaction id); %d groups hold more than one row." % (
             rep["rows"], rep["groups"], rep["groups_with_several_rows"]),
         "", "- Groups holding more than one report version (an amended row sits beside an earlier one): %d. In %d of them the amount differs between versions." % (
             rep["amended_beside"], rep["amount_changed"]),
-        "- Groups whose several rows are all one report version, filed on different dates (the same transaction listed in more than one report): %d." % rep["repeated_same_version"],
+        "- Groups whose several rows are all one report version, filed on different dates (the same transaction listed in more than one report): %d. In %d of those groups the rows differ in amount or transaction date (a transaction id reused for different transactions, which one row per group would merge)." % (
+            rep["repeated_same_version"], rep["repeated_differing"]),
         "- Rows of report version 1 or higher: %d. Of those, rows whose group also holds a version 0 row: %d; rows with no version 0 row in their group (the original is not in the dataset, or the transaction is new in the amendment): %d." % (
             rep["amended_rows"], rep["amended_rows_with_original"], rep["amended_rows_without_original"]),
         "- Sum of every row's amount: %s. Sum with one row per group (highest report version, then latest report date): %s." % (
@@ -510,7 +512,7 @@ def section_oakland_versions():
     lines += ["", "Committees whose name carries a sitting official's surname (as in the table above): rows, rows with one per transaction, "
               "and the Schedule A total both ways.", "",
               lib.md_table(["Official", "Committee (recipient name)", "Rows", "Rows, one per transaction", "Total, every row", "Total, one row per transaction"], table)]
-    return "\n".join(lines)
+    return "\n".join(lines), lib.giver_totals(rows, "2022-01-01")
 
 
 # ---------------------------------------------------------------- 5. cross-jurisdiction check
@@ -607,15 +609,15 @@ def connect2_url(path):
     return CONNECT2_HOST + "/api" + (path if path.startswith("/") else "/" + path)
 
 
-def read_rows(spec, route, aid, year):
-    """Itemized rows of one agency and year from a Connect2 transaction route (the by-year export or the
-    transaction search): (status, rows, note)."""
+def read_search(route, number, aid, date_start, date_end, sort_order, type_id=None, max_pages=MAX_PAGES):
+    """Itemized rows of one agency from Connect2's transaction search, filtered to the agency by its number and
+    to a date window: (status, rows, note). The search ignores a body that does not name its fields, so the body
+    is lib.search_body and each caller checks the rows' agency field (lib.agency_filter_check)."""
     rows, note = [], ""
-    for page in range(MAX_PAGES):
-        body = lib.request_body(spec, route, {"aid": aid, "year": year, "currentpageindex": page,
-                                              "pagesize": PAGE_SIZE, "showsuperceded": False})
+    for page in range(max_pages):
+        body = lib.search_body(number, date_start, date_end, page, PAGE_SIZE, sort_order, type_id)
         try:
-            status, text = post_json(connect2_url(lib.fill_route(route, aid, year)), body)
+            status, text = post_json(connect2_url(route), body)
         except FetchError as exc:
             return "no answer", rows, str(exc)[:80]
         if status != 200:
@@ -631,34 +633,62 @@ def read_rows(spec, route, aid, year):
         if len(batch) < PAGE_SIZE:
             break
     else:
-        note = "stopped after %d pages of %d rows" % (MAX_PAGES, PAGE_SIZE)
+        note = "stopped after %d pages of %d rows" % (max_pages, PAGE_SIZE)
     return "200", rows, note
 
 
-def profile_connect2(profile, spec, routes):
-    """Per city: first year, row keys, committees matched to officials, top givers."""
-    out = {"city": profile["city"], "aid": profile["aid"], "first_year": "-", "status": [], "keys": [], "types": "",
-           "matches": [], "givers": [], "rows": 0, "note": ""}
+def read_receipt_types():
+    """Connect2's list of transaction types (GET, then POST): (ids of monetary contributions, text for the report)."""
+    path = "/public/campaign/list/transaction/types"
+    for method in ("GET", "POST"):
+        try:
+            if method == "GET":
+                status, _, text = get(connect2_url(path), retries=0, accept="application/json")
+            else:
+                status, text = post_json(connect2_url(path), {})
+        except FetchError as exc:
+            note = "%s `%s` -> no answer: %s" % (method, path, str(exc)[:80])
+            continue
+        note = "%s `%s` -> HTTP %s. Start of the body: `%s`" % (method, path, status, " ".join(text.split())[:700])
+        if status == 200:
+            try:
+                ids = lib.receipt_type_ids(json.loads(text))
+            except ValueError:
+                ids = []
+            return ids, note + ". Types read as monetary contributions received: %s." % (ids or "none")
+    return [], note
+
+
+def date_window(year):
+    return "%d-01-01T00:00:00" % year, "%d-12-31T23:59:59" % year
+
+
+def profile_connect2(profile, route, number, type_ids):
+    """Per city: first year, row keys, committees matched to officials, top givers. Rows come from the transaction
+    search filtered to the agency's number, largest amounts first, and are kept only if their agency field agrees."""
+    out = {"city": profile["city"], "aid": profile["aid"], "number": number, "first_year": "-", "status": [],
+           "keys": [], "types": "", "matches": [], "givers": [], "rows": 0, "note": "", "filter": []}
     aid = profile["aid"]
     try:
         status, text = post_json(connect2_url("/public/campaign/export/cal201/transaction/firstyear/" + aid), {"aid": aid})
-        if status == 200:
-            out["first_year"] = str(json.loads(text).get("year", "-"))
-        else:
-            out["first_year"] = "HTTP %d" % status
+        out["first_year"] = str(json.loads(text).get("year", "-")) if status == 200 else "HTTP %d" % status
     except (FetchError, ValueError) as exc:
         out["first_year"] = "no answer: %s" % str(exc)[:50]
-    if not routes:
-        out["note"] = "no transaction route found in the OpenAPI document"
+    if not route:
+        out["note"] = "no transaction search route found in the OpenAPI document"
+        return out
+    if number is None:
+        out["note"] = "no agency number in NetFile's agency list for code %s, so the search cannot be filtered to it" % aid
         return out
     rows = []
     for year in TRANSACTION_YEARS:
-        for label, route in routes:
-            status, got, note = read_rows(spec, route, aid, year)
-            out["status"].append("%s %s: %s%s" % (year, label, status, (" (%s)" % note) if note else ""))
-            if got:
-                rows += got
-                break
+        start, end = date_window(year)
+        status, got, note = read_search(route, number, aid, start, end, lib.SORT_AMOUNT_DESCENDING,
+                                        type_ids[0] if len(type_ids) == 1 else None)
+        kept, check = lib.agency_filter_check(got, number, aid)
+        out["status"].append("%s: %s, %d rows read%s" % (year, status, len(got), (" (%s)" % note) if note else ""))
+        out["filter"].append("%s: %s" % (year, check))
+        rows += kept
     out["rows"] = len(rows)
     if not rows:
         return out
@@ -668,14 +698,15 @@ def profile_connect2(profile, spec, routes):
     amount_key = lib.pick_key(keys, [r"^amount$", r"amount"])
     date_key = lib.pick_key(keys, [r"^date$", r"tran.?date", r"date"])
     type_key = lib.pick_key(keys, [r"transaction.?type", r"schedule", r"form", r"^type$"])
-    donor_key = lib.pick_key(keys, [r"^entityName$", r"entity.?name", r"contributor", r"^name$", r"last.?name"])
+    donor_key = lib.pick_key(keys, [r"^name$", r"^entityName$", r"entity.?name", r"contributor", r"last.?name"])
     if type_key:
         counts = lib.count_by(rows, type_key)
         out["types"] = "%s: %s" % (type_key, ", ".join("%s %d" % (k, v) for k, v in counts.most_common(8)))
-        receipts = [r for r in rows if re.search(r"contrib|receipt|monetary|(^|[^a-z])(a|460a|f460a)([^a-z]|$)", str(r.get(type_key)), re.I)]
+    if type_key and type_ids:
+        receipts = [r for r in rows if str(r.get(type_key)) in {str(t) for t in type_ids}]
     else:
         receipts = rows
-        out["note"] = "no transaction-type field recognised: totals add every itemized row"
+        out["note"] = "monetary-contribution type not identified: totals add every itemized row"
     if not (name_key and amount_key):
         out["note"] = "filer name or amount field not recognised (keys: %s)" % ", ".join(keys)[:200]
         return out
@@ -699,27 +730,88 @@ def probe_retired_export_target():
     return out
 
 
-def section_connect2(spec, spec_lines, year_route, search_route):
+COVERAGE_FROM = "2024-01-01T00:00:00"
+
+
+def coverage_row(row, route, number, type_ids):
+    """One NetFile agency: one page of its largest receipts since 2024, to show what a search returns per city."""
+    name, aid = row["name"], row["aid"]
+    if number is None:
+        return [name, aid, "-", "no agency number in NetFile's list", "", "", "", "", ""]
+    status, got, _ = read_search(route, number, aid, COVERAGE_FROM, None, lib.SORT_AMOUNT_DESCENDING,
+                                 type_ids[0] if len(type_ids) == 1 else None, max_pages=1)
+    kept, check = lib.agency_filter_check(got, number, aid)
+    if not kept:
+        return [name, aid, number, status, len(got), check, "", "", ""]
+    keys = sorted({k for r in kept[:50] for k in r})
+    amount_key = lib.pick_key(keys, [r"^amount$", r"amount"]) or "amount"
+    date_key = lib.pick_key(keys, [r"^date$", r"date"]) or "date"
+    committees = lib.summarise_by_filer(kept, "filerName", amount_key, date_key)
+    givers = lib.summarise_by_filer(kept, "name", amount_key, date_key)
+    dates = sorted(str(r.get(date_key) or "")[:10] for r in kept if r.get(date_key))
+    top_c = sorted(committees.items(), key=lambda kv: -kv[1]["total"])[:3]
+    top_g = sorted(givers.items(), key=lambda kv: -kv[1]["total"])[:3]
+    return [name, aid, number, status, len(kept), check,
+            "%s to %s" % (dates[0], dates[-1]) if dates else "",
+            "; ".join("%s (%s)" % (n[:50], lib.money(st["total"])) for n, st in top_c),
+            "; ".join("%s (%s)" % (n[:40], lib.money(st["total"])) for n, st in top_g)]
+
+
+def section_coverage(route, agency_recs, type_ids):
+    """7c: the same search for every NetFile jurisdiction with a code, plus a control with an agency number that does not exist."""
+    lines = ["### 7c. The transaction search for every NetFile jurisdiction with a code", "",
+             "One request per jurisdiction: the agency's number (from NetFile's agency list, found by code), receipts dated "
+             "%s or later, largest first, one page of %d rows. A row counts only if its agency field agrees (section 7b explains "
+             "the check). The control asks for an agency number that does not exist; if the search filters, it returns no rows." % (
+                 COVERAGE_FROM[:10], PAGE_SIZE), ""]
+    if not route or not agency_recs:
+        return "\n".join(lines + ["Not run: no search route or no agency list."])
+    rows = [r for r in registry.rows() if r["system"] == "netfile" and r["aid"]]
+    try:
+        status, got, _ = read_search(route, 999999, "ZZ", COVERAGE_FROM, None, lib.SORT_AMOUNT_DESCENDING, None, max_pages=1)
+        lines += ["Control (agency number 999999): %s, %d rows returned." % (status, len(got)), ""]
+    except FetchError as exc:
+        lines += ["Control not run: %s" % str(exc)[:100], ""]
+    with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+        table = list(pool.map(lambda r: coverage_row(r, route, lib.agency_number(agency_recs, r["aid"]), type_ids), rows))
+    usable = [t for t in table if isinstance(t[4], int) and t[4] > 0 and t[7]]
+    lines += ["Jurisdictions with a NetFile code: %d. Agency number found: %d. Returned rows of their own agency: %d." % (
+        len(rows), sum(1 for t in table if t[2] not in ("-", None)), len(usable)), "",
+        lib.md_table(["Jurisdiction", "Code", "Agency number", "Answer", "Rows of the agency", "Agency check", "Transaction dates", "Largest committees by receipts (page read)", "Largest givers (page read)"], table),
+        "", "Totals add the rows of one page only, so they are a lower bound on a committee's or giver's total."]
+    return "\n".join(lines)
+
+
+def section_connect2(spec_lines, year_route, search_route, agency_recs):
     lines = ["### 7b. Connect2: the older public API NetFile documents", ""] + spec_lines
     lines += ["", "The transaction-by-year export's refusal names a new address; a plain GET of it:", ""]
     lines += probe_retired_export_target()
-    routes = [(label, r) for label, r in (("export", year_route), ("search", search_route)) if r]
-    lines.append("")
+    type_ids, type_note = read_receipt_types()
+    lines += ["", "Transaction types: " + type_note, ""]
+    lines += ["The transaction search is a POST whose body names its fields. Connect2's service description lists them as agency "
+              "(the agency's number), queryString, dateStart, dateEnd, amountLow, amountHigh, transactionType, showSuperceded, "
+              "pageSize, currentPageIndex, sourceAddress and sortOrder (0 date ascending, 1 date descending, 2 amount ascending, "
+              "3 amount descending); the OpenAPI document lists none of them. A body without `agency` returns the same rows for "
+              "every agency. Each request below sends `agency` as the number found by code in the agency list, a date window and "
+              "`sortOrder` 3, and keeps only rows whose agency field agrees.", ""]
     profiles = [p for p in lib.CITY_PROFILES if p["aid"]]
     with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
-        results = list(pool.map(lambda p: profile_connect2(p, spec, routes), profiles))
-    lines += [lib.md_table(["City", "NetFile code", "First year with transactions", "Rows read (years %s)" % ", ".join(map(str, TRANSACTION_YEARS)), "Answers by year and route", "Note"],
-                           [[r["city"], r["aid"], r["first_year"], r["rows"], "; ".join(r["status"]) or "-", r["note"]] for r in results]), ""]
+        results = list(pool.map(lambda p: profile_connect2(p, search_route, lib.agency_number(agency_recs, p["aid"]), type_ids), profiles))
+    lines += [lib.md_table(["City", "NetFile code", "Agency number", "First year with transactions", "Rows kept (years %s)" % ", ".join(map(str, TRANSACTION_YEARS)), "Search answers by year", "Agency check by year", "Note"],
+                           [[r["city"], r["aid"], r["number"] if r["number"] is not None else "-", r["first_year"], r["rows"],
+                             "; ".join(r["status"]) or "-", "; ".join(r["filter"]) or "-", r["note"]] for r in results]), ""]
     for r in results:
         if r["keys"]:
             lines.append("Fields in %s rows: %s." % (r["city"], ", ".join(r["keys"])))
             if r["types"]:
                 lines.append("Row types in %s (%s)." % (r["city"], r["types"]))
+    lines += ["", section_coverage(search_route, agency_recs, type_ids), ""]
     lines += ["", "## 8. Sitting officials and the committees whose name carries theirs, from Connect2 rows", "",
               "Matched by the official's surname as a whole word in the committee name; 'first and last name' is the stronger match. "
               "Every match is a committee name to be read, not a confirmed tie (a surname is not a person). Totals add the itemized "
-              "receipt rows read for the years above; the committee kind is a reading of the name. Oakland's own match from its open-data "
-              "portal is in section 4.", ""]
+              "monetary-contribution rows read for the years above (largest amounts first, at most %d rows a year, so a small committee "
+              "can be missing and a total is a lower bound); the committee kind is a reading of the name. Oakland's own match from its "
+              "open-data portal is in section 4." % (MAX_PAGES * PAGE_SIZE), ""]
     table = []
     for r in results:
         for m in r["matches"]:
@@ -732,7 +824,7 @@ def section_connect2(spec, spec_lines, year_route, search_route):
     if table:
         lines.append(lib.md_table(["City", "Official", "Office", "Committee (filer name)", "Match", "Kind (from name)", "Rows", "Total", "First", "Last"], table))
     else:
-        lines.append("No itemized rows were read, so no official was matched.")
+        lines.append("No itemized rows of the agency were read, so no official was matched.")
     lines += ["", "### Largest itemized givers per city in the rows read (name as filed, top 10)", ""]
     for r in results:
         if r["givers"]:
@@ -743,7 +835,7 @@ def section_connect2(spec, spec_lines, year_route, search_route):
 
 # ---------------------------------------------------------------- 9. donor rubric
 
-def section_donor_rubric(top):
+def section_donor_rubric(top, dedup_totals=None):
     lines = ["## 9. Oakland's largest givers grouped into donors and put through the priority rubric", "",
              "Rubric: A = the donor's own statement of a priority about a local-government issue at a stable address; "
              "B = own words seen only through someone else's page, or not about local government; C = known only from news "
@@ -752,19 +844,28 @@ def section_donor_rubric(top):
     if not top:
         return "\n".join(lines + ["Not computed: no Oakland donor list."])
     entities, classes = lib.tally_donors(top)
+    dedup = dedup_totals or {}
+    entities_d, classes_d = lib.tally_donors(lib.restate_top(top, dedup)) if dedup else ({}, {})
     total_all = sum(e["total"] for e in entities.values()) or 1.0
+    total_d = sum(e["total"] for e in entities_d.values()) or 1.0
     n_all = len(entities)
     rows = []
     for name, e in sorted(entities.items(), key=lambda kv: -kv[1]["total"]):
         group = next((g for g in lib.DONOR_GROUPS if g["entity"] == name), None)
         rows.append([name, e["cls"], e["lines"], lib.money(e["total"]),
+                     lib.money(entities_d[name]["total"]) if name in entities_d else "not computed",
                      " ".join(group["bullets"]) if group else "no group defined for this giver",
                      "; ".join(group["sources"]) if group else ""])
-    lines += [lib.md_table(["Donor", "Class", "Lines in the top 25", "Total", "Likely priorities (from the sources)", "Sources"], rows), "",
+    lines += ["The lines are the 25 largest by the sum of every row (section 4). 'One row per transaction' restates each line's "
+              "total from section 4b's rows, one per filer id and transaction id.", "",
+              lib.md_table(["Donor", "Class", "Lines in the top 25", "Total, every row", "Total, one row per transaction", "Likely priorities (from the sources)", "Sources"], rows), "",
               "Share of the %d donors behind the top 25 lines, and of their dollars:" % n_all, ""]
-    lines.append(lib.md_table(["Class", "Donors", "Share of donors", "Dollars", "Share of dollars"],
+    lines.append(lib.md_table(["Class", "Donors", "Share of donors", "Dollars, every row", "Share", "Dollars, one row per transaction", "Share"],
                               [[c, v["entities"], "%.0f%%" % (100.0 * v["entities"] / n_all), lib.money(v["total"]),
-                                "%.0f%%" % (100.0 * v["total"] / total_all)] for c, v in sorted(classes.items())]))
+                                "%.0f%%" % (100.0 * v["total"] / total_all),
+                                lib.money(classes_d[c]["total"]) if c in classes_d else "not computed",
+                                ("%.0f%%" % (100.0 * classes_d[c]["total"] / total_d)) if c in classes_d else ""]
+                               for c, v in sorted(classes.items())]))
     return "\n".join(lines)
 
 
@@ -778,14 +879,14 @@ def main():
     legistar = section_legistar()
     newer = section_newer_api()
     spec, spec_lines, year_route, search_route = load_connect2_spec()
-    agencies, _ = section_netfile_agencies(spec)
-    connect2 = section_connect2(spec, spec_lines, year_route, search_route)
+    agencies, _, agency_recs = section_netfile_agencies(spec)
+    connect2 = section_connect2(spec_lines, year_route, search_route, agency_recs)
     guesses = section_southtech_guesses()
     catalogs = section_catalogs()
     oakland, top = section_oakland()
-    versions = section_oakland_versions()
+    versions, dedup_totals = section_oakland_versions()
     cross = section_cross(top)
-    rubric = section_donor_rubric(top)
+    rubric = section_donor_rubric(top, dedup_totals)
     for text in (probes, guesses, logs, agencies, catalogs, oakland, versions, cross, legistar, newer, connect2, rubric):
         parts += [text, ""]
     report = "\n".join(parts)

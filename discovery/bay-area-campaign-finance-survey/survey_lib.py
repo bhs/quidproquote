@@ -367,6 +367,88 @@ def request_body(spec, path, values):
     return body
 
 
+# Fields of the transaction search's request (Connect2's "Query" class, from NetFile's service description):
+# agency is the agency's number (an integer from the agency list), not its code; dates bound the transaction date;
+# sortOrder is 0 date ascending, 1 date descending, 2 amount ascending, 3 amount descending.
+SORT_DATE_DESCENDING = 1
+SORT_AMOUNT_DESCENDING = 3
+
+
+def search_body(agency, date_start=None, date_end=None, page=0, page_size=1000, sort_order=None,
+                transaction_type=None, show_superceded=False):
+    """The POST body of Connect2's transaction search, filtered to one agency by its number."""
+    body = {"agency": int(agency), "showSuperceded": bool(show_superceded), "pageSize": int(page_size),
+            "currentPageIndex": int(page)}
+    if date_start:
+        body["dateStart"] = date_start
+    if date_end:
+        body["dateEnd"] = date_end
+    if sort_order is not None:
+        body["sortOrder"] = int(sort_order)
+    if transaction_type is not None:
+        body["transactionType"] = int(transaction_type)
+    return body
+
+
+def agency_number(records, aid):
+    """The agency's number (int) from agency_records output, found by its code; None when the list has no such code."""
+    for _name, code, number in records or []:
+        if code and code.upper() == (aid or "").upper():
+            try:
+                return int(float(number))
+            except (TypeError, ValueError):
+                return None
+    return None
+
+
+def agency_filter_check(rows, number, aid):
+    """Did the search keep to one agency? (rows to use, note). Rows carry an agency field. Rows whose agency field
+    is the number or the code are kept; when none match and the rows name one agency only, the field's format is
+    unknown but the search was filtered, so all are kept; when none match and several agencies appear, the filter
+    was ignored and no row is used."""
+    if not rows:
+        return [], "no rows"
+    values = collections.Counter(str(r.get("agency")) for r in rows if isinstance(r, dict))
+    wanted = {str(number), (aid or "").upper()}
+    kept = [r for r in rows if isinstance(r, dict) and str(r.get("agency")).upper() in wanted]
+    shown = ", ".join("%s: %d" % kv for kv in values.most_common(3))
+    if kept:
+        return kept, "%d of %d rows carry the agency; agency values %s" % (len(kept), len(rows), shown)
+    if len(values) == 1:
+        return list(rows), "all rows name one agency (%s), not the number or code asked for" % shown
+    return [], "filter ignored: %d agency values (%s)" % (len(values), shown)
+
+
+def receipt_type_ids(data):
+    """Ids of the transaction types that are monetary contributions received, from the transaction-types list: a list
+    of objects, an object holding one, or an id-to-name object. Non-monetary types and refunds are left out."""
+    if isinstance(data, dict):
+        for key in ("results", "items", "data", "list", "types", "transactionTypes"):
+            if isinstance(data.get(key), list):
+                data = data[key]
+                break
+    pairs = []
+    if isinstance(data, dict):
+        pairs = [(k, v) for k, v in data.items() if isinstance(v, str)]
+    for rec in data if isinstance(data, list) else []:
+        if not isinstance(rec, dict):
+            continue
+        keys = list(rec)
+        idk = pick_key(keys, [r"^id$", r"^value$", r"^code$", r"id$"])
+        namek = pick_key(keys, [r"^name$", r"^description$", r"desc", r"label", r"text", r"title", r"name"])
+        if idk and namek:
+            pairs.append((rec[idk], rec[namek]))
+    out = []
+    for ident, text in pairs:
+        low = str(text).lower()
+        if "contribution" in low and "monetary" in low and not re.search(r"non.?monetary|refund|loan|in.?kind", low):
+            try:
+                out.append(int(float(ident)))
+            except (TypeError, ValueError):
+                continue
+    return out
+
+
 def agency_records(data):
     """(name, code, number) per agency from an agency-list answer: a list of objects, or an object holding one
     (under agencies, results, items, data or list)."""
@@ -450,13 +532,15 @@ def version_report(rows):
     amended_beside: groups holding more than one report version (an amendment sits beside the original);
     repeated_same_version: groups holding several rows of one version (the same transaction listed in several
     reports, filed on different dates); amended_rows_with_original: rows of version 1 or higher whose group also
-    holds version 0; amount_changed: groups whose amount differs between versions."""
+    holds version 0; amount_changed: groups whose amount differs between versions; repeated_differing: repeated
+    groups whose rows differ in amount or transaction date (a transaction id reused for different transactions)."""
     groups = collections.defaultdict(list)
     for row in rows:
         groups[transaction_key(row)].append(row)
     out = {"rows": len(rows), "groups": len(groups), "groups_with_several_rows": 0, "amended_beside": 0,
            "repeated_same_version": 0, "amended_rows": 0, "amended_rows_with_original": 0,
-           "amended_rows_without_original": 0, "amount_changed": 0, "all_rows_total": 0.0, "latest_total": 0.0}
+           "amended_rows_without_original": 0, "amount_changed": 0, "repeated_differing": 0,
+           "all_rows_total": 0.0, "latest_total": 0.0}
     for key, grp in groups.items():
         out["all_rows_total"] += sum(_to_float(r.get("tran_amt1")) for r in grp)
         if len(grp) > 1:
@@ -471,6 +555,8 @@ def version_report(rows):
                     out["amount_changed"] += 1
             else:
                 out["repeated_same_version"] += 1
+                if len({(_to_float(r.get("tran_amt1")), str(r.get("tran_date") or "")[:10]) for r in grp}) > 1:
+                    out["repeated_differing"] += 1
         for r in grp:
             if _version(r) >= 1:
                 out["amended_rows"] += 1
@@ -479,6 +565,28 @@ def version_report(rows):
                 else:
                     out["amended_rows_without_original"] += 1
     out["latest_total"] = sum(_to_float(r.get("tran_amt1")) for r in latest_per_transaction(rows))
+    return out
+
+
+def giver_totals(rows, since):
+    """Total received per giver (upper-cased last name, first name as filed), one row per (filer id, transaction id)
+    as latest_per_transaction chooses, for transactions dated on or after `since` (an ISO date string)."""
+    out = {}
+    for row in latest_per_transaction(rows):
+        if str(row.get("tran_date") or "")[:10] < since:
+            continue
+        key = (str(row.get("tran_naml") or "").strip().upper(), str(row.get("tran_namf") or "").strip().upper())
+        out[key] = out.get(key, 0.0) + _to_float(row.get("tran_amt1"))
+    return out
+
+
+def restate_top(top, totals):
+    """The ranked giver lines `top` (dicts with last, first, total) with each total replaced by the giver's total in
+    `totals` (from giver_totals); a giver not in it gets 0."""
+    out = []
+    for t in top:
+        key = (str(t.get("last") or "").strip().upper(), str(t.get("first") or "").strip().upper())
+        out.append({**t, "total": totals.get(key, 0.0)})
     return out
 
 

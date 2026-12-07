@@ -316,6 +316,49 @@ class AgencyMatchTests(unittest.TestCase):
         self.assertEqual(lib.match_agency("Oakley", "city", recs), [])
 
 
+class SearchBodyTests(unittest.TestCase):
+    RECS = [("City of Oakland", "COAK", "7"), ("City of Hayward", "HWD", "31"), ("No code", "", "9")]
+
+    def test_body_carries_the_agency_number_and_window(self):
+        body = lib.search_body("7", "2024-01-01", "2024-12-31", page=2, sort_order=lib.SORT_AMOUNT_DESCENDING,
+                               transaction_type=0)
+        self.assertEqual(body, {"agency": 7, "showSuperceded": False, "pageSize": 1000, "currentPageIndex": 2,
+                                "dateStart": "2024-01-01", "dateEnd": "2024-12-31", "sortOrder": 3, "transactionType": 0})
+        self.assertNotIn("dateStart", lib.search_body(7))
+
+    def test_agency_number_is_found_by_code(self):
+        self.assertEqual(lib.agency_number(self.RECS, "hwd"), 31)
+        self.assertIsNone(lib.agency_number(self.RECS, "XYZ"))
+        self.assertIsNone(lib.agency_number([("A", "ABC", "n/a")], "ABC"))
+
+    def test_filter_check_keeps_the_agencys_rows(self):
+        rows = [{"agency": 7}, {"agency": "COAK"}, {"agency": 31}]
+        kept, note = lib.agency_filter_check(rows, 7, "COAK")
+        self.assertEqual(len(kept), 2)
+        self.assertIn("2 of 3", note)
+
+    def test_filter_check_rejects_an_ignored_filter(self):
+        rows = [{"agency": 7}, {"agency": 31}, {"agency": 44}]
+        kept, note = lib.agency_filter_check(rows, 99, "ZZZ")
+        self.assertEqual(kept, [])
+        self.assertIn("filter ignored", note)
+
+    def test_filter_check_accepts_one_agency_in_an_unknown_format(self):
+        rows = [{"agency": "City of Oakland"}] * 3
+        kept, note = lib.agency_filter_check(rows, 7, "COAK")
+        self.assertEqual(len(kept), 3)
+        self.assertIn("one agency", note)
+        self.assertEqual(lib.agency_filter_check([], 7, "COAK")[0], [])
+
+    def test_receipt_types_are_monetary_contributions_only(self):
+        data = [{"id": 0, "name": "Monetary contribution"}, {"id": 1, "name": "Non-monetary contribution"},
+                {"id": 2, "name": "Payment made"}, {"id": 3, "name": "Monetary contribution refund"}]
+        self.assertEqual(lib.receipt_type_ids(data), [0])
+        self.assertEqual(lib.receipt_type_ids({"results": data}), [0])
+        self.assertEqual(lib.receipt_type_ids({"5": "Monetary Contribution Received", "6": "Loan"}), [5])
+        self.assertEqual(lib.receipt_type_ids("<html>"), [])
+
+
 def _row(filer, tran, version, rpt, amount, name="Committee A"):
     return {"filer_id": filer, "tran_id": tran, "report_num": version, "rpt_date": rpt, "tran_amt1": amount,
             "filer_naml": name}
@@ -336,8 +379,25 @@ class AmendedRowTests(unittest.TestCase):
         self.assertEqual((rep["rows"], rep["groups"], rep["groups_with_several_rows"]), (6, 4, 2))
         self.assertEqual((rep["amended_beside"], rep["repeated_same_version"], rep["amount_changed"]), (1, 1, 1))
         self.assertEqual((rep["amended_rows"], rep["amended_rows_with_original"], rep["amended_rows_without_original"]), (2, 1, 1))
+        self.assertEqual(rep["repeated_differing"], 0)
         self.assertEqual(rep["all_rows_total"], 380.0)
         self.assertEqual(rep["latest_total"], 150 + 50 + 20 + 10)
+
+    def test_repeated_rows_that_differ_are_counted(self):
+        rows = [dict(_row("1", "x", 0, "2024-01-31", 10), tran_date="2023-01-01"),
+                dict(_row("1", "x", 0, "2024-07-31", 10), tran_date="2023-01-01"),
+                dict(_row("1", "y", 0, "2024-01-31", 10), tran_date="2023-01-01"),
+                dict(_row("1", "y", 0, "2024-07-31", 25), tran_date="2023-02-01")]
+        self.assertEqual(lib.version_report(rows)["repeated_differing"], 1)
+
+    def test_giver_totals_count_one_row_per_transaction_since_a_date(self):
+        rows = [dict(_row("1", "a", 0, "2024-01-31", 100), tran_naml="Acme", tran_namf="", tran_date="2023-05-01"),
+                dict(_row("1", "a", 0, "2024-07-31", 100), tran_naml="Acme", tran_namf="", tran_date="2023-05-01"),
+                dict(_row("1", "b", 0, "2024-01-31", 40), tran_naml="Old", tran_namf="Al", tran_date="2019-05-01")]
+        totals = lib.giver_totals(rows, "2022-01-01")
+        self.assertEqual(totals, {("ACME", ""): 100.0})
+        top = [{"last": "Acme", "first": "", "total": 200.0}, {"last": "Gone", "first": "", "total": 9.0}]
+        self.assertEqual([t["total"] for t in lib.restate_top(top, totals)], [100.0, 0.0])
 
     def test_latest_row_per_transaction(self):
         latest = lib.latest_per_transaction(self.ROWS)
