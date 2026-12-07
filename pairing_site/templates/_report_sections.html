@@ -1,8 +1,8 @@
 <h2>Origins per {{ W.unit }} and week</h2>
 <p class="lede">Where readers came from, counted per {{ W.unit }} and week: the host of the page that linked to it (never the full
 address), a <code>?from=</code> tag on the link, {% if none_label %}arrivals that sent neither ("{{ none_label }}": email, chat and app links often send no
-referrer, so the named origins undercount arrivals), {% endif %}and requests from known crawlers and link previews on a line of their own,
-kept out of the other lines. {% if none_label %}Arrivals that sent no referrer and no tag are counted on the "{{ none_label }}" line.{% else %}Arrivals that sent no referrer and no tag are not recorded, so only named sites and tags appear here and arrivals from email, chat and app links are missing.{% endif %} A visit with both a referrer and a tag is counted under each. Clicks from inside the site, the
+referrer, so the named origins undercount arrivals), {% endif %}{% if crawler_label %}and requests from known crawlers and link previews on a line of their own,
+kept out of the other lines{% else %}and nothing else (requests from known crawlers and link previews are not recorded){% endif %}. {% if none_label %}Arrivals that sent no referrer and no tag are counted on the "{{ none_label }}" line.{% else %}Arrivals that sent no referrer and no tag are not recorded, so only named sites and tags appear here and arrivals from email, chat and app links are missing.{% endif %} A visit with both a referrer and a tag is counted under each. Clicks from inside the site, the
 maintainer's own visits and the demo {{ W.units }} are not counted.</p>
 {% for w in origin_weeks %}
 <h3>{{ w.label }}: {{ w.week_start }}</h3>
@@ -22,13 +22,13 @@ maintainer's own visits and the demo {{ W.units }} are not counted.</p>
 <h2>Distinct visitors per day</h2>
 <p class="lede">Different readers of the {{ W.units }} and the front page each day (UTC). A visitor is a one-way hash of address and
 browser with a random salt that changes every day; the hashes and the salt are deleted when the day is over and only the day's
-count stays, so nobody is followed from one day to the next. Crawlers and link previews are counted apart, as requests.</p>
+count stays, so nobody is followed from one day to the next.{% if crawler_label %} Crawlers and link previews are counted apart, as requests.{% else %} Crawlers and link previews are not recorded.{% endif %}</p>
 {% if days %}
 <table class="rows weekly daily">
-  <thead><tr><th>Day</th><th>Distinct visitors</th><th>Crawlers and link previews</th></tr></thead>
+  <thead><tr><th>Day</th><th>Distinct visitors</th>{% if crawler_label %}<th>Crawlers and link previews</th>{% endif %}</tr></thead>
   <tbody>
   {% for d in days %}
-  <tr><td>{{ d.day }}</td><td class="num">{{ d.visitors }}</td><td class="num">{{ d.crawlers }}</td></tr>
+  <tr><td>{{ d.day }}</td><td class="num">{{ d.visitors }}</td>{% if crawler_label %}<td class="num">{{ d.crawlers }}</td>{% endif %}</tr>
   {% endfor %}
   </tbody>
 </table>

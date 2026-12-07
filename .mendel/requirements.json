@@ -143,6 +143,10 @@
         {
           "value": "own-line",
           "path": "pairing_site/origins.py:crawlers_own_line"
+        },
+        {
+          "value": "dropped",
+          "path": "pairing_site/origins.py:crawlers_dropped"
         }
       ]
     },

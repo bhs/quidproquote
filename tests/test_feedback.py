@@ -353,6 +353,7 @@ class OriginOptionCode(unittest.TestCase):
         self.assertEqual(origins.none_sent_line(), "none sent")
         self.assertIsNone(origins.none_dropped())
         self.assertEqual(origins.crawlers_own_line(), "crawlers and link previews")
+        self.assertIsNone(origins.crawlers_dropped())
         self.assertEqual(feedback.sections_below_existing(), feedback.Layout("_report_sections.html"))
 
 
@@ -422,6 +423,26 @@ class DailyCounts(unittest.TestCase):
                 self.assertEqual(conn.execute("SELECT count(*) AS n FROM origin_counts").fetchone()["n"], 0)
             self.assertEqual(self.counts(), {(day, "visitors"): 1})
 
+    def test_dropped_crawlers_are_in_none_of_the_counts(self):
+        day = datetime.date(2025, 3, 10)
+        with temp_database():
+            db.migrate()
+            with db.session(write=True) as conn:
+                pid = insert_pairing(conn, pairing_row("card-a", status="approved"))
+            label = origins.crawlers_dropped()
+            for bot in ("Mozilla/5.0 (compatible; Googlebot/2.1)", "facebookexternalhit/1.1"):
+                origins.record_visit("198.51.100.1", bot, [("origin", "example.com"), ("tag", "chat")], pid,
+                                     crawler_label=label, today=day)
+                origins.record_visit("198.51.100.1", bot, [], crawler_label=label, today=day)
+            origins.record_visit("203.0.113.5", "Safari", [("origin", "example.com")], pid, crawler_label=label,
+                                 today=day)
+            with db.session() as conn:
+                rows = {(r["kind"], r["name"]): r["views"] for r in conn.execute("SELECT * FROM origin_counts")}
+                hashes = conn.execute("SELECT count(*) AS n FROM daily_visitors").fetchone()["n"]
+            self.assertEqual(rows, {("origin", "example.com"): 1})
+            self.assertEqual(hashes, 1)
+            self.assertEqual(self.counts(), {(day, "visitors"): 1})
+
     def test_dropped_leaves_arrivals_with_no_origin_out_but_keeps_named_ones(self):
         day = datetime.date(2025, 3, 10)
         with temp_database():
@@ -487,9 +508,13 @@ class OriginsOnPages(FeedbackCase):
         with self.as_real_card(card):
             self.anon.get(url, headers={"user-agent": "facebookexternalhit/1.1", "referer": "https://example.com/"})
             rows = self.origin_rows(card["id"])
-        self.assertEqual(rows, {("crawler", "crawlers and link previews"): 1})
+        if origins.crawler_line(None):  # a crawler is on a line only when the switch keeps one
+            self.assertEqual(rows, {("crawler", "crawlers and link previews"): 1})
+            self.assertGreaterEqual(self.visitors_today().get("crawlers", 0), 1)
+        else:
+            self.assertEqual(rows, {})
+            self.assertEqual(self.visitors_today().get("crawlers", 0), 0)
         self.assertEqual(self.visitors_today().get("visitors", 0), before)
-        self.assertGreaterEqual(self.visitors_today().get("crawlers", 0), 1)
 
     def test_the_maintainer_is_never_counted(self):
         card = self.card()
@@ -522,8 +547,9 @@ class OriginsOnPages(FeedbackCase):
         self.anon.get("/", headers={"user-agent": "Safari/17 report"})
         page = self.admin.get("/review/feedback/weekly").text
         for needle in ("<th>Views</th>", "Origins per pairing and week", "Distinct visitors per day",
-                       "<th>Distinct visitors</th>", "Crawlers and link previews"):
+                       "<th>Distinct visitors</th>"):
             self.assertIn(needle, page)
+        self.assertEqual("<th>Crawlers and link previews</th>" in page, bool(origins.crawler_line(None)))
         self.assertLess(page.index("<th>Views</th>"), page.index("Origins per pairing and week"))
         self.assertLess(page.index("Origins per pairing and week"), page.index("Distinct visitors per day"))
 

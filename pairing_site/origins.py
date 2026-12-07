@@ -4,7 +4,7 @@ For each card and week the site counts the host of the page that linked to it (n
 tag a link may carry, and the arrivals that sent neither. For each day it counts the distinct visitors of the card
 pages and the front page. Two switches are Traits (see traits.py), each with its dispatch here: whether arrivals that
 sent no origin are counted on a line of their own, and whether requests from known crawlers and link previews are
-counted on a line of their own. Both come first in the order of a request: a crawler is told apart before anything
+counted on a line of their own or not at all. Both come first in the order of a request: a crawler is told apart before anything
 else is counted, and is kept out of the visitor and origin lines.
 
 Privacy: no address, browser or referring page is stored. A visitor exists only as a hash of address, browser and a
@@ -64,11 +64,16 @@ def none_dropped():
 
 def crawler_line(request):
     """The dispatch: the label of the line that counts crawlers and link previews, or None to count none."""
-    return traits.dispatch(CRAWLERS_TRAIT, request, {"own-line": crawlers_own_line})
+    return traits.dispatch(CRAWLERS_TRAIT, request, {"own-line": crawlers_own_line, "dropped": crawlers_dropped})
 
 
 def crawlers_own_line():
     return CRAWLER_LINE
+
+
+def crawlers_dropped():
+    """No line: requests from known crawlers and link previews are not recorded in any of the new counts."""
+    return None
 
 
 # --------------------------------------------------------------------------- reading a request
