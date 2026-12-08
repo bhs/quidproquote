@@ -4,11 +4,7 @@
 
 **Inputs.** Quotes are **raw live captions** (all capitals, unconfirmed against any recording), 3065 passages from 11 meetings; **no speaker is identified**, a proposed speaker is shown only as a proposal from a spoken cue. Priorities are 133 statements from the donors' own pages, each with its link and retrieval date (`data/priorities.json`). 407645 pairs per method.
 
-Settings: judge model `claude-haiku-5-5` (API version 2026-10-21), embedding model `BAAI/bge-small-en-v1.5`, seed 20261030, 150 random pairs, shortlist 100, chance draws 20 (lexical) and 5 (embedding), caption-error rate 0.50, run 2026-12-07.
-
-## NOT RUN or errors
-
-- **embedding and embed_ai**: ModuleNotFoundError: No module named 'fastembed'
+Settings: judge model `claude-haiku-5-5` (API version 2026-10-21), embedding model `BAAI/bge-small-en-v1.5`, seed 20261030, 150 random pairs, shortlist 100, chance draws 20 (lexical) and 5 (embedding), caption-error rate 0.50, run 2026-12-08.
 
 ## Labels
 
@@ -23,9 +19,9 @@ Labels used: the language model's labels from the earlier trial. 135 labelled pa
 | Keyword (TF-IDF cosine) | cosine at least 0.25 | 32 of 135 | 34% (20% to 52%) | 66% | 31 of 42 | 0 of 150 |
 | Keyword, tighter (cosine + shared phrase) | cosine at least 0.2 and a shared phrase | 52 of 135 | 40% (28% to 54%) | 65% | 21 of 42 | 0 of 150 |
 | Shared named thing | at least 2 shared named things | 55 of 135 | 56% (43% to 69%) | 69% | 11 of 42 | 0 of 150 |
-| Embedding similarity | NOT RUN or no level calibrated | 0 of 0 | n/a | n/a | 0 of 0 | 0 of 0 |
+| Embedding similarity | cosine at least 0.76 | 14 of 135 | 57% (33% to 79%) | 86% | 34 of 42 | 0 of 150 |
 | AI judge | AI reads real overlap and a speaker who may be an official | 33 of 135 | 76% (59% to 87%) | 94% | 17 of 42 | 0 of 150 |
-| Embedding shortlist + AI | top 100 pairs by embedding (cosine at least None), then the AI rule | 0 of 0 | n/a | n/a | 0 of 0 | 0 of 0 |
+| Embedding shortlist + AI | top 100 pairs by embedding (cosine at least 0.773), then the AI rule | 6 of 135 | 33% (10% to 70%) | 83% | 40 of 42 | 0 of 150 |
 
 Review-ready view. Random pairs are unlabelled and almost all unrelated, so a flag there is a probable false alarm.
 
@@ -36,33 +32,33 @@ Overlap view (clerk and commenter passages left out):
 | Keyword (TF-IDF cosine) | 24 of 109 | 46% (28% to 65%) | 31 of 42 |
 | Keyword, tighter (cosine + shared phrase) | 41 of 109 | 51% (36% to 66%) | 21 of 42 |
 | Shared named thing | 45 of 109 | 69% (54% to 80%) | 11 of 42 |
-| Embedding similarity | 0 of 0 | n/a | 0 of 0 |
+| Embedding similarity | 14 of 109 | 57% (33% to 79%) | 34 of 42 |
 | AI judge | 32 of 109 | 78% (61% to 89%) | 17 of 42 |
-| Embedding shortlist + AI | 0 of 0 | n/a | 0 of 0 |
+| Embedding shortlist + AI | 6 of 109 | 33% (10% to 70%) | 40 of 42 |
 
 ### Volume, cost and time
 
 | Method | Candidates over all 407645 pairs | Cost per pair examined | Time per pair examined | Cost of one full run | Time of one full run |
 |---|---|---|---|---|---|
-| Keyword (TF-IDF cosine) | 32 | $0 | 0.0000 s | $0 | 0.7 s |
-| Keyword, tighter (cosine + shared phrase) | 74 | $0 | 0.0000 s | $0 | 0.7 s |
-| Shared named thing | 89 | $0 | 0.0000 s | $0 | 0.7 s |
-| Embedding similarity | not run | $0 | not run | $0 | not run |
-| AI judge | not run on all pairs (470 judged) | $0.00025 | 2.0 s | $99.93 | 28.2 h |
-| Embedding shortlist + AI | not run | not run | not run | not run | not run |
+| Keyword (TF-IDF cosine) | 32 | $0 | 0.0000 s | $0 | 1.0 s |
+| Keyword, tighter (cosine + shared phrase) | 74 | $0 | 0.0000 s | $0 | 1.0 s |
+| Shared named thing | 89 | $0 | 0.0000 s | $0 | 1.0 s |
+| Embedding similarity | 191 | $0 | 0.0018 s | $0 | 0.2 h |
+| AI judge | not run on all pairs (576 judged) | $0.00026 | 2.1 s | $105.47 | 29.7 h |
+| Embedding shortlist + AI | 100 shortlisted, 22 confirmed | $0.00000 | 0.0018 s | $0.03 | 0.2 h |
 
-AI judge: 323 calls averaged 983 input and 294 output tokens, $0.00025 a call and 2.0 s a call (prices from the settings: $0.10 and $0.50 per million tokens). The AI judge was not run on every pair; its full-run cost and time are the per-call figures times 407645 pairs (at 8 parallel calls). The shortlist method pays for 100 calls.
+AI judge: 429 calls averaged 993 input and 319 output tokens, $0.00026 a call and 2.1 s a call (prices from the settings: $0.10 and $0.50 per million tokens). The AI judge was not run on every pair; its full-run cost and time are the per-call figures times 407645 pairs (at 8 parallel calls). The shortlist method pays for 100 calls.
 
 ## 2. Opposing positions that share topic words
 
 | Method | Proposed pairs with an AI reading | AI reads opposing | agreeing | mixed | no position | Opposite-side probes proposed | Same-side probes proposed |
 |---|---|---|---|---|---|---|---|
 | Keyword (TF-IDF cosine) | 32 | 4 | 5 | 0 | 21 | 7 of 7 | 7 of 7 |
-| Keyword, tighter (cosine + shared phrase) | 63 | 8 | 5 | 1 | 47 | 6 of 7 | 7 of 7 |
+| Keyword, tighter (cosine + shared phrase) | 65 | 8 | 6 | 1 | 48 | 6 of 7 | 7 of 7 |
 | Shared named thing | 71 | 10 | 11 | 4 | 39 | 7 of 7 | 7 of 7 |
-| Embedding similarity | 0 | 0 | 0 | 0 | 0 | 0 of 0 | 0 of 0 |
-| AI judge | 42 | 15 | 15 | 4 | 8 | 4 of 7 | 6 of 7 |
-| Embedding shortlist + AI | 0 | 0 | 0 | 0 | 0 | 0 of 0 | 0 of 0 |
+| Embedding similarity | 121 | 15 | 19 | 1 | 44 | 0 of 7 | 4 of 7 |
+| AI judge | 61 | 24 | 24 | 4 | 9 | 4 of 7 | 6 of 7 |
+| Embedding shortlist + AI | 22 | 10 | 9 | 1 | 2 | 0 of 7 | 3 of 7 |
 
 Stances are the AI judge's reading, not a person's. The probes are synthetic: for seven measure statements, one passage on the priority's side and one on the other, both in the priority's words (`compare_lib.PROBES`). A method that proposes both equally cannot see position.
 
@@ -108,7 +104,20 @@ Score separates gold-real from other labelled pairs with AUC 0.80 and from rando
 
 ### Embedding similarity
 
-NOT RUN
+Score separates gold-real from other labelled pairs with AUC 0.71 and from random pairs with AUC 0.98 (42 real, 93 other labelled, 150 random). Chance column: mean pairs per run that random words reach at that level (none where not computed).
+
+| Level | Gold-real at or above | Other labelled at or above | Random pairs at or above | All 407645 pairs at or above | Chance (random words) |
+|---|---|---|---|---|---|
+| 0.45 | 42 | 93 | 125 | 355641 | 389587.2 |
+| 0.5 | 42 | 91 | 104 | 277621 | 328406.2 |
+| 0.55 | 42 | 87 | 64 | 169462 | 199717.9 |
+| 0.6 | 41 | 73 | 26 | 72570 | 67094.1 |
+| 0.65 | 35 | 53 | 8 | 20073 | 9989.4 |
+| 0.7 | 25 | 26 | 0 | 3545 | 556.6 |
+| 0.75 | 11 | 9 | 0 | 346 | 2.5 |
+| 0.76 | 8 | 6 | 0 | 191 | 0.0 |
+| 0.8 | 2 | 2 | 0 | 19 | 0.0 |
+| 0.85 | 1 | 0 | 0 | 1 | 0.0 |
 
 ### AI judge against labels
 
@@ -164,9 +173,9 @@ Errors are **injected** (the real rate per quote is not known): 147 changed text
 | Keyword (TF-IDF cosine) | 123 | 24 | 9 | 0 | 0 |
 | Keyword, tighter (cosine + shared phrase) | 120 | 26 | 14 | 1 | 0 |
 | Shared named thing | 90 | 57 | 28 | 0 | 0 |
-| Embedding similarity | 0 | 0 | 0 | 0 | 0 |
+| Embedding similarity | 132 | 15 | 6 | 0 | 0 |
 | AI judge | 135 | 6 | 1 | 6 | 14 |
-| Embedding shortlist + AI | 0 | 0 | 0 | 0 | 0 |
+| Embedding shortlist + AI | 139 | 8 | 2 | 0 | 0 |
 
 ## Limits
 
