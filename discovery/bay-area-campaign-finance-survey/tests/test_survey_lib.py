@@ -41,7 +41,7 @@ class RegistryRecordTests(unittest.TestCase):
     def test_systems_are_known_and_counts_match_the_findings(self):
         counts = lib.count_by(registry.rows(), "system")
         self.assertEqual(set(counts), {"netfile", "southtech", "own-site", "unknown"})
-        self.assertEqual((counts["netfile"], counts["southtech"], counts["own-site"], counts["unknown"]), (56, 18, 9, 26))
+        self.assertEqual((counts["netfile"], counts["southtech"], counts["own-site"], counts["unknown"]), (58, 20, 24, 7))
 
     def test_every_county_has_a_source(self):
         for r in registry.rows():
@@ -74,7 +74,9 @@ class RegistrySourceTests(unittest.TestCase):
         for name in lib.BALLOT_BOOK_CITIES:
             self.assertIn(name, by_name)
         self.assertEqual(by_name["Fairfax"]["system"], "own-site")
-        self.assertEqual(by_name["Oakley"]["system"], "unknown")
+        self.assertEqual((by_name["Oakley"]["system"], by_name["Oakley"]["aid"]), ("netfile", "OAK"))
+        self.assertEqual((by_name["Pinole"]["system"], by_name["Pinole"]["aid"]), ("netfile", "PIN"))
+        self.assertEqual(by_name["Windsor"]["system"], "southtech")
         for name in ("Hercules", "Larkspur", "Yountville", "Calistoga", "Burlingame", "Millbrae", "Half Moon Bay", "Sonoma"):
             self.assertEqual(by_name[name]["system"], "netfile", name)
             self.assertTrue(by_name[name]["aid"], name)
@@ -357,6 +359,56 @@ class SearchBodyTests(unittest.TestCase):
         self.assertEqual(lib.receipt_type_ids({"results": data}), [0])
         self.assertEqual(lib.receipt_type_ids({"5": "Monetary Contribution Received", "6": "Loan"}), [5])
         self.assertEqual(lib.receipt_type_ids("<html>"), [])
+
+    def test_receipt_types_read_from_abbreviations(self):
+        data = {"items": [{"id": 2, "abbreviation": "F460A"}, {"id": 3, "abbreviation": "F460C"},
+                          {"id": 4, "abbreviation": "F460E"}, {"id": 5, "abbreviation": "F460B1"},
+                          {"id": 20, "abbreviation": "F497P1"}]}
+        self.assertEqual(lib.receipt_type_ids(data), [2, 20])
+        labels = lib.transaction_type_labels(data)
+        self.assertEqual(labels[4], "F460E")
+        self.assertEqual([lib.type_kind(labels[i]) for i in (2, 3, 4, 5, 20)],
+                         [lib.GIFT, lib.IN_KIND, lib.PAYMENT, lib.LOAN, lib.GIFT])
+        self.assertEqual(lib.type_kind("F460I (Misc Increases to cash)"), lib.OTHER)
+        self.assertEqual(lib.type_kind("F460A (Monetary contributions)"), lib.GIFT)
+        self.assertEqual(lib.type_kind("F460E (Payments made)"), lib.PAYMENT)
+
+    def test_keep_gifts_and_type_summary_separate_gifts_from_payments(self):
+        labels = {2: "F460A", 4: "F460E", 20: "F497P1"}
+        rows = [{"transactionType": 2, "amount": 100}, {"transactionType": "2", "amount": 50},
+                {"transactionType": 4, "amount": 900}, {"transactionType": 20, "amount": 25},
+                {"transactionType": 4, "amount": -10}]
+        kept, left = lib.keep_gifts(rows, [2, 20])
+        self.assertEqual((len(kept), len(left)), (3, 2))
+        self.assertEqual(lib.keep_gifts(rows, [])[0], rows)
+        summary = lib.type_summary(rows, labels)
+        self.assertEqual((summary[2]["rows"], summary[2]["total"], summary[2]["kind"]), (1, 100.0, lib.GIFT))
+        self.assertEqual((summary[4]["rows"], summary[4]["total"], summary[4]["negative"], summary[4]["kind"]), (2, 890.0, 1, lib.PAYMENT))
+        self.assertEqual(summary["2"]["label"], "F460A")
+
+    def test_controlled_ballot_measure_committee_is_tied_by_control(self):
+        self.assertEqual(lib.committee_kind("Yes on 2024 Measure V, Controlled by Tiedemann & Jordan"),
+                         "ballot measure controlled by a named candidate")
+        self.assertEqual(lib.committee_kind("Sausalitans for a Thriving Waterfront, Yes on Measure X"), "ballot measure")
+
+    def test_clerk_page_links_are_read(self):
+        html = ('<a href="https://public.netfile.com/pub2/?AID=OAK">Campaign Statements</a>'
+                '<a href="/DocumentCenter/View/5/Form-460-Amendment">amended</a>'
+                '<a href="https://www.southtechhosting.com/WindsorTown/CampaignDocsWebRetrieval/">2022 on</a>'
+                '<a href="mailto:clerk@example.org">mail</a>')
+        found = lib.read_clerk_page(html, "https://www.example.org/189/x")
+        self.assertEqual(found["netfile"], ["OAK"])
+        self.assertEqual(len(found["southtech"]), 1)
+        self.assertEqual((found["pdfs"], found["amendment_pdfs"], found["form460_links"]), (1, 1, 1))
+        self.assertEqual(lib.clerk_page_verdict(found, "200"), "links NetFile (code OAK)")
+        self.assertEqual(lib.clerk_page_verdict(found, "404"), "page not read (HTTP 404)")
+        self.assertEqual(lib.netfile_code_in("https://netfile.com/public/PIN/campaign"), "PIN")
+        self.assertEqual(lib.netfile_code_in("https://ssl.netfile.com/static/agency/toy/"), "TOY")
+
+    def test_southtech_town_variant(self):
+        self.assertEqual(lib.southtech_guesses("Windsor", "city")[1],
+                         "https://www.southtechhosting.com/WindsorTown/CampaignDocsWebRetrieval/")
+        self.assertEqual(len(lib.southtech_guesses("County of Napa", "county")), 1)
 
 
 def _row(filer, tran, version, rpt, amount, name="Committee A"):

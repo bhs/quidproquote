@@ -6,6 +6,7 @@ Deterministic and unit-tested; survey.py does the fetching.
 import collections
 import datetime
 import re
+import urllib.parse
 import unicodedata
 import xml.etree.ElementTree as ET
 
@@ -70,6 +71,90 @@ def southtech_guess(name, kind):
     camel = "".join(w[:1].upper() + w[1:] for w in words.split())
     suffix = "County" if kind == "county" else "City"
     return "https://www.southtechhosting.com/%s%s/CampaignDocsWebRetrieval/" % (camel, suffix)
+
+
+def southtech_guesses(name, kind):
+    """SouthTech addresses to try for a jurisdiction: the `City` form (American Canyon: AmericanCanyonCity) and the
+    `Town` form (Windsor: WindsorTown) for places that call themselves towns; counties get the `County` form only."""
+    base = southtech_guess(name, kind)
+    if kind == "county":
+        return [base]
+    return [base, base.replace("City/CampaignDocs", "Town/CampaignDocs")]
+
+
+_HREF = re.compile(r"""<a\b[^>]*?\bhref\s*=\s*["']([^"'#][^"']*)["'][^>]*>(.*?)</a>""", re.I | re.S)
+
+
+def page_links(html, base=""):
+    """(absolute address, link text) for every link in an HTML page."""
+    out = []
+    for href, text in _HREF.findall(html or ""):
+        href = href.replace("&amp;", "&").strip()
+        if href.lower().startswith(("mailto:", "tel:", "javascript:")):
+            continue
+        out.append((urllib.parse.urljoin(base, href), re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", text)).strip()))
+    return out
+
+
+def netfile_code_in(url):
+    """The NetFile agency code in an address (`?AID=OAK`, `/public/PIN/campaign`, `/static/agency/toy/`), or ''."""
+    m = re.search(r"[?&]aid=([A-Za-z0-9]+)", url or "", re.I) or re.search(
+        r"netfile\.com/(?:public|static/agency|agency)/(?:landing/)?([A-Za-z0-9]+)(?:/|$|\?)", url or "", re.I)
+    code = m.group(1).upper() if m else ""
+    return "" if code in ("PUB", "PUB2", "STATIC", "LANDING") else code
+
+
+def visible_text(html, limit=240):
+    """The start of a page's visible text: scripts, styles and tags removed, white space collapsed."""
+    text = re.sub(r"<(script|style)\b.*?</\1>", " ", html or "", flags=re.I | re.S)
+    text = re.sub(r"<[^>]+>", " ", text)
+    return re.sub(r"\s+", " ", text.replace("&nbsp;", " ")).strip()[:limit]
+
+
+def read_clerk_page(html, base):
+    """What a city's clerk page links to: NetFile agency codes, SouthTech sites, other e-filing portals, and PDFs.
+
+    Returns {"netfile": [codes], "southtech": [addresses], "portals": [addresses], "pdfs": count,
+    "amendment_pdfs": count (PDF links whose text or file name says amend), "form460_links": count}."""
+    links = page_links(html, base)
+    netfile, southtech, portals = [], [], []
+    pdfs = amend = form460 = 0
+    for url, text in links:
+        low = url.lower()
+        host = re.sub(r"^https?://", "", low).split("/")[0]
+        if host.endswith("netfile.com"):
+            code = netfile_code_in(url)
+            if code and code not in netfile:
+                netfile.append(code)
+        elif host.endswith("southtechhosting.com"):
+            if url not in southtech:
+                southtech.append(url)
+        elif re.search(r"efile|e-file|campaigndocs|campaign-?finance-?portal|public-?portal", host + low.split(host, 1)[-1]) and url not in portals:
+            portals.append(url)
+        is_pdf = ".pdf" in low or "documentcenter/view" in low or "viewfile/item" in low or "/media/campaignstatements/" in low
+        if is_pdf:
+            pdfs += 1
+            if re.search(r"amend", low + " " + text.lower()):
+                amend += 1
+            if re.search(r"460", low + " " + text):
+                form460 += 1
+    return {"netfile": netfile, "southtech": southtech, "portals": portals, "pdfs": pdfs,
+            "amendment_pdfs": amend, "form460_links": form460}
+
+
+def clerk_page_verdict(found, status):
+    """One phrase on what a clerk page shows, from read_clerk_page output and the HTTP status. A reading of the page."""
+    if status != "200":
+        return "page not read (HTTP %s)" % status
+    if found["netfile"]:
+        return "links NetFile (code %s)" % ", ".join(found["netfile"][:3])
+    if found["southtech"]:
+        return "links a SouthTech site"
+    if found["portals"]:
+        return "links another portal"
+    if found["form460_links"] >= 2 or found["pdfs"] >= 5:
+        return "lists Form 460 PDFs on the city site"
+    return "no filing links found on this page"
 
 
 def vendor_of(url):
@@ -262,6 +347,10 @@ def committee_kind(filer_name):
     if "OFFICEHOLDER" in n:
         return "officeholder"
     if re.search(r"\b(MEASURE|PROPOSITION|PROP)\b", n):
+        # FPPC rules put a controlling candidate's last name in the name of a ballot-measure committee the candidate
+        # controls ("... Controlled by Smith"); such a committee is tied to that official by control, not endorsement.
+        if re.search(r"\bCONTROLLED BY\b", n):
+            return "ballot measure controlled by a named candidate"
         return "ballot measure"
     if re.search(r"\b(SPONSORED BY|SUPPORTING|OPPOSING|OPPOSE|SUPPORT|COALITION|COMMITTEE TO)\b", n):
         return "outside or independent"
@@ -419,9 +508,10 @@ def agency_filter_check(rows, number, aid):
     return [], "filter ignored: %d agency values (%s)" % (len(values), shown)
 
 
-def receipt_type_ids(data):
-    """Ids of the transaction types that are monetary contributions received, from the transaction-types list: a list
-    of objects, an object holding one, or an id-to-name object. Non-monetary types and refunds are left out."""
+def _type_pairs(data):
+    """(id, text) pairs from a transaction-types answer: a list of objects, an object holding one, or an id-to-name
+    object. The text joins every descriptive field of an object (Connect2's list carries `abbreviation`, for example
+    "F460A"), so a type can be read from its abbreviation or from a longer name."""
     if isinstance(data, dict):
         for key in ("results", "items", "data", "list", "types", "transactionTypes"):
             if isinstance(data.get(key), list):
@@ -435,18 +525,84 @@ def receipt_type_ids(data):
             continue
         keys = list(rec)
         idk = pick_key(keys, [r"^id$", r"^value$", r"^code$", r"id$"])
-        namek = pick_key(keys, [r"^name$", r"^description$", r"desc", r"label", r"text", r"title", r"name"])
-        if idk and namek:
-            pairs.append((rec[idk], rec[namek]))
+        textk = [k for k in keys if k != idk and isinstance(rec[k], str)]
+        if idk is not None and textk:
+            pairs.append((rec[idk], " ".join(rec[k] for k in textk)))
     out = []
     for ident, text in pairs:
-        low = str(text).lower()
-        if "contribution" in low and "monetary" in low and not re.search(r"non.?monetary|refund|loan|in.?kind", low):
-            try:
-                out.append(int(float(ident)))
-            except (TypeError, ValueError):
-                continue
+        try:
+            out.append((int(float(ident)), str(text).strip()))
+        except (TypeError, ValueError):
+            continue
     return out
+
+
+def transaction_type_labels(data):
+    """{type id: label as the list gives it} from the transaction-types answer."""
+    return dict(_type_pairs(data))
+
+
+# What a transaction row is, from the type's label. The public portal names the types "F460A (Monetary contributions)",
+# "F460C (Nonmonetary contributions)", "F460E (Payments made)", "F497P1 (Late contributions received)" and so on.
+GIFT = "gift received"
+IN_KIND = "in-kind gift"
+PAYMENT = "payment made"
+LOAN = "loan"
+OTHER = "other"
+TYPE_KINDS = [
+    (IN_KIND, re.compile(r"non.?monetary|in.?kind|\bF?460C\b", re.I)),
+    (LOAN, re.compile(r"loan|\bF?460(B1|B2|H)\b", re.I)),
+    (GIFT, re.compile(r"\bF?460A\b|\bF?497P1\b|late contributions? received|monetary contributions?(?! (refund|made))", re.I)),
+    (PAYMENT, re.compile(r"payments? made|payment made by agent|expenditure|\bF?460(D|E|G)\b|\bF?(461P5|465P3|450P5)\b|contributions made|refund", re.I)),
+]
+
+
+def type_kind(label):
+    """gift received, in-kind gift, payment made, loan or other, from a type's label. A reading of the label."""
+    for kind, rx in TYPE_KINDS:
+        if rx.search(label or ""):
+            return kind
+    return OTHER
+
+
+def receipt_type_ids(data):
+    """Ids of the transaction types that are monetary gifts received (Schedule A and late contributions received),
+    from the transaction-types list. In-kind gifts, loans, refunds and payments are left out."""
+    return [ident for ident, text in _type_pairs(data) if type_kind(text) == GIFT]
+
+
+def type_summary(rows, labels, amount_key="amount", type_key="transactionType"):
+    """Per transaction type found in rows: {type id: {"label", "kind", "rows", "total", "negative"}}, so the values a
+    search returns can be read as gifts or payments. `negative` counts rows with a negative amount."""
+    out = {}
+    for r in rows:
+        if not isinstance(r, dict):
+            continue
+        tid = r.get(type_key)
+        d = out.setdefault(tid, {"label": labels.get(tid, labels.get(_as_int(tid), "")), "rows": 0, "total": 0.0, "negative": 0})
+        d["kind"] = type_kind(d["label"]) if d["label"] else "unlabelled"
+        amount = _to_float(r.get(amount_key))
+        d["rows"] += 1
+        d["total"] += amount
+        d["negative"] += 1 if amount < 0 else 0
+    return out
+
+
+def _as_int(value):
+    try:
+        return int(float(value))
+    except (TypeError, ValueError):
+        return None
+
+
+def keep_gifts(rows, gift_ids, type_key="transactionType"):
+    """(gift rows, rows left out): rows whose type id is one of gift_ids. With no ids, every row is kept (the types
+    were not read, and the caller says so)."""
+    if not gift_ids:
+        return list(rows), []
+    wanted = {int(i) for i in gift_ids}
+    kept = [r for r in rows if _as_int(r.get(type_key)) in wanted]
+    return kept, [r for r in rows if _as_int(r.get(type_key)) not in wanted]
 
 
 def agency_records(data):

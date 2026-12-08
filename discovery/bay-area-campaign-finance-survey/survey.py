@@ -8,7 +8,9 @@ is attempted, and a source that refuses is recorded as refused.
 Parts:
   1. each jurisdiction's portal address in registry.py: status, system reached, markers;
      a SouthTech address guessed for every jurisdiction still marked unknown;
-     how many NetFile portals say their reports are updated overnight
+     how many NetFile portals say their reports are updated overnight;
+     1c: the clerk page (or portal page) of every jurisdiction that is not a NetFile agency with a code is read: the NetFile
+     codes, SouthTech sites, other portals and Form 460 / amendment PDFs it links, and each SouthTech site is opened
   2. each NetFile agency's public filing log (the feed NetFile documents for republishing), with a made-up
      code as a control, and a mark on the cities The Ballot Book's list names
      (2b: NetFile's agency list matched by name to every jurisdiction with no NetFile code)
@@ -18,9 +20,12 @@ Parts:
   5. whether Oakland's top donors also appear by name in San Francisco's DataSF transactions
   6. the council roster of each profiled city from the Legistar Web API (one API shape for every Legistar city)
   7. NetFile: one request to the newer portal API; the older Connect2 API's OpenAPI document, the address its
-     retired transaction export points to, the transaction types, first year of transactions, and the latest years'
-     itemized rows from the transaction search filtered to each agency's number (7b), matched to each profiled city's
-     officials; 7c: the same search for every NetFile jurisdiction with a code, with a control agency that does not exist
+     retired transaction export points to, the transaction types (read from the list's abbreviations: F460A and F497P1
+     are gifts received, F460E and the like are payments), first year of transactions, and the latest years'
+     itemized gift rows from the transaction search filtered to each agency's number and to the gift types (7b), matched
+     to each profiled city's officials; 7c: the same search for every NetFile jurisdiction with a code, with a control
+     agency that does not exist; 7e: one unfiltered page per profiled city tallied by transaction type, with an example row
+     of each, to show what gifts and payments look like in the rows
      7d: the largest givers of every jurisdiction read in 7b and 7c, with report labels, government bodies, printers and
      other payees removed by rules and by a light model pass (donor_filter.py), ranked, and put through the priority rubric
   8. sitting officials and the committees whose name carries theirs, from the same rows
@@ -182,8 +187,7 @@ def section_probes(rows):
     return "\n".join(lines), len(ok)
 
 
-def probe_guess(row):
-    url = lib.southtech_guess(row["name"], row["kind"])
+def probe_guess(row, url):
     out = {"url": url, "status": "-", "campaigndocs": False, "title": ""}
     try:
         status, final, text = get(url)
@@ -197,17 +201,68 @@ def probe_guess(row):
 
 def section_southtech_guesses():
     rows = [r for r in registry.rows() if r["system"] == "unknown"]
+    pairs = [(r, url) for r in rows for url in lib.southtech_guesses(r["name"], r["kind"])]
     with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:
-        results = list(pool.map(probe_guess, rows))
-    hits = [(r, g) for r, g in zip(rows, results) if g["campaigndocs"]]
+        results = list(pool.map(lambda pair: probe_guess(*pair), pairs))
+    hits = {r["name"] for (r, _), g in zip(pairs, results) if g["campaigndocs"]}
     lines = ["## 1b. SouthTech CampaignDocs addresses guessed for jurisdictions with no confirmed source", "",
-             "Pattern: southtechhosting.com/<Name>City/CampaignDocsWebRetrieval/ (County for counties). A page "
+             "Pattern: southtechhosting.com/<Name>City/CampaignDocsWebRetrieval/ and, for places that call themselves towns, "
+             "<Name>Town/ (Windsor's site is WindsorTown; County for counties). A page "
              "counts only when it answers 200 and its text says CampaignDocs eRetrieval; a site that answers for "
              "every name would show as a hit for all of them, so a long list of hits is not evidence.", "",
-             "Jurisdictions still marked unknown: %d; guessed addresses answering as CampaignDocs: %d." % (len(rows), len(hits)), ""]
+             "Jurisdictions still marked unknown: %d; addresses tried: %d; jurisdictions with a guessed address answering as CampaignDocs: %d." % (
+                 len(rows), len(pairs), len(hits)), ""]
     table = [[r["name"], r["county"], g["url"], g["status"], "yes" if g["campaigndocs"] else "no", g["title"]]
-             for r, g in zip(rows, results)]
+             for (r, _), g in zip(pairs, results)]
     lines.append(lib.md_table(["Jurisdiction", "County", "Address tried", "HTTP", "CampaignDocs page", "Page title"], table))
+    return "\n".join(lines)
+
+
+# ---------------------------------------------------------------- 1c. clerk pages and SouthTech sites read
+
+def read_filing_page(row):
+    """Open the page recorded for a jurisdiction and read what it links to (lib.read_clerk_page)."""
+    out = {"status": "-", "title": "", "found": None, "text": "", "markers": []}
+    try:
+        status, final, text = get(row["portal_url"])
+    except FetchError as exc:
+        out["status"] = "no answer: %s" % str(exc)[:60]
+        return out
+    out.update(status=str(status), title=lib.html_title(text)[:70], found=lib.read_clerk_page(text, final),
+               text=lib.visible_text(text, 160), markers=lib.page_markers(text))
+    return out
+
+
+def section_clerk_pages():
+    """1c: the page recorded for every jurisdiction that is not a NetFile agency with a code (city clerk pages, SouthTech
+    sites, city-posted lists) is opened and its links are read: NetFile codes, SouthTech sites, other portals and
+    Form 460 and amendment PDFs. A NetFile code found here is a lead for registry.py; a page that lists PDFs is the
+    city-hosted form."""
+    rows = [r for r in registry.rows() if r["portal_url"] and not (r["system"] == "netfile" and r["aid"])]
+    with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:
+        results = list(pool.map(read_filing_page, rows))
+    lines = ["## 1c. The clerk page or portal page of every jurisdiction without a NetFile code, opened and read", "",
+             "Each address recorded in `registry.py` for a jurisdiction that is not a NetFile agency with a code is requested, and its "
+             "links are read: NetFile agency codes, SouthTech sites, other e-filing portals, and links that are PDFs (a Form 460 file "
+             "by name, an amendment by name). SouthTech sites are single-page applications, so the text shown is whatever the first "
+             "response holds. 'Reading' is a reading of the page's links, not a statement of what the city does.", ""]
+    table, new_codes = [], []
+    for r, res in zip(rows, results):
+        f = res["found"] or {"netfile": [], "southtech": [], "portals": [], "pdfs": 0, "amendment_pdfs": 0, "form460_links": 0}
+        verdict = lib.clerk_page_verdict(f, res["status"]) if res["found"] else res["status"]
+        if r["system"] in ("southtech",) and "campaigndocs" in res["markers"]:
+            verdict = "CampaignDocs eRetrieval page"
+        if f["netfile"] and not r["aid"]:
+            new_codes.append("%s: %s" % (r["name"], ", ".join(f["netfile"])))
+        table.append([r["name"], r["system"], r["portal_url"][:90], res["status"], res["title"],
+                      "; ".join(["NetFile " + c for c in f["netfile"][:3]] + ["SouthTech " + u.split("southtechhosting.com/")[-1][:40] for u in f["southtech"][:2]] +
+                                [u[:50] for u in f["portals"][:2]]) or "-",
+                      "%d (%d named 460, %d named amendment)" % (f["pdfs"], f["form460_links"], f["amendment_pdfs"]),
+                      verdict, res["text"] if r["basis"] == "probe" else ""])
+    answered = sum(1 for res in results if res["status"] == "200")
+    lines += ["Pages requested: %d; answered 200: %d. NetFile codes linked from pages of jurisdictions that have none recorded: %s." % (
+        len(rows), answered, "; ".join(new_codes) or "none"), "",
+        lib.md_table(["Jurisdiction", "System (registry)", "Address read", "HTTP", "Page title", "Systems linked", "PDF links", "Reading", "Start of the page (SouthTech sites found by address)"], table)]
     return "\n".join(lines)
 
 
@@ -647,8 +702,11 @@ def read_search(route, number, aid, date_start, date_end, sort_order, type_id=No
 
 
 def read_receipt_types():
-    """Connect2's list of transaction types (GET, then POST): (ids of monetary contributions, text for the report)."""
+    """Connect2's list of transaction types (GET, then POST): (ids of gifts received, {id: label}, text for the report).
+    The list's objects carry an id and an abbreviation such as F460A (monetary contributions) or F460E (payments made);
+    lib.receipt_type_ids reads the gifts received (F460A and F497P1) from them."""
     path = "/public/campaign/list/transaction/types"
+    note = ""
     for method in ("GET", "POST"):
         try:
             if method == "GET":
@@ -658,25 +716,44 @@ def read_receipt_types():
         except FetchError as exc:
             note = "%s `%s` -> no answer: %s" % (method, path, str(exc)[:80])
             continue
-        note = "%s `%s` -> HTTP %s. Start of the body: `%s`" % (method, path, status, " ".join(text.split())[:700])
+        note = "%s `%s` -> HTTP %s. Start of the body: `%s`" % (method, path, status, " ".join(text.split())[:300])
         if status == 200:
             try:
-                ids = lib.receipt_type_ids(json.loads(text))
+                data = json.loads(text)
             except ValueError:
-                ids = []
-            return ids, note + ". Types read as monetary contributions received: %s." % (ids or "none")
-    return [], note
+                data = None
+            labels = lib.transaction_type_labels(data) if data is not None else {}
+            ids = lib.receipt_type_ids(data) if data is not None else []
+            if labels:
+                return ids, labels, note + ". %d types read; gifts received: %s." % (len(labels), ids or "none")
+    return [], {}, note + ". No type could be read, so rows cannot be told apart by type."
+
+
+def read_gift_rows(route, number, aid, date_start, date_end, sort_order, type_ids, max_pages=MAX_PAGES):
+    """Itemized gift rows of one agency: one series of searches per gift type id (the search takes one transactionType),
+    merged. With no type ids, one unfiltered series. Returns (status, rows, note); status is '200' when every series
+    answered, else the failures."""
+    rows, failures, notes = [], [], []
+    for tid in list(type_ids) or [None]:
+        status, got, note = read_search(route, number, aid, date_start, date_end, sort_order, tid, max_pages=max_pages)
+        rows += got
+        if status != "200":
+            failures.append("%s (type %s)" % (status, tid))
+        if note:
+            notes.append(note)
+    return ("200" if not failures else "; ".join(failures)), rows, "; ".join(notes)
 
 
 def date_window(year):
     return "%d-01-01T00:00:00" % year, "%d-12-31T23:59:59" % year
 
 
-def profile_connect2(profile, route, number, type_ids):
+def profile_connect2(profile, route, number, type_ids, labels):
     """Per city: first year, row keys, committees matched to officials, top givers. Rows come from the transaction
-    search filtered to the agency's number, largest amounts first, and are kept only if their agency field agrees."""
+    search filtered to the agency's number and to the gift types (F460A, F497P1), largest amounts first, and are kept
+    only if their agency field agrees and their type is a gift; payments, loans and in-kind rows are counted, not added."""
     out = {"city": profile["city"], "aid": profile["aid"], "number": number, "first_year": "-", "status": [],
-           "keys": [], "types": "", "matches": [], "givers": [], "pool": [], "rows": 0, "note": "", "filter": []}
+           "keys": [], "types": "", "matches": [], "givers": [], "pool": [], "rows": 0, "note": "", "filter": [], "left_out": ""}
     aid = profile["aid"]
     try:
         status, text = post_json(connect2_url("/public/campaign/export/cal201/transaction/firstyear/" + aid), {"aid": aid})
@@ -689,16 +766,18 @@ def profile_connect2(profile, route, number, type_ids):
     if number is None:
         out["note"] = "no agency number in NetFile's agency list for code %s, so the search cannot be filtered to it" % aid
         return out
-    rows = []
+    rows, left_out = [], collections.Counter()
     for year in TRANSACTION_YEARS:
         start, end = date_window(year)
-        status, got, note = read_search(route, number, aid, start, end, lib.SORT_AMOUNT_DESCENDING,
-                                        type_ids[0] if len(type_ids) == 1 else None)
+        status, got, note = read_gift_rows(route, number, aid, start, end, lib.SORT_AMOUNT_DESCENDING, type_ids)
         kept, check = lib.agency_filter_check(got, number, aid)
+        gifts, other = lib.keep_gifts(kept, type_ids)
+        left_out.update(str(labels.get(lib._as_int(r.get("transactionType")), r.get("transactionType"))) for r in other)
         out["status"].append("%s: %s, %d rows read%s" % (year, status, len(got), (" (%s)" % note) if note else ""))
         out["filter"].append("%s: %s" % (year, check))
-        rows += kept
+        rows += gifts
     out["rows"] = len(rows)
+    out["left_out"] = ", ".join("%s %d" % kv for kv in left_out.most_common(6))
     if not rows:
         return out
     keys = sorted({k for r in rows[:200] if isinstance(r, dict) for k in r})
@@ -706,16 +785,12 @@ def profile_connect2(profile, route, number, type_ids):
     name_key = lib.pick_key(keys, [r"^filerName$", r"filer.?name"])
     amount_key = lib.pick_key(keys, [r"^amount$", r"amount"])
     date_key = lib.pick_key(keys, [r"^date$", r"tran.?date", r"date"])
-    type_key = lib.pick_key(keys, [r"transaction.?type", r"schedule", r"form", r"^type$"])
     donor_key = lib.pick_key(keys, [r"^name$", r"^entityName$", r"entity.?name", r"contributor", r"last.?name"])
-    if type_key:
-        counts = lib.count_by(rows, type_key)
-        out["types"] = "%s: %s" % (type_key, ", ".join("%s %d" % (k, v) for k, v in counts.most_common(8)))
-    if type_key and type_ids:
-        receipts = [r for r in rows if str(r.get(type_key)) in {str(t) for t in type_ids}]
-    else:
-        receipts = rows
-        out["note"] = "monetary-contribution type not identified: totals add every itemized row"
+    summary = lib.type_summary(rows, labels)
+    out["types"] = "transactionType: " + ", ".join("%s %s %d" % (k, v["label"] or "?", v["rows"]) for k, v in sorted(summary.items(), key=lambda kv: -kv[1]["rows"])[:8])
+    receipts = rows
+    if not type_ids:
+        out["note"] = "gift types not identified in NetFile's type list: totals add every itemized row, payments included"
     if not (name_key and amount_key):
         out["note"] = "filer name or amount field not recognised (keys: %s)" % ", ".join(keys)[:200]
         return out
@@ -750,9 +825,9 @@ def coverage_row(row, route, number, type_ids):
     name, aid = row["name"], row["aid"]
     if number is None:
         return [name, aid, "-", "no agency number in NetFile's list", "", "", "", "", ""], []
-    status, got, _ = read_search(route, number, aid, COVERAGE_FROM, None, lib.SORT_AMOUNT_DESCENDING,
-                                 type_ids[0] if len(type_ids) == 1 else None, max_pages=1)
+    status, got, _ = read_gift_rows(route, number, aid, COVERAGE_FROM, None, lib.SORT_AMOUNT_DESCENDING, type_ids, max_pages=1)
     kept, check = lib.agency_filter_check(got, number, aid)
+    kept, _other = lib.keep_gifts(kept, type_ids)
     if not kept:
         return [name, aid, number, status, len(got), check, "", "", ""], []
     keys = sorted({k for r in kept[:50] for k in r})
@@ -774,7 +849,7 @@ def section_coverage(route, agency_recs, type_ids):
     """7c: the same search for every NetFile jurisdiction with a code, plus a control with an agency number that does not exist.
     Returns (text, pools): pools maps each jurisdiction to its largest givers on the page read."""
     lines = ["### 7c. The transaction search for every NetFile jurisdiction with a code", "",
-             "One request per jurisdiction: the agency's number (from NetFile's agency list, found by code), receipts dated "
+             "One request per gift type and jurisdiction: the agency's number (from NetFile's agency list, found by code), gifts received (types F460A and F497P1) dated "
              "%s or later, largest first, one page of %d rows. A row counts only if its agency field agrees (section 7b explains "
              "the check). The control asks for an agency number that does not exist; if the search filters, it returns no rows." % (
                  COVERAGE_FROM[:10], PAGE_SIZE), ""]
@@ -795,7 +870,7 @@ def section_coverage(route, agency_recs, type_ids):
         len(rows), sum(1 for t in table if t[2] not in ("-", None)), len(usable)), "",
         lib.md_table(["Jurisdiction", "Code", "Agency number", "Answer", "Rows of the agency", "Agency check", "Transaction dates", "Largest committees by receipts (page read)", "Largest givers (page read)"], table),
         "", "Totals add the rows of one page only, so they are a lower bound on a committee's or giver's total. "
-        "The givers column is the page's raw largest names, payees and report labels included; 7d filters them."]
+        "The givers column is the page's raw largest names among gift rows (a gift row can still name a candidate's own committee or a label such as \"Previous Balance\" as its source); 7d filters them."]
     return "\n".join(lines), pools
 
 
@@ -878,40 +953,81 @@ def section_donors(pools):
     return "\n".join(lines)
 
 
+def section_type_sample(route, agency_recs, labels, profiles):
+    """7e: one page of each profiled city's largest itemized rows with no type filter, tallied by transaction type, with an
+    example row of each type, so what a gift and what a payment look like in the rows can be read."""
+    lines = ["### 7e. Transaction types in the rows: gifts and payments", "",
+             "One page (%d rows) per profiled city, dated %s or later, largest amounts first, with no transaction type in the "
+             "request, tallied by the `transactionType` each row carries and read through NetFile's type list (7b). The tally covers "
+             "the largest rows only, so its shares are not shares of a city's whole filing." % (PAGE_SIZE, COVERAGE_FROM[:10]), ""]
+    if not route or not agency_recs:
+        return "\n".join(lines + ["Not run: no search route or no agency list."])
+    table, examples = [], []
+    for p in profiles:
+        number = lib.agency_number(agency_recs, p["aid"])
+        if number is None:
+            continue
+        status, got, _ = read_search(route, number, p["aid"], COVERAGE_FROM, None, lib.SORT_AMOUNT_DESCENDING, None, max_pages=1)
+        kept, _check = lib.agency_filter_check(got, number, p["aid"])
+        summary = lib.type_summary(kept, labels)
+        for tid, d in sorted(summary.items(), key=lambda kv: -kv[1]["total"]):
+            table.append([p["city"], tid, d["label"] or "not in the type list", d["kind"], d["rows"], lib.money(d["total"]), d["negative"]])
+            example = next((r for r in kept if r.get("transactionType") == tid), {})
+            examples.append([p["city"], tid, d["label"], str(example.get("name") or "")[:32], lib.money(example.get("amount")),
+                             example.get("amountType", ""), str(example.get("date") or "")[:10], str(example.get("filerName") or "")[:40]])
+    if not table:
+        return "\n".join(lines + ["No rows of the profiled agencies were read."])
+    lines += [lib.md_table(["City", "Type id", "Label", "Read as", "Rows", "Sum of amounts", "Rows with a negative amount"], table), "",
+              "An example row of each type (first of that type on the page; name as filed):", "",
+              lib.md_table(["City", "Type id", "Label", "Name", "Amount", "Amount type", "Date", "Committee"], examples)]
+    return "\n".join(lines)
+
+
 def section_connect2(spec_lines, year_route, search_route, agency_recs):
     lines = ["### 7b. Connect2: the older public API NetFile documents", ""] + spec_lines
     lines += ["", "The transaction-by-year export's refusal names a new address; a plain GET of it:", ""]
     lines += probe_retired_export_target()
-    type_ids, type_note = read_receipt_types()
+    type_ids, labels, type_note = read_receipt_types()
     lines += ["", "Transaction types: " + type_note, ""]
+    if labels:
+        lines += [lib.md_table(["Type id", "Label in NetFile's list", "Read as"],
+                               [[i, labels[i], lib.type_kind(labels[i])] for i in sorted(labels)]), "",
+                  "A gift is a row of type F460A (Schedule A, monetary contributions) or F497P1 (late contributions received). "
+                  "Payments made (F460E and its relatives), loans, in-kind gifts, unpaid bills and other increases to cash are not gifts "
+                  "and are not added to any total below.", ""]
     lines += ["The transaction search is a POST whose body names its fields. Connect2's service description lists them as agency "
               "(the agency's number), queryString, dateStart, dateEnd, amountLow, amountHigh, transactionType, showSuperceded, "
               "pageSize, currentPageIndex, sourceAddress and sortOrder (0 date ascending, 1 date descending, 2 amount ascending, "
               "3 amount descending); the OpenAPI document lists none of them. A body without `agency` returns the same rows for "
-              "every agency. Each request below sends `agency` as the number found by code in the agency list, a date window and "
-              "`sortOrder` 3, and keeps only rows whose agency field agrees.", ""]
+              "every agency. Each request below sends `agency` as the number found by code in the agency list, a date window, "
+              "`sortOrder` 3 and `transactionType` set to a gift type (one series per type), and keeps only rows whose agency field "
+              "agrees and whose type is a gift.", ""]
     profiles = [p for p in lib.CITY_PROFILES if p["aid"]]
     with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
-        results = list(pool.map(lambda p: profile_connect2(p, search_route, lib.agency_number(agency_recs, p["aid"]), type_ids), profiles))
-    lines += [lib.md_table(["City", "NetFile code", "Agency number", "First year with transactions", "Rows kept (years %s)" % ", ".join(map(str, TRANSACTION_YEARS)), "Search answers by year", "Agency check by year", "Note"],
+        results = list(pool.map(lambda p: profile_connect2(p, search_route, lib.agency_number(agency_recs, p["aid"]), type_ids, labels), profiles))
+    lines += [lib.md_table(["City", "NetFile code", "Agency number", "First year with transactions", "Gift rows kept (years %s)" % ", ".join(map(str, TRANSACTION_YEARS)), "Search answers by year", "Agency check by year", "Rows of other types left out", "Note"],
                            [[r["city"], r["aid"], r["number"] if r["number"] is not None else "-", r["first_year"], r["rows"],
-                             "; ".join(r["status"]) or "-", "; ".join(r["filter"]) or "-", r["note"]] for r in results]), ""]
+                             "; ".join(r["status"]) or "-", "; ".join(r["filter"]) or "-", r["left_out"] or "-", r["note"]] for r in results]), ""]
     for r in results:
         if r["keys"]:
             lines.append("Fields in %s rows: %s." % (r["city"], ", ".join(r["keys"])))
             if r["types"]:
                 lines.append("Row types in %s (%s)." % (r["city"], r["types"]))
+    type_sample = section_type_sample(search_route, agency_recs, labels, profiles)
     coverage_text, pools = section_coverage(search_route, agency_recs, type_ids)
     for r in results:   # the profiled cities' larger reads (two years, up to 6,000 rows each) replace the one-page pool
         if r["pool"]:
             pools[r["city"]] = r["pool"]
-    lines += ["", coverage_text, "", section_donors(pools), ""]
+    lines += ["", coverage_text, "", section_donors(pools), "", type_sample, ""]
     lines += ["", "## 8. Sitting officials and the committees whose name carries theirs, from Connect2 rows", "",
               "Matched by the official's surname as a whole word in the committee name; 'first and last name' is the stronger match. "
-              "Every match is a committee name to be read, not a confirmed tie (a surname is not a person). Totals add the itemized "
-              "monetary-contribution rows read for the years above (largest amounts first, at most %d rows a year, so a small committee "
-              "can be missing and a total is a lower bound); the committee kind is a reading of the name. Oakland's own match from its "
-              "open-data portal is in section 4." % (MAX_PAGES * PAGE_SIZE), ""]
+              "Every match is a committee name to be read, not a confirmed tie (a surname is not a person). Totals add gift rows only "
+              "(types F460A and F497P1, section 7b), for the years above, largest amounts first, at most %d rows a year per type, so a "
+              "small committee can be missing and a total is a lower bound; payments the committee made are not in them. The committee "
+              "kind is a reading of the name: a ballot-measure committee whose name says 'Controlled by' a candidate is tied to that "
+              "candidate by control (FPPC rules put a controlling candidate's last name in the name of a ballot-measure committee the "
+              "candidate controls), where any other measure committee is tied to an official at most by endorsement. Oakland's own "
+              "match from its open-data portal is in section 4." % (MAX_PAGES * PAGE_SIZE), ""]
     table = []
     for r in results:
         for m in r["matches"]:
@@ -975,6 +1091,7 @@ def main():
     # Computed in the order that matters most if the run's time limit is reached, written in section order.
     rows = probe_all()
     probes, ok = section_probes(rows)
+    clerk = section_clerk_pages()
     logs = section_logs()
     legistar = section_legistar()
     newer = section_newer_api()
@@ -987,7 +1104,7 @@ def main():
     versions, dedup_totals = section_oakland_versions()
     cross = section_cross(top)
     rubric = section_donor_rubric(top, dedup_totals)
-    for text in (probes, guesses, logs, agencies, catalogs, oakland, versions, cross, legistar, newer, connect2, rubric):
+    for text in (probes, clerk, guesses, logs, agencies, catalogs, oakland, versions, cross, legistar, newer, connect2, rubric):
         parts += [text, ""]
     report = "\n".join(parts)
     with open(os.path.join(HERE, "results.md"), "w", encoding="utf-8") as fh:
