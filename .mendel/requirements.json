@@ -111,6 +111,25 @@
           "path": "pairing_site/feedback.py:reply_method_off"
         }
       ]
+    },
+    {
+      "kind": "trait",
+      "name": "how-the-report-lays-out-counts",
+      "description": "How the weekly report lays out the origin and daily visitor counts beside the views and feedback tables.",
+      "env": "HOW_THE_REPORT_LAYS_OUT_COUNTS",
+      "dispatch": "pairing_site/feedback.py:report_layout",
+      "takes_effect": "each_request",
+      "default": "summary-then-detail",
+      "options": [
+        {
+          "value": "sections-below-existing",
+          "path": "pairing_site/feedback.py:sections_below_existing"
+        },
+        {
+          "value": "summary-then-detail",
+          "path": "pairing_site/report_layouts.py:summary_then_detail"
+        }
+      ]
     }
   ]
 }

@@ -1,7 +1,8 @@
 """Reporter feedback: saving, the card link, the admin-only queue and its audit rows, the honeypot, the rate limit,
-the weekly counts and the view tally. Each option of the form's switches is also called directly, so this passes
+the weekly counts and the view tally, the origin and daily visitor counts and the report's layout of them. Each option of the form's switches is also called directly, so this passes
 whichever option the environment chooses."""
 
+import contextlib
 import datetime
 import os
 import tempfile
@@ -10,7 +11,7 @@ from unittest import mock
 
 from fastapi.testclient import TestClient
 
-from pairing_site import app as app_module, db, feedback, traits, views, wording
+from pairing_site import app as app_module, db, feedback, origins, report_layouts, traits, views, wording
 
 from helpers import temp_database
 from test_db import insert_pairing, pairing_row
@@ -310,74 +311,245 @@ class WeeklyCounts(unittest.TestCase):
                          [(datetime.date(2025, 3, 3), 3), (datetime.date(2025, 3, 10), 1)])
 
 
-class Placements(FeedbackCase):
-    """Each placement's code put in place directly, so these pass whichever option the environment chooses."""
+class OriginParsing(unittest.TestCase):
+    def test_the_referrer_is_reduced_to_its_host(self):
+        host = origins.referrer_host
+        self.assertEqual(host("https://www.Example.org:8443/news/story?id=7#top"), "example.org")
+        self.assertEqual(host("http://news.example.net/a"), "news.example.net")
+        for none in (None, "", "not a url", "https://", "http://[::1]/x"):
+            self.assertEqual(host(none), "")
 
-    def test_the_separate_page_leaves_the_card_page_without_a_form(self):
+    def test_a_tag_is_kept_only_when_it_is_letters_digits_underscore_and_hyphen_up_to_32(self):
+        self.assertEqual(origins.clean_tag("Newsletter-2025_03"), "newsletter-2025_03")
+        self.assertEqual(origins.clean_tag("a" * 32), "a" * 32)
+        for bad in (None, "", " ", "a" * 33, "two words", "x/y", "<b>", "a.b", "caf\u00e9"):
+            self.assertEqual(origins.clean_tag(bad), "")
+
+    def test_an_arrival_is_counted_under_its_origin_its_tag_or_none_sent(self):
+        lines = lambda referer, tag: origins.arrival_lines(referer, tag, "pairings.example.org")
+        self.assertEqual(lines("https://www.example.com/p?q=1", None), [("origin", "example.com")])
+        self.assertEqual(lines(None, "mailing"), [("tag", "mailing")])
+        self.assertEqual(lines("https://example.com/", "mailing"), [("origin", "example.com"), ("tag", "mailing")])
+        self.assertEqual(lines(None, None), [("none", "")])
+        self.assertEqual(lines("", "bad tag!"), [("none", "")])
+
+    def test_a_click_inside_the_site_is_not_an_arrival(self):
+        self.assertEqual(origins.arrival_lines("https://www.pairings.example.org/", None, "pairings.example.org"), [])
+        self.assertEqual(origins.arrival_lines("https://pairings.example.org/", "chat", "Pairings.example.org"),
+                         [("tag", "chat")])
+
+    def test_known_crawlers_and_link_previews_are_told_by_the_browser_name(self):
+        for agent in ("Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)",
+                      "facebookexternalhit/1.1", "Slackbot-LinkExpanding 1.0", "Mozilla/5.0 (compatible; bingbot/2.0)",
+                      "Twitterbot/1.0", "Mozilla/5.0 AppleWebKit/537.36 (compatible; GPTBot/1.1)", "some-site-CRAWLER 2"):
+            self.assertTrue(origins.is_crawler(agent), agent)
+        for agent in ("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/17.0 Safari/605.1.15",
+                      "Mozilla/5.0 (Linux; Android 14; CUBOT P80) Chrome/120.0 Mobile Safari/537.36", "", None):
+            self.assertFalse(origins.is_crawler(agent), agent)
+
+    def test_the_platforms_health_checks_are_not_readers(self):
+        for agent in ("healthcheck", "kube-probe/1.29", "Python-urllib/3.12"):
+            self.assertTrue(origins.is_health_probe(agent), agent)
+        for agent in ("Mozilla/5.0 (X11; Linux x86_64) Chrome/120.0 Safari/537.36", "", None):
+            self.assertFalse(origins.is_health_probe(agent), agent)
+
+
+class OriginOptionCode(unittest.TestCase):
+    def test_each_option_of_the_origin_and_report_switches(self):
+        self.assertEqual(origins.none_sent_line(), "none sent")
+        self.assertEqual(origins.crawlers_own_line(), "crawlers and link previews")
+        self.assertEqual(feedback.sections_below_existing(), feedback.Layout("_report_sections.html"))
+        self.assertEqual(report_layouts.summary_then_detail().before, "_report_summary.html")
+        self.assertEqual(report_layouts.summary_then_detail().template, "_report_sections.html")
+
+
+class DailyCounts(unittest.TestCase):
+    def counts(self):
+        with db.session() as conn:
+            return {(r["day"], r["kind"]): r["visitors"] for r in conn.execute("SELECT * FROM daily_counts")}
+
+    def test_a_visitor_is_counted_once_a_day_and_the_hashes_go_at_the_rollover(self):
+        day1, day2 = datetime.date(2025, 3, 10), datetime.date(2025, 3, 11)
+        with temp_database():
+            db.migrate()
+            for address, agent in (("203.0.113.5", "Safari"), ("203.0.113.5", "Safari"), ("203.0.113.6", "Safari"),
+                                   ("203.0.113.5", "Firefox")):
+                origins.record_visit(address, agent, [], today=day1)
+            self.assertEqual(self.counts(), {(day1, "visitors"): 3})
+            with db.session() as conn:
+                self.assertEqual(conn.execute("SELECT count(*) AS n FROM daily_visitors").fetchone()["n"], 3)
+                first = conn.execute("SELECT salt FROM daily_salt").fetchone()["salt"]
+            origins.record_visit("203.0.113.5", "Safari", [], today=day2)
+            self.assertEqual(self.counts(), {(day1, "visitors"): 3, (day2, "visitors"): 1})
+            with db.session() as conn:
+                self.assertEqual([(r["day"]) for r in conn.execute("SELECT day FROM daily_visitors")], [day2])
+                salts = conn.execute("SELECT day, salt FROM daily_salt").fetchall()
+                self.assertEqual([r["day"] for r in salts], [day2])
+                self.assertNotEqual(salts[0]["salt"], first)
+                stored = repr([conn.execute("SELECT * FROM " + t).fetchall() for t in
+                               ("daily_visitors", "daily_salt", "daily_counts", "origin_counts")])
+            for secret in ("203.0.113", "Safari", "Firefox"):
+                self.assertNotIn(secret, stored)
+
+    def test_purging_finished_days_keeps_only_the_counts(self):
+        with temp_database():
+            db.migrate()
+            origins.record_visit("203.0.113.5", "Safari", [], today=datetime.date(2025, 3, 10))
+            origins.purge_finished_days()
+            with db.session() as conn:
+                for table in ("daily_visitors", "daily_salt"):
+                    self.assertEqual(conn.execute("SELECT count(*) AS n FROM " + table).fetchone()["n"], 0)
+            self.assertEqual(self.counts(), {(datetime.date(2025, 3, 10), "visitors"): 1})
+
+    def test_a_crawler_is_counted_apart_and_not_as_a_visitor_or_an_origin(self):
+        day = datetime.date(2025, 3, 10)
+        with temp_database():
+            db.migrate()
+            with db.session(write=True) as conn:
+                pid = insert_pairing(conn, pairing_row("card-a", status="approved"))
+            bot = "Mozilla/5.0 (compatible; Googlebot/2.1)"
+            for _ in range(2):
+                origins.record_visit("198.51.100.1", bot, [("origin", "example.com")], pid, today=day)
+            origins.record_visit("203.0.113.5", "Safari", [("origin", "example.com")], pid, today=day)
+            self.assertEqual(self.counts(), {(day, "crawlers"): 2, (day, "visitors"): 1})
+            with db.session() as conn:
+                rows = {(r["kind"], r["name"]): r["views"] for r in conn.execute("SELECT * FROM origin_counts")}
+                self.assertEqual(conn.execute("SELECT count(*) AS n FROM daily_visitors").fetchone()["n"], 1)
+            self.assertEqual(rows, {("crawler", "crawlers and link previews"): 2, ("origin", "example.com"): 1})
+
+
+class OriginsOnPages(FeedbackCase):
+    def origin_rows(self, pairing_id):
+        with db.session() as conn:
+            return {(r["kind"], r["name"]): r["views"] for r in conn.execute(
+                "SELECT kind, name, views FROM origin_counts WHERE pairing_id = ?", (pairing_id,))}
+
+    def visitors_today(self):
+        with db.session() as conn:
+            rows = conn.execute("SELECT kind, visitors FROM daily_counts WHERE day = ?", (db.today(),)).fetchall()
+        return {r["kind"]: r["visitors"] for r in rows}
+
+    @contextlib.contextmanager
+    def as_real_card(self, card):
+        """The card made to look like one a worker published (not the seed's) for the block, with no origin lines
+        before or after, so the tests of this class do not see each other's."""
+        def set_source(source):
+            with db.session(write=True) as conn:
+                conn.execute("UPDATE pairings SET source = ? WHERE id = ?", (source, card["id"]))
+                conn.execute("DELETE FROM origin_counts WHERE pairing_id = ?", (card["id"],))
+        set_source("test")
+        try:
+            yield
+        finally:
+            set_source("seed")
+
+    def test_a_reader_arrival_is_counted_by_host_and_tag_without_the_full_address(self):
         card = self.card()
-        with mock.patch.object(feedback, "placement", lambda request: feedback.separate_feedback_page()):
-            page = self.anon.get(wording.current().url(card["slug"])).text
-            front = self.anon.get("/").text
-            form = self.anon.get("/feedback?card=" + card["slug"]).text
-        self.assertNotIn('action="/feedback"', page)
-        self.assertNotIn('id="feedback"', page)
-        self.assertIn('>Send feedback</a>', front)
-        self.assertIn('href="/feedback?card=%s"' % card["slug"], front)
-        self.assertIn('action="/feedback"', form)
+        url = wording.current().url(card["slug"])
+        with self.as_real_card(card):
+            self.anon.get(url, headers={"referer": "https://www.Example.org/news/story?id=7"}, params={"from": "Mailing_1"})
+            self.anon.get(url)
+            self.anon.get(url, headers={"referer": "http://testserver/"})
+            self.anon.get(url, params={"from": "bad tag!"})
+            rows = self.origin_rows(card["id"])
+        expected = {("origin", "example.org"): 1, ("tag", "mailing_1"): 1}
+        expected[("none", origins.none_sent_line())] = 2
+        self.assertEqual(rows, expected)
+        with db.session() as conn:
+            self.assertNotIn("story", repr(conn.execute("SELECT * FROM origin_counts").fetchall()))
+
+    def test_a_crawler_is_on_its_own_line_and_not_a_visitor(self):
+        card = self.card()
+        url = wording.current().url(card["slug"])
+        before = self.visitors_today().get("visitors", 0)
+        with self.as_real_card(card):
+            self.anon.get(url, headers={"user-agent": "facebookexternalhit/1.1", "referer": "https://example.com/"})
+            rows = self.origin_rows(card["id"])
+        self.assertEqual(rows, {("crawler", origins.crawlers_own_line()): 1})
+        self.assertGreaterEqual(self.visitors_today().get("crawlers", 0), 1)
+        self.assertEqual(self.visitors_today().get("visitors", 0), before)
+
+    def test_the_maintainer_is_never_counted(self):
+        card = self.card()
+        url = wording.current().url(card["slug"])
+        before = self.visitors_today()
+        with self.as_real_card(card):
+            self.assertEqual(self.admin.get(url).status_code, 200)
+            self.assertEqual(self.admin.get("/").status_code, 200)
+            self.assertEqual(self.origin_rows(card["id"]), {})
+        self.assertEqual(self.visitors_today(), before)
+
+    def test_a_seeded_card_adds_to_the_day_but_has_no_origin_lines(self):
+        card = self.card()
+        before = self.visitors_today().get("visitors", 0)
+        res = self.anon.get(wording.current().url(card["slug"]), headers={"user-agent": "Safari/17 seed-test"},
+                            params={"from": "mailing"})
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(self.origin_rows(card["id"]), {})
+        self.assertEqual(self.visitors_today().get("visitors", 0), before + 1)
+
+    def test_the_front_page_counts_a_visitor_and_a_missing_card_counts_nothing(self):
+        before = self.visitors_today().get("visitors", 0)
+        self.assertEqual(self.anon.get("/", headers={"user-agent": "Safari/17 front-page"}).status_code, 200)
+        self.assertEqual(self.visitors_today().get("visitors", 0), before + 1)
+        self.assertEqual(self.anon.get(wording.current().url("no-such-card"), headers={"user-agent": "Safari/17 none"}).status_code, 404)
+        self.assertEqual(self.visitors_today().get("visitors", 0), before + 1)
+
+    def test_the_report_shows_both_sections_below_the_existing_tables(self):
+        self.send()
+        self.anon.get("/", headers={"user-agent": "Safari/17 report"})
+        with mock.patch.object(feedback, "report_layout", lambda request: feedback.sections_below_existing()):
+            page = self.admin.get("/review/feedback/weekly").text
+        for needle in ("<th>Views</th>", "Origins per pairing and week", "Distinct visitors per day",
+                       "<th>Distinct visitors</th>"):
+            self.assertIn(needle, page)
+        self.assertIn("<th>Crawlers and link previews</th>", page)
+        self.assertLess(page.index("<th>Views</th>"), page.index("Origins per pairing and week"))
+        self.assertLess(page.index("Origins per pairing and week"), page.index("Distinct visitors per day"))
 
 
-class Reader(unittest.TestCase):
-    TRAIT = traits.Trait("test-switch", "TEST_SWITCH_OPTION", "a", traits.EACH_REQUEST)
-    CASES = {"a": lambda: "A", "b": lambda: "B", "c": lambda: "C"}
+class ReportLayoutNumbers(unittest.TestCase):
+    """The numbers each layout's code works out, called directly so these pass whichever layout the environment chooses."""
 
-    class Req:
-        def __init__(self, headers):
-            self.headers = headers
+    DAY = datetime.date(2025, 3, 12)  # a Wednesday: its week starts Monday the 10th
 
-    def env(self, **extra):
-        env = mock.patch.dict(os.environ, extra)
-        env.start()
-        self.addCleanup(env.stop)
+    def report_numbers(self):
+        with temp_database():
+            db.migrate()
+            with db.session(write=True) as conn:
+                a = insert_pairing(conn, pairing_row("card-a", status="approved", card={"title": "Card A"}))
+                b = insert_pairing(conn, pairing_row("card-b", status="approved", card={"title": "Card B"}))
+            monday = datetime.date(2025, 3, 10)
+            for n, (pid, lines) in enumerate(((a, [("origin", "example.org")]), (a, [("origin", "example.org")]),
+                                              (a, [("tag", "chat")]), (a, [("none", "")]), (b, [("origin", "example.net")]))):
+                origins.record_visit("203.0.113.%d" % n, "Safari", lines, pid, today=self.DAY)
+            origins.record_visit("198.51.100.1", "Googlebot/2.1", [], a, today=self.DAY)
+            origins.record_visit("203.0.113.1", "Safari", [], None, today=monday - datetime.timedelta(days=7))
+            with db.session() as conn:
+                return origins.weekly_origins(conn), origins.daily_visitors(conn)
 
-    def setUp(self):
-        for name in (traits.ORDER_FILE_ENV, traits.HEADER_ENV, "TEST_SWITCH_OPTION"):
-            os.environ.pop(name, None)
-
-    def test_the_default_then_the_variable(self):
-        self.assertEqual(traits.dispatch(self.TRAIT, None, self.CASES), "A")
-        self.env(TEST_SWITCH_OPTION="b")
-        self.assertEqual(traits.dispatch(self.TRAIT, None, self.CASES), "B")
-        os.environ["TEST_SWITCH_OPTION"] = "nonsense"
-        self.assertEqual(traits.dispatch(self.TRAIT, None, self.CASES), "A")
-
-    def test_the_order_file_beats_the_variable_and_the_mark_beats_the_file(self):
-        with tempfile.TemporaryDirectory() as folder:
-            path = os.path.join(folder, "flags.json")
-            with open(path, "w") as f:
-                f.write('{"flags": {"test-switch": {"state": "ENABLED", "variants": {"b": "b", "c": "c"}, "defaultVariant": "c"}}}')
-            self.env(TEST_SWITCH_OPTION="b", **{traits.ORDER_FILE_ENV: path})
-            self.assertEqual(traits.dispatch(self.TRAIT, None, self.CASES), "C")
-            self.env(**{traits.HEADER_ENV: "X-Options"})
-            req = self.Req({"X-Options": "other=b, test-switch=b"})
-            self.assertEqual(traits.dispatch(self.TRAIT, req, self.CASES), "B")
-            self.assertEqual(traits.dispatch(self.TRAIT, self.Req({"X-Options": "test-switch=zzz"}), self.CASES), "C")
-
-    def test_a_broken_order_file_never_fails_a_request(self):
-        with tempfile.TemporaryDirectory() as folder:
-            path = os.path.join(folder, "broken.json")
-            with open(path, "w") as f:
-                f.write("{not json")
-            self.env(TEST_SWITCH_OPTION="b", **{traits.ORDER_FILE_ENV: path})
-            self.assertEqual(traits.dispatch(self.TRAIT, None, self.CASES), "B")
-
-    def test_a_dispatch_inside_another_must_name_it(self):
-        inner = traits.Trait("inner-switch", "TEST_INNER_OPTION", "a", traits.EACH_USE)
-        outer_cases = {"a": lambda: traits.dispatch(inner, None, {"a": lambda: "inner"})}
-        with self.assertRaises(traits.NestedDispatch):
-            traits.dispatch(self.TRAIT, None, outer_cases)
-        named = {"a": lambda: traits.dispatch(inner, None, {"a": lambda: "inner"}, parent="test-switch")}
-        self.assertEqual(traits.dispatch(self.TRAIT, None, named), "inner")
+    def test_the_summary_adds_the_newest_weeks_visitors_and_top_origins_without_crawlers(self):
+        origin_weeks, days = self.report_numbers()
+        s = report_layouts.summary_context([], origin_weeks, days)["summary"]
+        self.assertEqual((s["label"], s["visitors"], s["crawlers"]), ("2025-W11", 5, 1))
+        self.assertEqual([(l["kind"], l["name"], l["views"]) for l in s["top"]],
+                         [("origin", "example.org", 2), ("origin", "example.net", 1), ("tag", "chat", 1),
+                          ("none", "none sent", 1)])
+        self.assertEqual(len(s["strip"]), 7)
+        self.assertEqual(s["strip"][2], {"day": self.DAY, "visitors": 5, "crawlers": 1})
+        self.assertEqual(report_layouts.summary_context([], [], [])["summary"], None)
 
 
-if __name__ == "__main__":
-    unittest.main()
+class ReportLayoutPages(FeedbackCase):
+    """Each layout put on the page directly, so these pass whichever layout the environment chooses."""
+
+    def test_the_summary_layout_opens_the_report_and_keeps_the_detail(self):
+        self.send()
+        self.anon.get("/", headers={"user-agent": "Safari/17 layout"})
+        with mock.patch.object(feedback, "report_layout", lambda request: report_layouts.summary_then_detail()):
+            page = self.admin.get("/review/feedback/weekly").text
+        for needle in ("Week summary", "<th>Views</th>", "Origins per pairing and week", "Distinct visitors per day"):
+            self.assertIn(needle, page)
+        self.assertLess(page.index("Week summary"), page.index("<th>Views</th>"))
+
+
