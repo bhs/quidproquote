@@ -6,7 +6,7 @@
 - **A person's reading of which side a quote takes.** None exists; the labelling page asks for it.
 - **A person's time to judge a pair.** None exists. The earlier trial's review times are assumptions, not timings; this hop's only timings are the AI judge's (about 2.0 s a pair).
 - **Where two people differ.** No two labelers exist. The only disagreement measured is between the earlier trial's reader and a model on 95 shared pairs (4 differ, each between neighbouring classes), an upper bound because the reader's file was reconciled with the model's.
-- **Embedding-method figures, if `results.md` lists the embedding stage as NOT RUN.** Looked at: `results.md` section "NOT RUN or errors". The embedding library could not be loaded where the committed files were last generated; the run that has it fills the embedding and shortlist rows and may add instances to `matches.md`.
+- **A person's label of the embedding methods' proposals.** The embedding stage ran (`results.md`: 191 proposals at cosine 0.76, 22 shortlist proposals confirmed by the AI), but the blind sample and `matches.md` hold none of them, so no person's judgement of them is possible until the sample is rebuilt with them.
 - **A chance count for the AI-reading methods.** Not measured: judging random-word pairs for all 407,645 pairs would cost about $100 per draw. A cheaper measure (judging a sample of random-word pairs) was not run.
 
 ## What I would want answered, and by whom

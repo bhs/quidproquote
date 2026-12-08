@@ -11,9 +11,9 @@
 | Keyword (TF-IDF cosine) | cosine at least 0.25 | 26 | 32 |
 | Keyword, tighter (cosine + shared phrase) | cosine at least 0.2 and a shared phrase | 41 | 74 |
 | Shared named thing | at least 2 shared named things | 45 | 89 |
-| Embedding similarity | NOT RUN or no level calibrated | 0 | not run |
-| AI judge | AI reads real overlap and an official-type speaker | 33 | not run on all pairs (470 judged) |
-| Embedding shortlist + AI | top 100 pairs by embedding (cosine at least None), then the AI rule | 0 | not run |
+| Embedding similarity | cosine at least 0.76 | 0 | 191 |
+| AI judge | AI reads real overlap and an official-type speaker | 33 | not run on all pairs (576 judged) |
+| Embedding shortlist + AI | top 100 pairs by embedding (cosine at least 0.773), then the AI rule | 0 | 100 shortlisted, 22 confirmed |
 
 ## No person has labelled the sample yet
 
@@ -24,11 +24,11 @@
 | Method | Proposed real-caption pairs with an AI reading | Read as opposing | Share | Read as agreeing |
 |---|---|---|---|---|
 | Keyword (TF-IDF cosine) | 32 | 4 | 12% | 5 |
-| Keyword, tighter (cosine + shared phrase) | 63 | 8 | 13% | 5 |
+| Keyword, tighter (cosine + shared phrase) | 65 | 8 | 12% | 6 |
 | Shared named thing | 71 | 10 | 14% | 11 |
-| Embedding similarity | 0 | 0 | n/a | 0 |
-| AI judge | 42 | 15 | 36% | 15 |
-| Embedding shortlist + AI | 0 | 0 | n/a | 0 |
+| Embedding similarity | 121 | 15 | 12% | 19 |
+| AI judge | 61 | 24 | 39% | 24 |
+| Embedding shortlist + AI | 22 | 10 | 45% | 9 |
 
 These are the AI judge's readings of every pair it was run on, including pairs no person has seen.
 
@@ -37,4 +37,5 @@ These are the AI judge's readings of every pair it was run on, including pairs n
 - The sample is drawn from each method's proposals, so the share judged real is of the sampled proposals; a pair that two methods propose is more likely to be sampled, which favours the methods that agree.
 - Misses are counted among the sampled pairs only: a real overlap no method proposed is not in the sample.
 - The AI judge and the embedding-plus-AI method were run on the pairs in the item pool (the earlier labelled pairs, random pairs, each method's candidates and the embedding shortlist), not on all pairs, so their proposals are those within that pool.
+- The sample holds no embedding proposals: it was drawn from the other methods' proposals, so the share of the embedding methods' proposals that a person judges real is not in it.
 - The chance count of the AI-reading methods is not measured, so only the other methods' settings are chance-calibrated.
