@@ -40,25 +40,25 @@ Overlap view (clerk and commenter passages left out):
 
 | Method | Candidates over all 407645 pairs | Cost per pair examined | Time per pair examined | Cost of one full run | Time of one full run |
 |---|---|---|---|---|---|
-| Keyword (TF-IDF cosine) | 32 | $0 | 0.0000 s | $0 | 1.0 s |
-| Keyword, tighter (cosine + shared phrase) | 74 | $0 | 0.0000 s | $0 | 1.0 s |
-| Shared named thing | 89 | $0 | 0.0000 s | $0 | 1.0 s |
-| Embedding similarity | 191 | $0 | 0.0018 s | $0 | 0.2 h |
-| AI judge | not run on all pairs (576 judged) | $0.00026 | 2.1 s | $105.47 | 29.7 h |
+| Keyword (TF-IDF cosine) | 32 | $0 | 0.0000 s | $0 | 0.9 s |
+| Keyword, tighter (cosine + shared phrase) | 74 | $0 | 0.0000 s | $0 | 0.9 s |
+| Shared named thing | 89 | $0 | 0.0000 s | $0 | 0.9 s |
+| Embedding similarity | 191 | $0 | 0.0017 s | $0 | 0.2 h |
+| AI judge | not run on all pairs (576 judged) | $0.00026 | 2.1 s | $105.07 | 29.6 h |
 | Embedding shortlist + AI | 100 shortlisted, 22 confirmed | $0.00000 | 0.0018 s | $0.03 | 0.2 h |
 
-AI judge: 429 calls averaged 993 input and 319 output tokens, $0.00026 a call and 2.1 s a call (prices from the settings: $0.10 and $0.50 per million tokens). The AI judge was not run on every pair; its full-run cost and time are the per-call figures times 407645 pairs (at 8 parallel calls). The shortlist method pays for 100 calls.
+AI judge: 429 calls averaged 993 input and 317 output tokens, $0.00026 a call and 2.1 s a call (prices from the settings: $0.10 and $0.50 per million tokens). The AI judge was not run on every pair; its full-run cost and time are the per-call figures times 407645 pairs (at 8 parallel calls). The shortlist method pays for 100 calls.
 
 ## 2. Opposing positions that share topic words
 
 | Method | Proposed pairs with an AI reading | AI reads opposing | agreeing | mixed | no position | Opposite-side probes proposed | Same-side probes proposed |
 |---|---|---|---|---|---|---|---|
 | Keyword (TF-IDF cosine) | 32 | 4 | 5 | 0 | 21 | 7 of 7 | 7 of 7 |
-| Keyword, tighter (cosine + shared phrase) | 65 | 8 | 6 | 1 | 48 | 6 of 7 | 7 of 7 |
+| Keyword, tighter (cosine + shared phrase) | 65 | 8 | 5 | 1 | 49 | 6 of 7 | 7 of 7 |
 | Shared named thing | 71 | 10 | 11 | 4 | 39 | 7 of 7 | 7 of 7 |
-| Embedding similarity | 121 | 15 | 19 | 1 | 44 | 0 of 7 | 4 of 7 |
-| AI judge | 61 | 24 | 24 | 4 | 9 | 4 of 7 | 6 of 7 |
-| Embedding shortlist + AI | 22 | 10 | 9 | 1 | 2 | 0 of 7 | 3 of 7 |
+| Embedding similarity | 121 | 16 | 18 | 3 | 41 | 0 of 7 | 4 of 7 |
+| AI judge | 61 | 24 | 25 | 4 | 8 | 4 of 7 | 6 of 7 |
+| Embedding shortlist + AI | 22 | 10 | 10 | 1 | 1 | 0 of 7 | 3 of 7 |
 
 Stances are the AI judge's reading, not a person's. The probes are synthetic: for seven measure statements, one passage on the priority's side and one on the other, both in the priority's words (`compare_lib.PROBES`). A method that proposes both equally cannot see position.
 
