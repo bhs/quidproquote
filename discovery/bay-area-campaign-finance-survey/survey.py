@@ -21,9 +21,13 @@ Parts:
      retired transaction export points to, the transaction types, first year of transactions, and the latest years'
      itemized rows from the transaction search filtered to each agency's number (7b), matched to each profiled city's
      officials; 7c: the same search for every NetFile jurisdiction with a code, with a control agency that does not exist
-  8. the largest Oakland givers grouped into donors and put through the priority rubric
+     7d: the largest givers of every jurisdiction read in 7b and 7c, with report labels, government bodies, printers and
+     other payees removed by rules and by a light model pass (donor_filter.py), ranked, and put through the priority rubric
+  8. sitting officials and the committees whose name carries theirs, from the same rows
+  9. the largest Oakland givers grouped into donors and put through the priority rubric
 """
 
+import collections
 import concurrent.futures
 import json
 import os
@@ -34,6 +38,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
+import donor_filter
 import registry
 import survey_lib as lib
 
@@ -59,6 +64,10 @@ NEWER_NETFILE_API = "https://netfile.com/api/public/sites/api/filings/byDate"
 TRANSACTION_YEARS = (2026, 2024)   # the latest year and the last other election year
 PAGE_SIZE = 1000
 MAX_PAGES = 6                      # per agency and year, so the run stays short
+
+
+TOP_DONORS = 10                    # donors kept per jurisdiction in 7d
+FAILURES = []                      # reasons a part could not run; main() writes the results and then exits nonzero
 
 
 class FetchError(RuntimeError):
@@ -667,7 +676,7 @@ def profile_connect2(profile, route, number, type_ids):
     """Per city: first year, row keys, committees matched to officials, top givers. Rows come from the transaction
     search filtered to the agency's number, largest amounts first, and are kept only if their agency field agrees."""
     out = {"city": profile["city"], "aid": profile["aid"], "number": number, "first_year": "-", "status": [],
-           "keys": [], "types": "", "matches": [], "givers": [], "rows": 0, "note": "", "filter": []}
+           "keys": [], "types": "", "matches": [], "givers": [], "pool": [], "rows": 0, "note": "", "filter": []}
     aid = profile["aid"]
     try:
         status, text = post_json(connect2_url("/public/campaign/export/cal201/transaction/firstyear/" + aid), {"aid": aid})
@@ -715,6 +724,8 @@ def profile_connect2(profile, route, number, type_ids):
     if donor_key:
         by_donor = lib.summarise_by_filer(receipts, donor_key, amount_key, date_key or "date")
         out["givers"] = sorted(by_donor.items(), key=lambda kv: -kv[1]["total"])[:10]
+        out["pool"] = lib.giver_pool([dict(r, name=r.get(donor_key), amount=r.get(amount_key), date=r.get(date_key or "date"))
+                                      for r in receipts])
     return out
 
 
@@ -734,15 +745,16 @@ COVERAGE_FROM = "2024-01-01T00:00:00"
 
 
 def coverage_row(row, route, number, type_ids):
-    """One NetFile agency: one page of its largest receipts since 2024, to show what a search returns per city."""
+    """One NetFile agency: one page of its largest receipts since 2024, to show what a search returns per city.
+    Returns (table row, pool of its largest givers for 7d)."""
     name, aid = row["name"], row["aid"]
     if number is None:
-        return [name, aid, "-", "no agency number in NetFile's list", "", "", "", "", ""]
+        return [name, aid, "-", "no agency number in NetFile's list", "", "", "", "", ""], []
     status, got, _ = read_search(route, number, aid, COVERAGE_FROM, None, lib.SORT_AMOUNT_DESCENDING,
                                  type_ids[0] if len(type_ids) == 1 else None, max_pages=1)
     kept, check = lib.agency_filter_check(got, number, aid)
     if not kept:
-        return [name, aid, number, status, len(got), check, "", "", ""]
+        return [name, aid, number, status, len(got), check, "", "", ""], []
     keys = sorted({k for r in kept[:50] for k in r})
     amount_key = lib.pick_key(keys, [r"^amount$", r"amount"]) or "amount"
     date_key = lib.pick_key(keys, [r"^date$", r"date"]) or "date"
@@ -751,21 +763,23 @@ def coverage_row(row, route, number, type_ids):
     dates = sorted(str(r.get(date_key) or "")[:10] for r in kept if r.get(date_key))
     top_c = sorted(committees.items(), key=lambda kv: -kv[1]["total"])[:3]
     top_g = sorted(givers.items(), key=lambda kv: -kv[1]["total"])[:3]
+    pool = lib.giver_pool([dict(r, amount=r.get(amount_key), date=r.get(date_key)) for r in kept])
     return [name, aid, number, status, len(kept), check,
             "%s to %s" % (dates[0], dates[-1]) if dates else "",
             "; ".join("%s (%s)" % (n[:50], lib.money(st["total"])) for n, st in top_c),
-            "; ".join("%s (%s)" % (n[:40], lib.money(st["total"])) for n, st in top_g)]
+            "; ".join("%s (%s)" % (n[:40], lib.money(st["total"])) for n, st in top_g)], pool
 
 
 def section_coverage(route, agency_recs, type_ids):
-    """7c: the same search for every NetFile jurisdiction with a code, plus a control with an agency number that does not exist."""
+    """7c: the same search for every NetFile jurisdiction with a code, plus a control with an agency number that does not exist.
+    Returns (text, pools): pools maps each jurisdiction to its largest givers on the page read."""
     lines = ["### 7c. The transaction search for every NetFile jurisdiction with a code", "",
              "One request per jurisdiction: the agency's number (from NetFile's agency list, found by code), receipts dated "
              "%s or later, largest first, one page of %d rows. A row counts only if its agency field agrees (section 7b explains "
              "the check). The control asks for an agency number that does not exist; if the search filters, it returns no rows." % (
                  COVERAGE_FROM[:10], PAGE_SIZE), ""]
     if not route or not agency_recs:
-        return "\n".join(lines + ["Not run: no search route or no agency list."])
+        return "\n".join(lines + ["Not run: no search route or no agency list."]), {}
     rows = [r for r in registry.rows() if r["system"] == "netfile" and r["aid"]]
     try:
         status, got, _ = read_search(route, 999999, "ZZ", COVERAGE_FROM, None, lib.SORT_AMOUNT_DESCENDING, None, max_pages=1)
@@ -773,12 +787,94 @@ def section_coverage(route, agency_recs, type_ids):
     except FetchError as exc:
         lines += ["Control not run: %s" % str(exc)[:100], ""]
     with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
-        table = list(pool.map(lambda r: coverage_row(r, route, lib.agency_number(agency_recs, r["aid"]), type_ids), rows))
+        done = list(pool.map(lambda r: coverage_row(r, route, lib.agency_number(agency_recs, r["aid"]), type_ids), rows))
+    table = [d[0] for d in done]
+    pools = {r["name"]: d[1] for r, d in zip(rows, done) if d[1]}
     usable = [t for t in table if isinstance(t[4], int) and t[4] > 0 and t[7]]
     lines += ["Jurisdictions with a NetFile code: %d. Agency number found: %d. Returned rows of their own agency: %d." % (
         len(rows), sum(1 for t in table if t[2] not in ("-", None)), len(usable)), "",
         lib.md_table(["Jurisdiction", "Code", "Agency number", "Answer", "Rows of the agency", "Agency check", "Transaction dates", "Largest committees by receipts (page read)", "Largest givers (page read)"], table),
-        "", "Totals add the rows of one page only, so they are a lower bound on a committee's or giver's total."]
+        "", "Totals add the rows of one page only, so they are a lower bound on a committee's or giver's total. "
+        "The givers column is the page's raw largest names, payees and report labels included; 7d filters them."]
+    return "\n".join(lines), pools
+
+
+def section_donors(pools):
+    """7d: each jurisdiction's largest givers with plain non-donors removed, ranked, and put through the priority rubric.
+
+    `pools` maps a jurisdiction to its largest giver names (lib.giver_pool). Report labels, government bodies, printers
+    and mailers are removed by rules; a light model pass reads what is left and removes payees, vendors and candidates'
+    own committees. A call that fails is shown here as a failure and makes the run exit nonzero."""
+    lines = ["### 7d. Largest donors per jurisdiction, with report labels, government bodies and payees removed", "",
+             "The rows of 7b and 7c include every itemized row the search returns, so the party on a row can be a donor, a payee "
+             "(a printer, a consultant), a government body or a report label such as \"Previous Balance\". For each jurisdiction the "
+             "%d largest names are read (merged where they differ only in case or punctuation). Rules remove report labels, "
+             "government bodies, banks and printers; `donor_filter.py` then asks a light model (%s, set by `DONOR_FILTER_MODEL`) to say "
+             "from the name, the totals and a few row fields whether each remaining name is a person, union, business, trade "
+             "association, nonprofit or political committee (kept) or a candidate's own committee, a vendor, a government body "
+             "or a label (removed). Kept givers that match a group in `survey_lib.py` (`DONOR_GROUPS`) are merged into it and carry its "
+             "priority class (A to D, the rubric of section 9); the rest are 'not looked up'. Totals add the rows read, so each is a "
+             "lower bound; a reading of a name is not a fact about the filing, and the list is a large chunk of the major donors, not "
+             "a complete top N." % (lib.GIVER_POOL_SIZE, donor_filter.settings()["model"]), ""]
+    if not pools:
+        return "\n".join(lines + ["Not computed: no giver rows were read."])
+    try:
+        flt = donor_filter.DonorFilter()
+    except donor_filter.DonorFilterError as exc:
+        FAILURES.append("donor filter: %s" % exc)
+        return "\n".join(lines + ["**Not computed: %s.**" % exc])
+
+    def work(city):
+        todo = [e for e in pools[city] if not lib.non_donor_reason(e["name"])]
+        try:
+            answers = flt.classify(city, todo)
+        except donor_filter.DonorFilterError as exc:
+            return city, None, str(exc)
+        return city, {e["name"]: a for e, a in zip(todo, answers)}, ""
+
+    cities = sorted(pools)
+    with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+        answered = list(pool.map(work, cities))
+    failed = [(c, err) for c, k, err in answered if k is None]
+    if failed:
+        FAILURES.append("donor filter failed for %d of %d jurisdictions (first: %s)" % (len(failed), len(cities), failed[0][1][:200]))
+        lines += ["**The model pass failed for %d of %d jurisdictions, which are left out below: %s.**" % (
+            len(failed), len(cities), "; ".join("%s (%s)" % (c, e[:120]) for c, e in failed)), ""]
+    donor_kinds = set(donor_filter.DONOR_KINDS)
+    ranked, dropped_all = {}, {}
+    for city, kinds, _ in answered:
+        if kinds is None:
+            continue
+        kept, dropped = lib.rank_donors(pools[city], kinds, donor_kinds)
+        ranked[city] = lib.merge_donors(kept, city, TOP_DONORS)
+        dropped_all[city] = dropped
+    read = sum(len(pools[c]) for c in ranked)
+    by_rule = sum(1 for d in dropped_all.values() for e in d if e["by"] == "rule")
+    by_model = collections.Counter(e["kind"] for d in dropped_all.values() for e in d if e["by"] == "model")
+    lines += ["Jurisdictions with givers read: %d. Names read: %d. Removed by the rules: %d. Removed by the model: %d (%s). "
+              "Model calls: %d, %d input and %d output tokens." % (
+                  len(ranked), read, by_rule, sum(by_model.values()),
+                  ", ".join("%s %d" % kv for kv in by_model.most_common()) or "none", flt.calls, flt.input_tokens, flt.output_tokens), ""]
+    table, counts = [], {}
+    for city in sorted(ranked):
+        for i, d in enumerate(ranked[city], 1):
+            table.append([city if i == 1 else "", i, d["donor"] + (" (as filed: %s)" % "; ".join(n[:40] for n in d["names"][:3]) if len(d["names"]) > 1 or d["names"][0] != d["donor"] else ""),
+                          d["kind"], d["rows"], lib.money(d["total"]), d["to"][:50], d["cls"]])
+            counts.setdefault(city, collections.Counter())[d["cls"]] += 1
+    lines += [lib.md_table(["Jurisdiction", "Rank", "Donor (name as filed where it differs)", "Kind", "Rows", "Total (rows read)", "Largest receiving committee", "Priority class"], table), ""]
+    classes = ["A", "B", "C", "D", "not looked up"]
+    total_counts = collections.Counter()
+    for c in counts.values():
+        total_counts.update(c)
+    n_all = sum(total_counts.values()) or 1
+    lines += ["Priority class of the donors listed above (one count per donor per jurisdiction):", "",
+              lib.md_table(["Jurisdiction", "Donors listed"] + classes,
+                           [[c, sum(counts[c].values())] + [counts[c].get(k, 0) for k in classes] for c in sorted(counts)] +
+                           [["All", n_all] + ["%d (%.0f%%)" % (total_counts.get(k, 0), 100.0 * total_counts.get(k, 0) / n_all) for k in classes]]), "",
+              "Removed from each jurisdiction's pool (name, kind, why), largest first:", ""]
+    for city in sorted(dropped_all):
+        if dropped_all[city]:
+            lines.append("- **%s**: %s" % (city, "; ".join("%s (%s, %s)" % (e["name"][:45], e["kind"], lib.money(e["total"])) for e in dropped_all[city][:15])))
     return "\n".join(lines)
 
 
@@ -805,7 +901,11 @@ def section_connect2(spec_lines, year_route, search_route, agency_recs):
             lines.append("Fields in %s rows: %s." % (r["city"], ", ".join(r["keys"])))
             if r["types"]:
                 lines.append("Row types in %s (%s)." % (r["city"], r["types"]))
-    lines += ["", section_coverage(search_route, agency_recs, type_ids), ""]
+    coverage_text, pools = section_coverage(search_route, agency_recs, type_ids)
+    for r in results:   # the profiled cities' larger reads (two years, up to 6,000 rows each) replace the one-page pool
+        if r["pool"]:
+            pools[r["city"]] = r["pool"]
+    lines += ["", coverage_text, "", section_donors(pools), ""]
     lines += ["", "## 8. Sitting officials and the committees whose name carries theirs, from Connect2 rows", "",
               "Matched by the official's surname as a whole word in the committee name; 'first and last name' is the stronger match. "
               "Every match is a committee name to be read, not a confirmed tie (a surname is not a person). Totals add the itemized "
@@ -825,7 +925,7 @@ def section_connect2(spec_lines, year_route, search_route, agency_recs):
         lines.append(lib.md_table(["City", "Official", "Office", "Committee (filer name)", "Match", "Kind (from name)", "Rows", "Total", "First", "Last"], table))
     else:
         lines.append("No itemized rows of the agency were read, so no official was matched.")
-    lines += ["", "### Largest itemized givers per city in the rows read (name as filed, top 10)", ""]
+    lines += ["", "### Largest itemized givers per city in the rows read (name as filed, top 10, before the filters of 7d)", ""]
     for r in results:
         if r["givers"]:
             lines += ["**%s**" % r["city"], "", lib.md_table(["Name as filed", "Rows", "Total"],
@@ -893,6 +993,8 @@ def main():
     with open(os.path.join(HERE, "results.md"), "w", encoding="utf-8") as fh:
         fh.write(report + "\n")
     print(report)
+    if FAILURES:
+        sys.exit("part of the survey could not run: " + "; ".join(FAILURES))
     if not ok:
         sys.exit("no portal answered; nothing here can be trusted")
 

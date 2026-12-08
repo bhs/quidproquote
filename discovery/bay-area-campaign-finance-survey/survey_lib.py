@@ -653,7 +653,7 @@ DONOR_GROUPS = [
                  "Led opposition to Oakland's 2026 parcel tax (Measure E), per the San Francisco Chronicle."],
      "sources": ["https://realtorparty.realtor/success-story/bar-issues0826",
                  "https://www.sfchronicle.com/eastbay/article/oakland-cut-services-parcel-tax-22261107.php"]},
-    {"entity": "Oakland firefighters (IAFF Local 55)", "patterns": [r"FIREFIGHTER"], "cls": "B",
+    {"entity": "Oakland firefighters (IAFF Local 55)", "patterns": [r"FIREFIGHTER"], "cls": "B", "cities": ["Oakland"],
      "bullets": ["Funds and backs public-safety taxes (Measure E, 2026); a Local 55 board member is quoted 'Yes on Measure E' to keep fire stations open.",
                  "Supported a council candidate through a sponsored committee in 2024."],
      "sources": ["https://ifpte21.org/2026/04/13/press-release-oakland-mayor-labor-unions-and-community-members-unite-to-launch-citywide-campaign-to-safeguard-services-and-keep-fire-stations-open/",
@@ -682,7 +682,7 @@ DONOR_GROUPS = [
      "bullets": ["Southern California financier tied to the proposed Oakland coal terminal; gave $550,000 to an independent committee backing a 2022 mayoral candidate."],
      "sources": ["https://oaklandside.org/2022/10/26/oakland-election-big-spending-pacs-unions-coal-mayor-council-2022/",
                  "https://therealdeal.com/san-francisco/2022/10/31/oakland-mayoral-candidate-raises-550k-in-coal-cash/"]},
-    {"entity": "Oakland Education Association", "patterns": [r"OAKLAND EDUCATION"], "cls": "C",
+    {"entity": "Oakland Education Association", "patterns": [r"OAKLAND EDUCATION"], "cls": "C", "cities": ["Oakland"],
      "bullets": ["Teachers' union political committee; endorses slates for the school board and backed candidates who favour protecting classroom investment and teacher pay."],
      "sources": ["https://oaklandside.org/2026/10/27/oakland-school-board-election-2026-endorsements-campaign-spending/",
                  "https://oaklandside.org/2026/11/03/ousd-oakland-school-board-election-results-live-updates/"]},
@@ -706,8 +706,66 @@ DONOR_GROUPS = [
     {"entity": "Farhad Ebrahimi", "patterns": [r"EBRAHIMI"], "cls": "C",
      "bullets": ["Individual donor; the state-filings aggregator Transparency USA lists him giving $910,000 in the 2024 cycle, mostly to progressive and environmental-justice committees."],
      "sources": ["https://www.transparencyusa.org/ca/contributor/farhad-ebrahimi?cycle=2024-election-cycle&filer=bobby-luna-for-judge-2024-1464439-ctl"]},
-    {"entity": "California Teachers Association", "patterns": [r"TEACHERS ASSOCIATION"], "cls": "D",
+    {"entity": "California Teachers Association", "patterns": [r"TEACHERS ASSOCIATION"], "cls": "D", "cities": ["Oakland"],
      "bullets": ["Teachers' union committee; nothing about Oakland read."], "sources": []},
+    # Givers of the other jurisdictions' ranked lists (results.md section 7d). Evidence is search-result excerpts and
+    # the pages named; each is a lead for a journalist to check.
+    {"entity": "California Apartment Association", "patterns": [r"CALIFORNIA APARTMENT ASSOCIATION"], "cls": "A",
+     "bullets": ["Landlord trade association; its own news pages say it led the campaign against Redwood City's 2026 rent-control measure and opposes rent control in other cities."],
+     "sources": ["https://caanet.org/redwood-city-voters-appear-to-reject-rent-control-after-caa-led-campaign/",
+                 "https://caanet.org/voters-to-decide-on-rent-control-in-three-california-cities/"]},
+    {"entity": "Faith in Action Bay Area", "patterns": [r"FAITH IN ACTION"], "cls": "A",
+     "bullets": ["Community-organizing nonprofit; its mission page names winning more affordable housing and making it truly affordable. Backed the Redwood City rent-control initiative (Redwood City Pulse)."],
+     "sources": ["https://www.faithinactionba.org/mission",
+                 "https://www.rwcpulse.com/housing/2025/10/30/rent-control-ballot-measure-filed-in-redwood-city-again/"]},
+    {"entity": "South Bay AFL-CIO Labor Council", "patterns": [r"SOUTH BAY AFL"], "cls": "A",
+     "bullets": ["Federation of more than 100 unions in Santa Clara and San Benito counties; its own page lists November 2026 endorsements, including Mountain View Measures E and F, Palo Alto Measure J and the regional transportation measure."],
+     "sources": ["https://www.southbaylabor.org/2026_endorsements"]},
+    {"entity": "North Bay Labor Council", "patterns": [r"NORTH BAY LABOR"], "cls": "A",
+     "bullets": ["Federation of unions in the North Bay; its own pages list 2026 endorsements (Santa Rosa Measure L, a sales tax) and a policy-priorities document that calls healthcare a top public policy priority."],
+     "sources": ["https://www.nbclc.org/2026endorsements"]},
+    {"entity": "San Mateo County Central Labor Council", "patterns": [r"SAN MATEO COUNTY CENTRAL LABOR|SAN MATEO COUNTY CENTRAL"], "cls": "B",
+     "bullets": ["Federation of San Mateo County unions; a voter-guide listing carries its own description and its endorsements of county supervisor candidates."],
+     "sources": ["https://bluevoterguide.org/endorser-org/San_Mateo_County_(CA)_Central_Labor_Council/CA/8968"]},
+    {"entity": "Forty Niners Football Company and DeBartolo Corporation", "patterns": [r"FORTY NINERS|49ERS|DEBARTOLO"], "cls": "C",
+     "bullets": ["The football team and its affiliated entities fund independent-expenditure committees in Santa Clara mayor and council races (more than $2.6 million in 2026 per Metro Silicon Valley, about $1.5 million through October 2022 per SFGATE); no statement of priority from the team read."],
+     "sources": ["https://www.sfchronicle.com/sports/49ers/article/49ers-owner-jed-york-s-arrest-looms-santa-clara-22432056.php",
+                 "https://www.svvoice.com/follow-the-money-2026-49ers-independent-expenditures-lead-spending-in-city-election/",
+                 "https://www.sfgate.com/49ers/article/49ers-pour-money-into-santa-clara-elections-19826527.php"]},
+    {"entity": "American Heart Association", "patterns": [r"AMERICAN HEART ASSOCIATION"], "cls": "A",
+     "bullets": ["Health nonprofit; its own newsroom describes Berkeley's 2026 Measure AA as strengthening and stabilizing funding for school health programs, and KALW names it the measure's major sponsor."],
+     "sources": ["https://newsroom.heart.org/local-news/berkeley-voters-to-consider-measure-strengthening-community-health-investments",
+                 "https://www.kalw.org/bay-area-news/2026-10-19/berkeley-ballot-measure-aa-doubling-the-soda-tax"]},
+    {"entity": "Save Mount Diablo", "patterns": [r"SAVE MOUNT DIABLO"], "cls": "A",
+     "bullets": ["Land-conservation nonprofit; its own pages describe its campaign for Dublin's open space and its lawsuit against Dublin's Measure II."],
+     "sources": ["https://savemountdiablo.org/what-we-do/defending-the-land/land-use-campaigns/save-dublin-open-space/"]},
+    {"entity": "Livbor-Manning (Harry Crosby)", "patterns": [r"LIVBOR"], "cls": "C",
+     "bullets": ["Landowner whose 180 acres east of Dublin Measure II would have opened to limited commercial development to help fund the Dublin Boulevard extension, per Pleasanton Weekly."],
+     "sources": ["https://www.pleasantonweekly.com/land-use/2024/09/16/dublin-boulevard-extension-open-space-at-center-of-measure-ii/"]},
+    {"entity": "Western United Dairies", "patterns": [r"WESTERN UNITED DAIRIES|SONOMA UNITED"], "cls": "A",
+     "bullets": ["Dairy trade association; its own newsletter announces its campaign to defeat Sonoma County's Measure J (limits on large animal-feeding operations)."],
+     "sources": ["https://westernuniteddairies.com/wp-content/uploads/2024/07/WUD-News-7.17.24-Digital_v2.pdf",
+                 "https://pressdemocrat.com/article/news/sonoma-county-measure-j-factory-farming-campaign-contributions"]},
+    {"entity": "Federated Indians of Graton Rancheria", "patterns": [r"GRATON"], "cls": "B",
+     "bullets": ["Tribe; its own donation guidelines give priority to Marin and Sonoma organisations; it gave to Sonoma and Marin county measure committees (Press Democrat)."],
+     "sources": ["https://gratonrancheria.com/community/donations/",
+                 "https://www.pressdemocrat.com/2026/10/31/srjc-bond-measureab-campaign-donations/"]},
+    {"entity": "Our Kids Our Future PAC", "patterns": [r"OUR KIDS OUR FUTURE"], "cls": "A",
+     "bullets": ["Committee behind Marin's Measure P child-care parcel tax; its own site states the initiative's aim of funding affordable child care and early childhood education."],
+     "sources": ["https://ourkidsmarin.org/about-us/",
+                 "https://www.kalw.org/bay-area-news/2026-10-13/marin-county-measure-p-special-parcel-tax-for-childcare-initiatives"]},
+    {"entity": "Sophia Collier", "patterns": [r"SOPHIA COLLIER"], "cls": "B",
+     "bullets": ["Individual; president of Save Our Sausalito and signer of the official ballot argument against Sausalito's Measure X (waterfront zoning), published on the Marin County elections page."],
+     "sources": ["https://www.marincounty.gov/departments/elections/november-3-2026-general-election/information-about-measures-110326/list-measures-110326/measure-city-sausalito-110326",
+                 "https://www.sfchronicle.com/opinion/article/measure-x-sausalito-california-22411713.php"]},
+    {"entity": "Concord Police Association", "patterns": [r"CONCORD POLICE"], "cls": "D",
+     "bullets": ["Police union committee; only city employment agreements were found."], "sources": []},
+    {"entity": "Hayward Police Officers Association", "patterns": [r"HAYWARD POLICE"], "cls": "D",
+     "bullets": ["Police union; only city employment agreements were found."], "sources": []},
+    {"entity": "Contra Costa Deputy Sheriffs Association", "patterns": [r"DEPUTY SHERIFFS"], "cls": "D",
+     "bullets": ["Sheriff's deputies' union; nothing found about its county-measure priorities."], "sources": []},
+    {"entity": "Wareham Property Group", "patterns": [r"WAREHAM"], "cls": "D",
+     "bullets": ["Berkeley property company; nothing found."], "sources": []},
 ]
 
 
@@ -715,10 +773,13 @@ def donor_display(last, first):
     return ("%s %s" % (first or "", last or "")).strip()
 
 
-def classify_donor(display_name):
-    """The DONOR_GROUPS entry whose pattern matches a giver's name as filed, or None."""
+def classify_donor(display_name, city=None):
+    """The DONOR_GROUPS entry whose pattern matches a giver's name as filed, or None. A group that names `cities`
+    applies only to those jurisdictions when a city is given."""
     name = (display_name or "").upper()
     for g in DONOR_GROUPS:
+        if city and g.get("cities") and city not in g["cities"]:
+            continue
         if any(re.search(p, name) for p in g["patterns"]):
             return g
     return None
@@ -741,6 +802,116 @@ def tally_donors(top):
         c["entities"] += 1
         c["total"] += e["total"]
     return entities, classes
+
+
+# ---------------------------------------------------------------- ranked donor lists for the other jurisdictions
+#
+# A transaction search returns every itemized row of an agency, so the party on a row can be a donor or a payee,
+# a government body or a report label ("Previous Balance"). A ranked donor list therefore goes through two
+# filters: the rules below, which remove names that are plainly not donors, and a light model pass
+# (donor_filter.py) over what is left. Both are readings of a name, not facts about the filing.
+
+GIVER_POOL_SIZE = 30
+
+# (pattern on the normalised upper-case name as filed, kind, reason)
+NON_DONOR_RULES = [
+    (r"\bPREVIOUS BALANCE\b|\bBEGINNING (CASH|BALANCE)\b|\bCASH ON HAND\b|\bUNITEMIZED\b|\bSUBTOTAL\b|^NON CA CANDIDATES|^NON CALIFORNIA|^FEDERAL AND OUT OF STATE|\bOUT OF STATE EXPENDITURES\b|\bINTEREST (EARNED|INCOME)\b|\bBANK (INTEREST|CHARGES)\b",
+     "label", "a report label or aggregate, not a party"),
+    (r"\bUNITED STATES TREASURY\b|\bUS TREASURY\b|\bINTERNAL REVENUE\b|\bFRANCHISE TAX BOARD\b|\bUS POSTAL\b|\bUNITED STATES POSTAL\b|\bUSPS\b|\bPOSTMASTER\b|^CITY OF\b|^COUNTY OF\b|^TOWN OF\b|\bSECRETARY OF STATE\b|\bFAIR POLITICAL PRACTICES\b",
+     "government", "a government body"),
+    (r"\bACTBLUE\b|\bWINRED\b|\bPAYPAL\b|\bSTRIPE\b|\bBANK OF\b|\bCREDIT UNION\b",
+     "vendor", "a bank or payment processor"),
+    (r"\bPRINT(ING|ERS|PAPA|PRO)?\b|\bLITHO\b|\bGRAPHICS\b|\bMAILING\b|\bADMAIL\b",
+     "vendor", "a printer or mailer paid for goods"),
+]
+
+
+def non_donor_reason(name):
+    """(kind, reason) when the rules say a name as filed is plainly not a donor, else None."""
+    n = norm_name(name)
+    if not n:
+        return ("label", "no name")
+    for pattern, kind, reason in NON_DONOR_RULES:
+        if re.search(pattern, n):
+            return (kind, reason)
+    return None
+
+
+def giver_pool(rows, limit=GIVER_POOL_SIZE):
+    """The largest names on a list of transaction rows, with what a reader needs to tell a donor from a payee.
+
+    Names that differ only in case, punctuation or spacing are one giver. Returns dicts with name (the most common
+    spelling), rows, total, first, last, types (transaction types and their counts), to (the committee the most
+    money went to), description, employer and occupation (the commonest non-empty values), largest first."""
+    groups = {}
+    for r in rows:
+        if not isinstance(r, dict):
+            continue
+        key = norm_name(r.get("name")) or "(no name)"
+        g = groups.setdefault(key, {"spell": collections.Counter(), "rows": 0, "total": 0.0, "first": "", "last": "",
+                                    "types": collections.Counter(), "to": collections.Counter(),
+                                    "description": collections.Counter(), "employer": collections.Counter(),
+                                    "occupation": collections.Counter()})
+        amount = _to_float(r.get("amount"))
+        g["spell"][str(r.get("name") or "").strip()] += 1
+        g["rows"] += 1
+        g["total"] += amount
+        date = str(r.get("date") or "")[:10]
+        if date:
+            g["first"] = min(g["first"], date) if g["first"] else date
+            g["last"] = max(g["last"], date)
+        if r.get("transactionType") is not None:
+            g["types"][str(r.get("transactionType"))] += 1
+        if r.get("filerName"):
+            g["to"][str(r["filerName"]).strip()] += amount
+        for k in ("description", "employer", "occupation"):
+            if str(r.get(k) or "").strip():
+                g[k][str(r[k]).strip()] += 1
+    out = []
+    for g in groups.values():
+        out.append({"name": g["spell"].most_common(1)[0][0] or "(no name)", "rows": g["rows"], "total": g["total"],
+                    "first": g["first"], "last": g["last"], "types": dict(g["types"]),
+                    "to": g["to"].most_common(1)[0][0] if g["to"] else "",
+                    "description": g["description"].most_common(1)[0][0] if g["description"] else "",
+                    "employer": g["employer"].most_common(1)[0][0] if g["employer"] else "",
+                    "occupation": g["occupation"].most_common(1)[0][0] if g["occupation"] else ""})
+    out.sort(key=lambda e: -e["total"])
+    return out[:limit]
+
+
+def rank_donors(pool, kinds, donor_kinds):
+    """Filter a giver pool. `kinds` maps a giver's name to (kind, why) from the model; a name the rules remove never
+    reaches the model. Returns (kept, dropped): kept are the givers whose kind is in `donor_kinds`, largest first, each
+    with kind and why; dropped lists every pool entry removed, each with kind, why and `by` ('rule' or 'model')."""
+    kept, dropped = [], []
+    for e in pool:
+        rule = non_donor_reason(e["name"])
+        if rule:
+            dropped.append(dict(e, kind=rule[0], why=rule[1], by="rule"))
+            continue
+        kind, why = kinds.get(e["name"], (None, "no model answer"))
+        if kind in donor_kinds:
+            kept.append(dict(e, kind=kind, why=why))
+        else:
+            dropped.append(dict(e, kind=kind or "unread", why=why, by="model"))
+    return kept, dropped
+
+
+def merge_donors(kept, city=None, top=10):
+    """Kept givers merged into donors and ranked: a giver that matches a DONOR_GROUPS entry joins it, any other giver
+    stands alone under its normalised name. Returns up to `top` dicts with donor, names (as filed), kind (the largest
+    giver's), rows, total, cls ('A' to 'D' from the group, or 'not looked up' when no group matches) and sources."""
+    donors = {}
+    for e in kept:
+        g = classify_donor(e["name"], city)
+        key = g["entity"] if g else norm_name(e["name"])
+        d = donors.setdefault(key, {"donor": g["entity"] if g else e["name"], "names": [], "kind": e["kind"], "rows": 0,
+                                    "total": 0.0, "cls": g["cls"] if g else "not looked up",
+                                    "sources": g["sources"] if g else [], "to": e.get("to", "")})
+        d["names"].append(e["name"])
+        d["rows"] += e["rows"]
+        d["total"] += e["total"]
+    return sorted(donors.values(), key=lambda d: -d["total"])[:top]
 
 
 def roster_diff(officials, members):
