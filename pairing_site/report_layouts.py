@@ -1,9 +1,9 @@
 """How the weekly report lays out the origin and daily visitor counts (see the switch in feedback.py).
 
-A layout says which templates put the counts on the page, whether the per-card weekly table gets origin columns, and
-how to work out the numbers its templates need from what the report already has: the feedback and views report, the
-origins per card and week, and the distinct visitors per day (origins.py). Nothing here reads or stores anything
-more than those counts: no address, browser or referring page.
+A layout says which templates put the counts on the page and how to work out the numbers its templates need from
+what the report already has: the feedback and views report, the origins per card and week, and the distinct visitors
+per day (origins.py). Nothing here reads or stores anything more than those counts: no address, browser or referring
+page.
 """
 
 import collections
@@ -13,46 +13,12 @@ from . import origins
 from .views import week_start
 
 WHERE_BELOW = "Origins and daily visitors follow the tables."
-STRIP_DAYS = 14   # days in the small strip above the per-card table
-LINE_LIMIT = 3    # origins (and tags) a card shows in its row
 TOP_LIMIT = 5     # origins in the week summary
 
-# template: included after the weekly tables ("" for none); before: included above them; columns: the per-card
-# table gets origin columns; context: (report, origin_weeks, days) -> what the templates above need; where: the
-# sentence of the page's introduction that says where the counts are.
-Layout = collections.namedtuple("Layout", "template before columns context where",
-                                defaults=("", False, None, WHERE_BELOW))
-
-
-def newest_first_to_strip(days, limit=STRIP_DAYS):
-    """The last `limit` counted days, oldest first, for a strip read from left to right."""
-    return list(reversed(days[:limit]))
-
-
-# --------------------------------------------------------------------------- origin columns per card
-
-def origin_columns_per_card():
-    """The per-card weekly table gains the top origins, the tags and (when kept) the crawlers' count as columns, and
-    the daily visitors go in a small strip above it; no section follows the tables."""
-    return Layout("", before="_report_strip.html", columns=True, context=origin_columns_context,
-                  where="Each card's top origins and tags are columns of its row, and the visitors of the last days are in the strip above.")
-
-
-def origin_columns_context(report, origin_weeks, days):
-    """For each (week, card slug): the top origins (with the 'none sent' line, when counted), the top tags and the
-    crawlers' count; and the strip of days. A week that has origins but no row in the weekly table is not shown."""
-    index = {}
-    for w in origin_weeks:
-        for c in w["cards"]:
-            lines = c["lines"]
-            named = [(l["name"], l["views"]) for l in lines if l["kind"] == origins.ORIGIN][:LINE_LIMIT]
-            none = [(l["name"], l["views"]) for l in lines if l["kind"] == origins.NONE]
-            index[(w["week_start"], c["slug"])] = {
-                "origins": named + none,
-                "tags": [(l["name"], l["views"]) for l in lines if l["kind"] == origins.TAG][:LINE_LIMIT],
-                "crawlers": sum(l["views"] for l in lines if l["kind"] == origins.CRAWLER),
-            }
-    return {"origin_index": index, "strip": newest_first_to_strip(days)}
+# template: included after the weekly tables ("" for none); before: included above them; context:
+# (report, origin_weeks, days) -> what the templates above need; where: the sentence of the page's introduction that
+# says where the counts are.
+Layout = collections.namedtuple("Layout", "template before context where", defaults=("", False, None, WHERE_BELOW))
 
 
 # --------------------------------------------------------------------------- summary then detail

@@ -13,16 +13,12 @@ counted and nothing about the visitors is kept with these counts. A dash means n
   {% for key, label in kinds %}{{ label }} {{ w.totals.get(key, 0) }}{{ ', ' if not loop.last }}{% endfor %}.
   {{ w.views }} {{ W.unit }} view{{ '' if w.views == 1 else 's' }} counted.</p>
 <table class="rows weekly">
-  <thead><tr><th>{{ W.Unit }}</th>{% for key, label in kinds %}<th>{{ label }}</th>{% endfor %}<th>All entries</th><th>Views</th>{% if layout.columns %}<th>Top origins</th><th>Tags</th>{% if crawler_label %}<th>Crawlers and link previews</th>{% endif %}{% endif %}</tr></thead>
+  <thead><tr><th>{{ W.Unit }}</th>{% for key, label in kinds %}<th>{{ label }}</th>{% endfor %}<th>All entries</th><th>Views</th></tr></thead>
   <tbody>
   {% for c in w.cards %}
   <tr><td>{% if c.slug %}<a href="{{ W.url(c.slug) }}">{{ c.title }}</a>{% else %}{{ c.title }}{% endif %}</td>
     {% for key, label in kinds %}<td class="num">{{ c.counts.get(key, 0) }}</td>{% endfor %}
-    <td class="num">{{ c.total }}</td><td class="num">{{ c.views if c.views is not none else ('' if not c.slug else '-') }}</td>
-    {% if layout.columns %}{% set o = layout_data.origin_index.get((w.week_start, c.slug)) %}
-    <td>{% if o %}{% for name, n in o.origins %}{{ name }} ({{ n }}){{ ', ' if not loop.last }}{% endfor %}{% endif %}</td>
-    <td>{% if o %}{% for name, n in o.tags %}{{ name }} ({{ n }}){{ ', ' if not loop.last }}{% endfor %}{% endif %}</td>
-    {% if crawler_label %}<td class="num">{{ o.crawlers if o else '' }}</td>{% endif %}{% endif %}</tr>
+    <td class="num">{{ c.total }}</td><td class="num">{{ c.views if c.views is not none else ('' if not c.slug else '-') }}</td></tr>
   {% endfor %}
   </tbody>
 </table>

@@ -33,7 +33,7 @@ PLACEMENT = traits.Trait("where-the-form-sits-on-a-card", "WHERE_THE_FORM_SITS_O
                          traits.EACH_REQUEST)
 OUTLET = traits.Trait("outlet", "OUTLET", "on", traits.EACH_REQUEST)
 REPLY_METHOD = traits.Trait("reply-method", "REPLY_METHOD", "on", traits.EACH_REQUEST)
-LAYOUT = traits.Trait("how-the-report-lays-out-counts", "HOW_THE_REPORT_LAYS_OUT_COUNTS", "sections-below-existing",
+LAYOUT = traits.Trait("how-the-report-lays-out-counts", "HOW_THE_REPORT_LAYS_OUT_COUNTS", "summary-then-detail",
                       traits.EACH_REQUEST)
 
 
@@ -196,7 +196,6 @@ Layout = report_layouts.Layout  # the templates, columns and numbers that put th
 def report_layout(request):
     """The dispatch: where the origin and daily visitor counts go on the weekly report."""
     return traits.dispatch(LAYOUT, request, {"sections-below-existing": sections_below_existing,
-                                             "origin-columns-per-card": report_layouts.origin_columns_per_card,
                                              "summary-then-detail": report_layouts.summary_then_detail})
 
 

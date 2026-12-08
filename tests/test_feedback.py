@@ -357,12 +357,8 @@ class OriginParsing(unittest.TestCase):
 class OriginOptionCode(unittest.TestCase):
     def test_each_option_of_the_origin_and_report_switches(self):
         self.assertEqual(origins.none_sent_line(), "none sent")
-        self.assertIsNone(origins.none_dropped())
         self.assertEqual(origins.crawlers_own_line(), "crawlers and link previews")
-        self.assertIsNone(origins.crawlers_dropped())
         self.assertEqual(feedback.sections_below_existing(), feedback.Layout("_report_sections.html"))
-        self.assertEqual(report_layouts.origin_columns_per_card().before, "_report_strip.html")
-        self.assertTrue(report_layouts.origin_columns_per_card().columns)
         self.assertEqual(report_layouts.summary_then_detail().before, "_report_summary.html")
         self.assertEqual(report_layouts.summary_then_detail().template, "_report_sections.html")
 
@@ -421,53 +417,6 @@ class DailyCounts(unittest.TestCase):
                 self.assertEqual(conn.execute("SELECT count(*) AS n FROM daily_visitors").fetchone()["n"], 1)
             self.assertEqual(rows, {("crawler", "crawlers and link previews"): 2, ("origin", "example.com"): 1})
 
-    def test_a_line_with_no_label_is_not_counted(self):
-        day = datetime.date(2025, 3, 10)
-        with temp_database():
-            db.migrate()
-            with db.session(write=True) as conn:
-                pid = insert_pairing(conn, pairing_row("card-a", status="approved"))
-            origins.record_visit("203.0.113.5", "Safari", [("none", "")], pid, none_label=None, today=day)
-            origins.record_visit("198.51.100.1", "Googlebot/2.1", [], pid, crawler_label=None, today=day)
-            with db.session() as conn:
-                self.assertEqual(conn.execute("SELECT count(*) AS n FROM origin_counts").fetchone()["n"], 0)
-            self.assertEqual(self.counts(), {(day, "visitors"): 1})
-
-    def test_dropped_crawlers_are_in_none_of_the_counts(self):
-        day = datetime.date(2025, 3, 10)
-        with temp_database():
-            db.migrate()
-            with db.session(write=True) as conn:
-                pid = insert_pairing(conn, pairing_row("card-a", status="approved"))
-            label = origins.crawlers_dropped()
-            for bot in ("Mozilla/5.0 (compatible; Googlebot/2.1)", "facebookexternalhit/1.1"):
-                origins.record_visit("198.51.100.1", bot, [("origin", "example.com"), ("tag", "chat")], pid,
-                                     crawler_label=label, today=day)
-                origins.record_visit("198.51.100.1", bot, [], crawler_label=label, today=day)
-            origins.record_visit("203.0.113.5", "Safari", [("origin", "example.com")], pid, crawler_label=label,
-                                 today=day)
-            with db.session() as conn:
-                rows = {(r["kind"], r["name"]): r["views"] for r in conn.execute("SELECT * FROM origin_counts")}
-                hashes = conn.execute("SELECT count(*) AS n FROM daily_visitors").fetchone()["n"]
-            self.assertEqual(rows, {("origin", "example.com"): 1})
-            self.assertEqual(hashes, 1)
-            self.assertEqual(self.counts(), {(day, "visitors"): 1})
-
-    def test_dropped_leaves_arrivals_with_no_origin_out_but_keeps_named_ones(self):
-        day = datetime.date(2025, 3, 10)
-        with temp_database():
-            db.migrate()
-            with db.session(write=True) as conn:
-                pid = insert_pairing(conn, pairing_row("card-a", status="approved"))
-            label = origins.none_dropped()
-            origins.record_visit("203.0.113.5", "Safari", [("none", "")], pid, none_label=label, today=day)
-            origins.record_visit("203.0.113.6", "Safari", [("origin", "example.com"), ("tag", "chat")], pid,
-                                 none_label=label, today=day)
-            with db.session() as conn:
-                rows = {(r["kind"], r["name"]): r["views"] for r in conn.execute("SELECT * FROM origin_counts")}
-            self.assertEqual(rows, {("origin", "example.com"): 1, ("tag", "chat"): 1})
-            self.assertEqual(self.counts(), {(day, "visitors"): 2})
-
 
 class OriginsOnPages(FeedbackCase):
     def origin_rows(self, pairing_id):
@@ -504,9 +453,7 @@ class OriginsOnPages(FeedbackCase):
             self.anon.get(url, params={"from": "bad tag!"})
             rows = self.origin_rows(card["id"])
         expected = {("origin", "example.org"): 1, ("tag", "mailing_1"): 1}
-        none_line = origins.no_origin_line(None)  # the arrivals with no origin are a line only when the switch keeps one
-        if none_line:
-            expected[("none", none_line)] = 2
+        expected[("none", origins.none_sent_line())] = 2
         self.assertEqual(rows, expected)
         with db.session() as conn:
             self.assertNotIn("story", repr(conn.execute("SELECT * FROM origin_counts").fetchall()))
@@ -518,12 +465,8 @@ class OriginsOnPages(FeedbackCase):
         with self.as_real_card(card):
             self.anon.get(url, headers={"user-agent": "facebookexternalhit/1.1", "referer": "https://example.com/"})
             rows = self.origin_rows(card["id"])
-        if origins.crawler_line(None):  # a crawler is on a line only when the switch keeps one
-            self.assertEqual(rows, {("crawler", "crawlers and link previews"): 1})
-            self.assertGreaterEqual(self.visitors_today().get("crawlers", 0), 1)
-        else:
-            self.assertEqual(rows, {})
-            self.assertEqual(self.visitors_today().get("crawlers", 0), 0)
+        self.assertEqual(rows, {("crawler", origins.crawlers_own_line()): 1})
+        self.assertGreaterEqual(self.visitors_today().get("crawlers", 0), 1)
         self.assertEqual(self.visitors_today().get("visitors", 0), before)
 
     def test_the_maintainer_is_never_counted(self):
@@ -560,7 +503,7 @@ class OriginsOnPages(FeedbackCase):
         for needle in ("<th>Views</th>", "Origins per pairing and week", "Distinct visitors per day",
                        "<th>Distinct visitors</th>"):
             self.assertIn(needle, page)
-        self.assertEqual("<th>Crawlers and link previews</th>" in page, bool(origins.crawler_line(None)))
+        self.assertIn("<th>Crawlers and link previews</th>", page)
         self.assertLess(page.index("<th>Views</th>"), page.index("Origins per pairing and week"))
         self.assertLess(page.index("Origins per pairing and week"), page.index("Distinct visitors per day"))
 
@@ -585,15 +528,6 @@ class ReportLayoutNumbers(unittest.TestCase):
             with db.session() as conn:
                 return origins.weekly_origins(conn), origins.daily_visitors(conn)
 
-    def test_origin_columns_hold_each_cards_top_origins_tags_and_crawlers(self):
-        origin_weeks, days = self.report_numbers()
-        data = report_layouts.origin_columns_context([], origin_weeks, days)
-        monday = datetime.date(2025, 3, 10)
-        self.assertEqual(data["origin_index"][(monday, "card-a")],
-                         {"origins": [("example.org", 2), ("none sent", 1)], "tags": [("chat", 1)], "crawlers": 1})
-        self.assertEqual(data["origin_index"][(monday, "card-b")]["origins"], [("example.net", 1)])
-        self.assertEqual([d["day"] for d in data["strip"]], [datetime.date(2025, 3, 3), self.DAY])
-
     def test_the_summary_adds_the_newest_weeks_visitors_and_top_origins_without_crawlers(self):
         origin_weeks, days = self.report_numbers()
         s = report_layouts.summary_context([], origin_weeks, days)["summary"]
@@ -609,16 +543,6 @@ class ReportLayoutNumbers(unittest.TestCase):
 class ReportLayoutPages(FeedbackCase):
     """Each layout put on the page directly, so these pass whichever layout the environment chooses."""
 
-    def test_the_origin_columns_layout_puts_columns_and_a_strip_in_the_report(self):
-        self.send()
-        self.anon.get("/", headers={"user-agent": "Safari/17 layout"})
-        with mock.patch.object(feedback, "report_layout", lambda request: report_layouts.origin_columns_per_card()):
-            page = self.admin.get("/review/feedback/weekly").text
-        for needle in ("<th>Top origins</th>", "<th>Tags</th>", "Distinct visitors per day", "<th>Views</th>"):
-            self.assertIn(needle, page)
-        self.assertNotIn("Origins per", page)
-        self.assertLess(page.index("Distinct visitors per day"), page.index("<th>Views</th>"))
-
     def test_the_summary_layout_opens_the_report_and_keeps_the_detail(self):
         self.send()
         self.anon.get("/", headers={"user-agent": "Safari/17 layout"})
@@ -627,6 +551,5 @@ class ReportLayoutPages(FeedbackCase):
         for needle in ("Week summary", "<th>Views</th>", "Origins per pairing and week", "Distinct visitors per day"):
             self.assertIn(needle, page)
         self.assertLess(page.index("Week summary"), page.index("<th>Views</th>"))
-        self.assertNotIn("<th>Top origins</th><th>Tags</th>", page)
 
 

@@ -2,10 +2,9 @@
 
 For each card and week the site counts the host of the page that linked to it (never the full address), a ?from=
 tag a link may carry, and the arrivals that sent neither. For each day it counts the distinct visitors of the card
-pages and the front page. Two switches are Traits (see traits.py), each with its dispatch here: whether arrivals that
-sent no origin are counted on a line of their own, and whether requests from known crawlers and link previews are
-counted on a line of their own or not at all. Both come first in the order of a request: a crawler is told apart before anything
-else is counted, and is kept out of the visitor and origin lines.
+pages and the front page. Arrivals that sent no origin are counted on a line of their own, and so are requests from
+known crawlers and link previews: a crawler is told apart before anything else is counted, and is kept out of the
+visitor and origin lines.
 
 Privacy: no address, browser or referring page is stored. A visitor exists only as a hash of address, browser and a
 random salt of the day; the day's hashes and salt are deleted when the day is over and only the day's count stays.
@@ -16,7 +15,7 @@ import re
 import secrets
 import urllib.parse
 
-from . import db, traits
+from . import db
 from .views import week_start
 
 SEEDED = "seed"  # cards the seed wrote are fictional: their visits are not counted per card
@@ -30,10 +29,6 @@ TAG_PATTERN = re.compile(r"[a-z0-9_-]{1,%d}" % TAG_MAX)
 HOST_PATTERN = re.compile(r"[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?")
 DAYS_REPORTED = 60
 
-NO_ORIGIN = traits.Trait("arrivals-with-no-origin", "ARRIVALS_WITH_NO_ORIGIN", "own-line", traits.EACH_REQUEST)
-CRAWLERS_TRAIT = traits.Trait("crawlers-and-link-previews", "CRAWLERS_AND_LINK_PREVIEWS", "own-line",
-                              traits.EACH_REQUEST)
-
 # Names a crawler or link preview gives itself in its User-Agent (matched without regard to case).
 KNOWN_CRAWLERS = (
     "googlebot", "google-inspectiontool", "storebot-google", "adsbot-google", "mediapartners-google", "bingbot",
@@ -46,34 +41,16 @@ KNOWN_CRAWLERS = (
     "uptimerobot", "pingdom", "statuscake", "crawler", "spider")
 
 
-# --------------------------------------------------------------------------- the switches
-
-def no_origin_line(request):
-    """The dispatch: the label of the line that counts arrivals with no referrer and no tag, or None to count none."""
-    return traits.dispatch(NO_ORIGIN, request, {"own-line": none_sent_line, "dropped": none_dropped})
-
+# --------------------------------------------------------------------------- the lines of their own
 
 def none_sent_line():
+    """The label of the line that counts arrivals with no referrer and no tag."""
     return NONE_SENT
 
 
-def none_dropped():
-    """No line: arrivals with no referrer and no tag are not recorded, so only named sites and tags appear."""
-    return None
-
-
-def crawler_line(request):
-    """The dispatch: the label of the line that counts crawlers and link previews, or None to count none."""
-    return traits.dispatch(CRAWLERS_TRAIT, request, {"own-line": crawlers_own_line, "dropped": crawlers_dropped})
-
-
 def crawlers_own_line():
+    """The label of the line that counts crawlers and link previews."""
     return CRAWLER_LINE
-
-
-def crawlers_dropped():
-    """No line: requests from known crawlers and link previews are not recorded in any of the new counts."""
-    return None
 
 
 # --------------------------------------------------------------------------- reading a request
@@ -158,27 +135,25 @@ def bump_origin(conn, pairing_id, monday, kind, name):
                  (pairing_id, monday, kind, name))
 
 
-def record_visit(address, agent, lines, pairing_id=None, none_label=NONE_SENT, crawler_label=CRAWLER_LINE, today=None):
+def record_visit(address, agent, lines, pairing_id=None, today=None):
     """Counts one reader's visit of a card page (pairing_id given, with the lines of arrival_lines) or of the front
     page. A crawler goes on the crawlers' line only. Anyone else is counted once a day as a distinct visitor and,
-    for a card, once on each of the arrival's lines. A label of None leaves that line uncounted."""
+    for a card, once on each of the arrival's lines."""
     day = today or db.today()
     with db.session(write=True) as conn:
         roll_over(conn, day)
         if is_crawler(agent):
-            if crawler_label:
-                bump_daily(conn, day, CRAWLERS)
-                if pairing_id is not None:
-                    bump_origin(conn, pairing_id, week_start(day), CRAWLER, crawler_label)
+            bump_daily(conn, day, CRAWLERS)
+            if pairing_id is not None:
+                bump_origin(conn, pairing_id, week_start(day), CRAWLER, crawlers_own_line())
             return
         digest = visitor_hash(day_salt(conn, day), address, agent)
         if conn.execute("INSERT OR IGNORE INTO daily_visitors (day, hash) VALUES (?, ?)", (day, digest)).rowcount:
             bump_daily(conn, day, VISITORS)
         for kind, name in (lines if pairing_id is not None else ()):
             if kind == NONE:
-                name = none_label
-            if name:
-                bump_origin(conn, pairing_id, week_start(day), kind, name)
+                name = none_sent_line()
+            bump_origin(conn, pairing_id, week_start(day), kind, name)
 
 
 def count_visit(request, address, pairing=None):
@@ -188,7 +163,7 @@ def count_visit(request, address, pairing=None):
     card = pairing["id"] if pairing is not None and pairing["source"] != SEEDED else None
     lines = arrival_lines(request.headers.get("referer"), request.query_params.get("from"),
                           request.url.hostname) if card is not None else []
-    record_visit(address, agent, lines, card, none_label=no_origin_line(request), crawler_label=crawler_line(request))
+    record_visit(address, agent, lines, card)
 
 
 def purge_finished_days():

@@ -4,14 +4,14 @@
 <p class="lede">{{ s.label }}: {{ s.week_start }} to {{ s.week_end }}, the newest week with counts. Visitors are different readers of the
 {{ W.units }} and the front page, counted once a day (UTC) and added over the days, so a reader who comes back on another day is counted
 again; nobody is followed from one day to the next. Top origins are the hosts of the pages that linked to a {{ W.unit }} (never the full
-address), <code>?from=</code> tags{% if none_label %} and the "{{ none_label }}" arrivals{% endif %}, over all {{ W.units }}.
-{% if crawler_label %}Crawlers and link previews are counted apart.{% else %}Crawlers and link previews are not recorded.{% endif %}</p>
-<p>{{ s.visitors }} visitor{{ '' if s.visitors == 1 else 's' }} this week{% if crawler_label %}; {{ s.crawlers }} request{{ '' if s.crawlers == 1 else 's' }} from crawlers and link previews{% endif %}.</p>
+address), <code>?from=</code> tags and the "{{ none_label }}" arrivals, over all {{ W.units }}.
+Crawlers and link previews are counted apart.</p>
+<p>{{ s.visitors }} visitor{{ '' if s.visitors == 1 else 's' }} this week; {{ s.crawlers }} request{{ '' if s.crawlers == 1 else 's' }} from crawlers and link previews.</p>
 <table class="rows weekly strip">
   <thead><tr><th></th>{% for d in s.strip %}<th>{{ d.day }}</th>{% endfor %}</tr></thead>
   <tbody>
   <tr><th>Distinct visitors</th>{% for d in s.strip %}<td class="num">{{ d.visitors }}</td>{% endfor %}</tr>
-  {% if crawler_label %}<tr><th>Crawlers and link previews</th>{% for d in s.strip %}<td class="num">{{ d.crawlers }}</td>{% endfor %}</tr>{% endif %}
+  <tr><th>Crawlers and link previews</th>{% for d in s.strip %}<td class="num">{{ d.crawlers }}</td>{% endfor %}</tr>
   </tbody>
 </table>
 {% if s.top %}

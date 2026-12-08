@@ -385,7 +385,7 @@ def create_app():
         extra = layout.context(weeks, origin_weeks, days) if layout.context else {}
         return render(request, "feedback_weekly.html", weeks=weeks, kinds=feedback.KINDS, layout_data=extra,
                       layout=layout, origin_weeks=origin_weeks, days=days,
-                      none_label=origins.no_origin_line(request), crawler_label=origins.crawler_line(request))
+                      none_label=origins.none_sent_line(), crawler_label=origins.crawlers_own_line())
 
     # ------------------------------------------------------------------ the priority form
 
