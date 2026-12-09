@@ -23,7 +23,7 @@
 - (unverified) Sonoma's 2026 Chair: one roster note names Hermosillo (Chair) and Coursey (Vice Chair), Wikipedia's undated page names Coursey (Chair) and Hopkins (Chair Pro Tem); the county Board page read does not say.
 - (unverified) Vice Mayor Yajing Zhang in Fremont comes from the council's IQM2 page and Wikipedia; the fremont.gov council page found is two years old.
 - (my reading) Palo Alto stopped producing verbatim transcripts around 2018 to 2020, inferred from minutes that discuss eliminating them.
-- (my reading) The ranking in `jurisdiction-coverage.md` weighs five tests equally; a different weighting (for example donor money per official) could reorder ranks 1 and 2.
+- The ranking in `jurisdiction-coverage.md` puts San Jose first for its city-published caption transcripts, ahead of Oakland's money route.
 
 ## Questions for people
 
