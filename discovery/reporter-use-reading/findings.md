@@ -18,7 +18,7 @@ That last answer is not a reading: it gives no figure, and it does not say the r
 2. **No reporter signal of any kind is known.** No entry naming an outlet, no reply method left, no correction, no request, no story citing the site. The only entries that look like reporter feedback are the fictional demo entries `pairing_site/seed.py` writes (a request to be told of new cards, an outlet "Hoodline"); the weekly report leaves them out of its counts (`pairing_site/migrations/004_origins.sql`). They are not evidence of anything and must not be read as a request for tracking suggestions.
 3. **What reporters want next is not found.** No reporter has said anything, so whether tracking suggestions are what they need is unanswered, as is what they miss. The maintainer's own reason for broadening to the whole Bay Area (too few pairings) is a statement about the site's coverage, not a reporter's ask (my reading).
 4. **Outreach has been none, so every arrival so far is unasked.** Arrivals under a `?from=` tag are expected to be absent: the maintainer allowed the tag, but has handed out no link carrying one (my reading; the report was not read). The key result can count only unasked visits until a link is handed out; whether it should ever count outreach arrivals is a choice for later (`open-questions.md`).
-5. **What counts as a reporter is unsettled, and the maintainer wants it left open.** Asked which of the four candidate signs to count (an entry naming an outlet; an entry leaving a way to reply; a visit from a news site; a visit carrying a tag from a handed-out link), the maintainer "is not sure yet". `what-counts-as-a-reporter.md` sets out what each candidate would count in the site's data, without choosing.
+5. **The key result counts Quid Pro Quote users, whatever their role.** The maintainer: "Let's just frame all of this about Quid Pro Quote users regardless of their role. It's built for reporters so that is close enough... we may need to adjust KRs accordingly." No sign of being a reporter (an entry naming an outlet; an entry leaving a way to reply; a visit from a news site; a visit carrying a tag from a handed-out link) is needed to count someone. Those signs stay in the site's data as descriptions of who arrived, not as a test for counting; `what-counts-as-a-reporter.md` sets out what each shows. Key results written for reporters will need adjusting to count users (the maintainer's words).
 6. **Broadening to the Bay Area changes what "views per card" compares.** The set of cards will change, so per-card counts from before and after are different populations; the sheet keeps every week's figures as the report gives them and adds no totals across weeks (my reading).
 
 ## By charter question
@@ -26,16 +26,16 @@ That last answer is not a reading: it gives no figure, and it does not say the r
 1. **Four complete weeks of views per card, arrival sites, link tags, daily visitors, feedback entries: not found.** Not yet possible, and the report has not been read (`counting-sheet.md`).
 2. **Whether any reporter wrote in, corrected a card or cited the site: answered, none did.** The maintainer's answer. What they would ask for or miss: not found, nobody has said (`counting-sheet.md`).
 3. **Channels used and what arrived under each tag: answered.** None used, so no tag has an arrival to read (`counting-sheet.md`).
-4. **What counts as a reporter: not settled.** The maintainer is not sure; candidates and what each needs are in `what-counts-as-a-reporter.md`.
+4. **What counts as a reporter: answered, any Quid Pro Quote user.** The maintainer frames the counting about users regardless of their role, taking the site's being built for reporters as close enough. What each sign (outlet named, reply method left, news-site arrival, tagged arrival) shows in the data is in `what-counts-as-a-reporter.md`.
 
 ## What would let a key result be written
 
-Nothing here is a baseline. A reading of at least four complete weeks (to 10 January 2027 for all five measures) would give the first figures, but with no outreach and no reporter known it is likely to show small numbers and no reporter (my reading). A key result needs: a definition of reporter from the maintainer; a decision on whether outreach arrivals count; and a reading taken as `counting-sheet.md` describes.
+Nothing here is a baseline. A reading of at least four complete weeks (to 10 January 2027 for all five measures) would give the first figures, but with no outreach and no reporter known it is likely to show small numbers and no reporter-identified entry (my reading). A key result needs: its wording adjusted from reporters to users (the maintainer's words); a decision on whether outreach arrivals count; and a reading taken as `counting-sheet.md` describes.
 
 ## Files
 
 - `counting-sheet.md`: weekly sheet W49 to 2027-W01 with every cell marked *not read*, story log, and how to take the reading.
-- `what-counts-as-a-reporter.md`: the four candidate definitions, what each counts and misses in the site's data.
+- `what-counts-as-a-reporter.md`: the four signs of being a reporter, what each shows and misses in the site's data, and that users of any role count.
 - `open-questions.md`: what was not found, what remains for the maintainer, what is unverified.
 
 Earlier readings this builds on: `../reporter-needs-reading/` (outreach channels, what the site records, interview record) and `../early-reader-value-reading/` (candidate signs and counting rules).

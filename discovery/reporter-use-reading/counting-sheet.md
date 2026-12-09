@@ -17,7 +17,7 @@ Cards the seed wrote and the maintainer's own visits are left out of the per-car
 
 ## Weekly sheet
 
-| Week (Mon to Sun) | State on 8 Dec 2026 | Views per card | Arrival sites per card | Link tags per card | Distinct visitors per day | Feedback entries (corrections / requests / other) | From a self-identified reporter |
+| Week (Mon to Sun) | State on 8 Dec 2026 | Views per card | Arrival sites per card | Link tags per card | Distinct visitors per day | Feedback entries (corrections / requests / other) | Entries naming an outlet or leaving a reply method |
 |---|---|---|---|---|---|---|---|
 | 2026-W49 (30 Nov to 6 Dec) | Complete; feedback and views from 3 Dec only | not read | no counting | no counting | no counting | not read | not read |
 | 2026-W50 (7 to 13 Dec) | Open; origins and daily counts began part-way | not read | not read | not read | not read | not read | not read |

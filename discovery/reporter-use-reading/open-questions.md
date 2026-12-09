@@ -9,10 +9,10 @@
 
 ## For the maintainer
 
-- **What counts as a reporter for the key result?** Not sure yet (`what-counts-as-a-reporter.md`). It decides whether the key result reads feedback entries, arrivals from news sites, arrivals under a tag, or a mix.
+- **How should the key results be adjusted to count users rather than reporters?** The maintainer: "Let's just frame all of this about Quid Pro Quote users regardless of their role. It's built for reporters so that is close enough... we may need to adjust KRs accordingly." Which measures then stand in for use (views, distinct visitors per day, feedback entries) is not said (`what-counts-as-a-reporter.md`). My reading: no sign of being a reporter is needed to count a user.
 - **Will outreach ever take place, and should arrivals from it count?** "None: I have not reached out to any reporter." Whether you will, and through which channel (`../reporter-needs-reading/outreach-channels.md`), is not said; with none, the key result can count unasked visits only.
 - **Who takes the reading, and when?** With the move to the whole Bay Area, the card set will change. The report is read by the maintainer (admin token); the earliest four complete weeks of all five measures end on 10 January 2027.
-- **Should the report list which origin hosts are news sites?** Without such a list, "a visit from a news site" cannot be counted from the report.
+- **Should the report list which origin hosts are news sites?** Only if news-site arrivals are to be described separately; counting users does not need it.
 
 ## What would settle the rest
 
