@@ -3,3 +3,5 @@ service: app
 test_command: python -m unittest discover -s tests
 startup_timeout: 120
 seed_command: python -m pairing_site.seed --reset
+results_command: python discovery/bay-area-campaign-finance-survey/survey.py
+comparable_output: discovery/bay-area-campaign-finance-survey/results.md

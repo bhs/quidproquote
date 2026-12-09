@@ -2,7 +2,7 @@ services:
   app:
     build:
       context: ..
-      dockerfile: discovery/person-labelled-matching-check/Dockerfile
+      dockerfile: discovery/bay-area-campaign-finance-survey/Dockerfile
     environment:
       DATABASE_PATH: /data/pairing.db
       ADMIN_TOKEN: demo-admin-token
