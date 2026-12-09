@@ -1,10 +1,10 @@
 {% extends "base.html" %}
-{% block title %}Dropped pairs{% endblock %}
+{% block title %}Dropped {{ W.units }}{% endblock %}
 {% block content %}
-<h1>Dropped pairs</h1>
-<p class="lede">Pairs that did not reach the queue, each with the reason. The AI filter drops a pair that shares only topic
+<h1>Dropped {{ W.units }}</h1>
+<p class="lede">{{ W.Units }} that did not reach the queue, each with the reason. The AI filter drops a {{ W.unit }} that shares only topic
 words with the donor's priority, or whose positions oppose, or whose words do not read as an official speaking.
-Pairs dropped by an earlier hand reading say so.</p>
+{{ W.Units }} dropped by an earlier hand reading say so.</p>
 {% for r in rows %}
 <article class="dropped" id="dropped-{{ r.id }}">
   <h2>{{ r.official }} &times; {{ r.donor_name }}

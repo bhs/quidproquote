@@ -14,7 +14,7 @@ import html
 import re
 import sys
 
-from . import db, pipeline, sources  # noqa: F401
+from . import db, pipeline, sources, wording  # noqa: F401
 
 import fmap_lib as fl  # noqa: E402
 import pairing_cards as pc  # noqa: E402
@@ -24,13 +24,14 @@ ACTOR = "spot check"
 
 def problems(conn, row, rows_cache=None):
     """Sentences saying how the card of this pairing row differs from the stored transcript; empty when it passes."""
+    unit = wording.current().unit
     card = row["card"] or {}
     quote = (card.get("quote") or {}).get("text")
     if not isinstance(quote, str) or not quote:
-        return ["the card has no quote text"]
+        return ["the %s has no quote text" % unit]
     out = []
     if quote != row["quote_text"]:
-        out.append("the card's quote is not the quote text stored with the pairing")
+        out.append("the %s's quote is not the quote text stored with it" % unit)
     cache = rows_cache if rows_cache is not None else {}
     if row["meeting_id"] not in cache:
         meeting = conn.execute("SELECT captions FROM meetings WHERE id = ?", (row["meeting_id"],)).fetchone()
@@ -54,6 +55,7 @@ def problems(conn, row, rows_cache=None):
 
 def run(requeue=True, out=sys.stdout):
     """Checks every published and waiting card. Returns [(slug, status, [problems])] for the cards that fail."""
+    words = wording.current()
     failed = []
     with db.session(write=requeue) as conn:
         cache = {}
@@ -66,12 +68,12 @@ def run(requeue=True, out=sys.stdout):
             if requeue and row["status"] == "approved":
                 conn.execute("UPDATE pairings SET status = 'pending', recording_checked = 0, recording_checked_at = NULL, "
                              "published_at = NULL, decided_at = NULL WHERE id = ?", (row["id"],))
-                db.audit(conn, ACTOR, "spot check failed: card hidden and requeued", row["id"], "; ".join(found))
+                db.audit(conn, ACTOR, "spot check failed: %s hidden and requeued" % words.unit, row["id"], "; ".join(found))
         total = len(rows)
     for slug, status, found in failed:
         hidden = " (hidden and back in the review queue)" if requeue and status == "approved" else ""
         out.write("FAIL %s [%s]%s: %s\n" % (slug, status, hidden, "; ".join(found)))
-    out.write("Spot check: %d card%s checked, %d failed.\n" % (total, "" if total == 1 else "s", len(failed)))
+    out.write("Spot check: %d %s checked, %d failed.\n" % (total, words.unit if total == 1 else words.units, len(failed)))
     return failed
 
 

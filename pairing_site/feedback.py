@@ -3,7 +3,8 @@ weekly report.
 
 Three switches of the form are Traits (see traits.py), each with its dispatch here: where the form sits on a card,
 and whether the optional outlet and reply-method fields are offered. The numbers of views the weekly report shows
-are counted in views.py. Nothing here sends an email or stores who the sender was.
+are counted in views.py and the origins and daily visitors in origins.py; a fourth switch, how the report lays out
+those counts, has its dispatch here. Nothing here sends an email or stores who the sender was.
 """
 
 import collections
@@ -11,7 +12,7 @@ import datetime
 import threading
 import time
 
-from . import auth, db, traits
+from . import auth, db, origins, report_layouts, traits, wording
 from .views import week_start
 
 KINDS = (("correction", "A correction"), ("request", "A request"), ("other", "Something else"))
@@ -32,6 +33,8 @@ PLACEMENT = traits.Trait("where-the-form-sits-on-a-card", "WHERE_THE_FORM_SITS_O
                          traits.EACH_REQUEST)
 OUTLET = traits.Trait("outlet", "OUTLET", "on", traits.EACH_REQUEST)
 REPLY_METHOD = traits.Trait("reply-method", "REPLY_METHOD", "on", traits.EACH_REQUEST)
+LAYOUT = traits.Trait("how-the-report-lays-out-counts", "HOW_THE_REPORT_LAYS_OUT_COUNTS", "summary-then-detail",
+                      traits.EACH_REQUEST)
 
 
 # --------------------------------------------------------------------------- where the form sits on a card
@@ -187,6 +190,20 @@ def decide(conn, feedback_id, status):
 
 # --------------------------------------------------------------------------- the weekly report
 
+Layout = report_layouts.Layout  # the templates, columns and numbers that put the origin and daily counts on the page
+
+
+def report_layout(request):
+    """The dispatch: where the origin and daily visitor counts go on the weekly report."""
+    return traits.dispatch(LAYOUT, request, {"sections-below-existing": sections_below_existing,
+                                             "summary-then-detail": report_layouts.summary_then_detail})
+
+
+def sections_below_existing():
+    """The views and feedback tables stay as they are; two sections follow them."""
+    return Layout("_report_sections.html")
+
+
 def iso_label(monday):
     year, week, _ = monday.isocalendar()
     return "%d-W%02d" % (year, week)
@@ -194,18 +211,22 @@ def iso_label(monday):
 
 def weekly_report(conn):
     """For each ISO week (Monday to Sunday, UTC) with feedback or counted views, newest first: the entries by kind
-    in total and per card (front-page feedback has no card) and the views per card where counted."""
+    in total and per card (front-page feedback has no card) and the views per card where counted. The seed's demo
+    feedback and the views of the cards it wrote are left out of every count."""
     titles = {r["id"]: (r["slug"], r["card"].get("title") or r["slug"])
               for r in conn.execute("SELECT id, slug, card FROM pairings")}
+    seeded = {r["id"] for r in conn.execute("SELECT id FROM pairings WHERE source = ?", (origins.SEEDED,))}
     weeks = {}
 
     def cell(monday, pairing_id):
         week = weeks.setdefault(monday, {"cards": {}})
         return week["cards"].setdefault(pairing_id, {"counts": collections.Counter(), "views": None})
 
-    for r in conn.execute("SELECT pairing_id, kind, created_at FROM feedback"):
+    for r in conn.execute("SELECT pairing_id, kind, created_at FROM feedback WHERE demo = 0"):
         cell(week_start(r["created_at"].date()), r["pairing_id"])["counts"][r["kind"]] += 1
     for r in conn.execute("SELECT pairing_id, week_start, views FROM page_views"):
+        if r["pairing_id"] in seeded:
+            continue
         cell(r["week_start"], r["pairing_id"])["views"] = r["views"]
 
     report = []
@@ -214,7 +235,7 @@ def weekly_report(conn):
         for pairing_id, c in weeks[monday]["cards"].items():
             totals.update(c["counts"])
             views += c["views"] or 0
-            slug, title = titles.get(pairing_id, (None, GENERAL if pairing_id is None else "Card %s" % pairing_id))
+            slug, title = titles.get(pairing_id, (None, GENERAL if pairing_id is None else "%s %s" % (wording.current().Unit, pairing_id)))
             cards.append({"slug": slug, "title": title, "counts": c["counts"], "total": sum(c["counts"].values()),
                           "views": c["views"]})
         cards.sort(key=lambda c: (-c["total"], -(c["views"] or 0), c["title"]))

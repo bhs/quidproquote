@@ -1,13 +1,13 @@
 """The pairing site: FastAPI with Jinja templates and HTMX.
 
 Public:  /               approved pairings as cards, filterable by official or donor (a little JavaScript)
-         /pairings/<slug>  one card at its own URL
+         /pairings/<slug>  one pairing at its own URL (another name for the unit moves the path and redirects this one)
          /status          the worker's summary as JSON
          /feedback        POST: a correction, request or comment, from a card page (tied to that card) or the front page
 Sign-in: /login           the ADMIN_TOKEN sets a signed session cookie
-Admin:   /review          cards held for review: approve (needs the recording check ticked) or reject, inline through HTMX;
-                          and cards published automatically: mark verified (same recording check) or unpublish
-         /review/dropped  pairs the AI filter dropped, with reasons
+Admin:   /review          pairings held for review: approve (needs the recording check ticked) or reject, inline through HTMX;
+                          and pairings published automatically: mark verified (same recording check) or unpublish
+         /review/dropped  pairings the AI filter dropped, with reasons
          /review/feedback  reader feedback: mark each entry acted on or dismissed; /review/feedback/weekly counts it by week
          /priority        add a donor's priority (own site or news report): the page is fetched and the pasted words must be on it
          /priority/<key>/edit  correct one: prefilled and checked against the page again; the old row goes to the log
@@ -29,7 +29,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from markupsafe import Markup
 
-from . import auth, config, db, feedback, logs, pipeline, priorities, sources, spotcheck, status, views  # noqa: F401  (sources: discovery libraries on the path)
+from . import auth, config, db, feedback, logs, origins, pipeline, priorities, sources, spotcheck, status, views, wording  # noqa: F401  (sources: discovery libraries on the path)
 
 import pairing_cards as pc  # noqa: E402
 
@@ -66,6 +66,7 @@ def create_app():
     async def lifespan(app):
         config.admin_token()  # a site nobody can sign in to is a misconfiguration
         db.migrate()
+        origins.purge_finished_days()
         yield
 
     app = FastAPI(title="Pairings", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
@@ -76,7 +77,7 @@ def create_app():
     templates.env.filters["quoted"] = quoted
     templates.env.globals.update(NEWS_KIND=priorities.NEWS, WHOSE_WORDS=priorities.WHOSE_WORDS, glance=pipeline.glance,
                                  FEEDBACK_KINDS=feedback.KINDS, FEEDBACK_AREAS=feedback.AREAS,
-                                 FEEDBACK_MESSAGE_MAX=feedback.MESSAGE_MAX)
+                                 FEEDBACK_MESSAGE_MAX=feedback.MESSAGE_MAX, words=wording.current)
 
     def admin(request):
         try:
@@ -85,7 +86,7 @@ def create_app():
             return False
 
     def render(request, name, status_code=200, **ctx):
-        ctx.update(is_admin=admin(request), now=datetime.datetime.now(datetime.timezone.utc))
+        ctx.update(is_admin=admin(request), now=datetime.datetime.now(datetime.timezone.utc), W=wording.current())
         return templates.TemplateResponse(request, name, ctx, status_code=status_code)
 
     def require_admin(request):
@@ -113,32 +114,53 @@ def create_app():
                 "fb_form": form or {}, "fb_error": error, "fb_slug": slug,
                 "fb_title": feedback.card_title(slug) if placement.own_page else ""}
 
+    def sender_of(request):
+        """Who a request comes from: the last hop of X-Forwarded-For (added by the nearest proxy) or the connection's
+        own address. The rate limit holds it in memory for its window and the visitor count only hashes it with the
+        day's salt; it is never stored."""
+        hop = request.headers.get("x-forwarded-for", "").split(",")[-1].strip()
+        return hop or (request.client.host if request.client else "unknown")
+
+    def count_visit(request, pairing=None):
+        """Counts a reader's visit of the front page or a card page; the maintainer's own visits are never counted."""
+        if admin(request) or origins.is_health_probe(request.headers.get("user-agent", "")):
+            return
+        try:
+            origins.count_visit(request, sender_of(request), pairing)
+        except Exception as exc:  # a visit that could not be counted never costs the reader the page
+            logs.emit("error", "visit origin not counted", error=str(exc) or type(exc).__name__)
+
     @app.get("/", response_class=HTMLResponse)
     def index(request: Request):
         with db.session() as conn:
             rows = conn.execute("SELECT id, slug, official, donor_name, card, published_at, recording_checked, "
                                 "recording_checked_at FROM pairings WHERE status = 'approved' "
                                 "ORDER BY published_at DESC, id").fetchall()
-        return render(request, "index.html", rows=rows,
-                      officials=sorted({r["official"] for r in rows}), donors=sorted({r["donor_name"] for r in rows}),
-                      **feedback_context(request))
+        response = render(request, "index.html", rows=rows,
+                          officials=sorted({r["official"] for r in rows}), donors=sorted({r["donor_name"] for r in rows}),
+                          **feedback_context(request))
+        count_visit(request)
+        return response
 
-    @app.get("/pairings/{slug}", response_class=HTMLResponse)
-    def pairing(request: Request, slug: str):
+    def pairing_page(request: Request, slug: str):
+        words = wording.current()
         with db.session() as conn:
             row = conn.execute("SELECT * FROM pairings WHERE slug = ?", (slug,)).fetchone()
         if not row or (row["status"] != "approved" and not admin(request)):
-            raise HTTPException(404, "No such pairing")
+            raise HTTPException(404, "No such %s" % words.unit)
         response = render(request, "pairing.html", row=row, **feedback_context(request, slug=row["slug"]))
         if not admin(request):  # the maintainer's own visits are never counted
             try:
                 views.weekly_tally_per_card(row["id"])
             except Exception as exc:  # a view that could not be counted never costs the reader the page
                 logs.emit("error", "card view not counted", error=str(exc) or type(exc).__name__)
+            count_visit(request, row)
         return response
 
+    app.add_api_route("/%s/{slug}" % wording.current().path, pairing_page, methods=["GET"], response_class=HTMLResponse)
+
     @app.get("/status")
-    def worker_status():
+    def worker_status(request: Request):
         try:
             return JSONResponse(status.current())
         except Exception as exc:
@@ -147,22 +169,16 @@ def create_app():
 
     # ------------------------------------------------------------------ reader feedback (public)
 
-    def sender_of(request):
-        """Who to count a submission against for the rate limit: the last hop of X-Forwarded-For (added by the nearest
-        proxy) or the connection's own address. It is held in memory for the window only, never stored."""
-        hop = request.headers.get("x-forwarded-for", "").split(",")[-1].strip()
-        return hop or (request.client.host if request.client else "unknown")
-
     @app.get("/feedback", response_class=HTMLResponse)
     def feedback_page(request: Request, card: str = ""):
         """The form on a page of its own, with the card's title above it. Where the form sits on the card page
         instead, this goes to that place."""
         slug = card.strip()[:200]
         if not feedback.placement(request).own_page:
-            return RedirectResponse(("/pairings/" + urllib.parse.quote(slug, safe="") if slug else "/") + "#feedback",
-                                    status_code=303)
+            return RedirectResponse((wording.current().url(urllib.parse.quote(slug, safe="")) if slug else "/")
+                                    + "#feedback", status_code=303)
         if slug and not feedback.card_title(slug):
-            raise HTTPException(404, "No such pairing")
+            raise HTTPException(404, "No such %s" % wording.current().unit)
         return render(request, "feedback.html", **feedback_context(request, slug=slug))
 
     @app.post("/feedback", response_class=HTMLResponse)
@@ -191,7 +207,7 @@ def create_app():
             if slug:
                 row = conn.execute("SELECT id FROM pairings WHERE slug = ? AND status = 'approved'", (slug,)).fetchone()
                 if not row:
-                    return refuse("That card is not available, so the message was not saved.", 422)
+                    return refuse("That %s is not available, so the message was not saved." % wording.current().unit, 422)
                 pairing_id = row["id"]
             feedback.save(conn, pairing_id, values)
         return thanks
@@ -251,28 +267,29 @@ def create_app():
         return render(request, "review.html", done=done, error=error, **ctx)
 
     def decide(request, pairing_id, action, checked, note):
-        """Records a decision: approve a held card, verify a published card against the recording, or reject (which
-        also unpublishes). Returns (row, error): error is a sentence when nothing was changed. The write lock is held
-        from the read of the row to the audit entry, so two decisions on one pairing cannot both apply."""
+        """Records a decision: approve a held pairing, verify a published pairing against the recording, or reject
+        (which also unpublishes). Returns (row, error): error is a sentence when nothing was changed. The write lock
+        is held from the read of the row to the audit entry, so two decisions on one pairing cannot both apply."""
+        unit = wording.current().unit
         with db.session(write=True) as conn:
             row = conn.execute("SELECT * FROM pairings WHERE id = ?", (pairing_id,)).fetchone()
             if not row:
-                raise HTTPException(404, "No such pairing")
+                raise HTTPException(404, "No such %s" % unit)
             if action == "verify":
                 if row["status"] != "approved":
-                    return row, "Only a published card can be marked verified; this pairing is %s." % row["status"]
+                    return row, "Only a published %s can be marked verified; this %s is %s." % (unit, unit, row["status"])
                 if row["recording_checked"]:
-                    return row, "This pairing was already verified against the recording."
+                    return row, "This %s was already verified against the recording." % unit
             elif action == "reject" and row["status"] == "approved":
-                pass  # unpublishes a card that was published
+                pass  # unpublishes a pairing that was published
             elif row["status"] != "pending":
-                return row, "This pairing was already %s." % row["status"]
+                return row, "This %s was already %s." % (unit, row["status"])
             if action in ("approve", "verify"):
                 if not checked:
                     return row, "Tick the recording check first: play the recording at the transcript time and confirm the words."
                 failed = spotcheck.problems(conn, row)
                 if failed:
-                    reason = "Not approved: the card's quote does not match the stored transcript (%s)." % "; ".join(failed)
+                    reason = "Not approved: the %s's quote does not match the stored transcript (%s)." % (unit, "; ".join(failed))
                     db.audit(conn, auth.ACTOR, "approval blocked by the spot check", pairing_id, "; ".join(failed))
                     return row, reason
                 stamp = db.now()
@@ -363,7 +380,12 @@ def create_app():
         require_admin(request)
         with db.session() as conn:
             weeks = feedback.weekly_report(conn)
-        return render(request, "feedback_weekly.html", weeks=weeks, kinds=feedback.KINDS)
+            origin_weeks, days = origins.weekly_origins(conn), origins.daily_visitors(conn)
+        layout = feedback.report_layout(request)
+        extra = layout.context(weeks, origin_weeks, days) if layout.context else {}
+        return render(request, "feedback_weekly.html", weeks=weeks, kinds=feedback.KINDS, layout_data=extra,
+                      layout=layout, origin_weeks=origin_weeks, days=days,
+                      none_label=origins.none_sent_line(), crawler_label=origins.crawlers_own_line())
 
     # ------------------------------------------------------------------ the priority form
 

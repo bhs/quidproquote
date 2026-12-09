@@ -1,0 +1,7 @@
+# Python and the local virtual environment used to run the scripts; not source.
+__pycache__/
+*.py[cod]
+.venv/
+
+# Written by run.py beside results.md; results.md is the single committed record of the measured figures.
+results.json

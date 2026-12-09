@@ -1,0 +1,667 @@
+{
+ "Ld146aba0": {
+  "pair": "52849@01:43:59|P083",
+  "kind": "labelled",
+  "proposed_by": [
+   "anchor",
+   "ai_judge"
+  ]
+ },
+ "L903d38cc": {
+  "pair": "52849@01:56:23|P058",
+  "kind": "random",
+  "proposed_by": []
+ },
+ "Laa506e43": {
+  "pair": "52849@01:07:44|P083",
+  "kind": "candidate",
+  "proposed_by": [
+   "anchor",
+   "ai_judge"
+  ]
+ },
+ "L4e43f975": {
+  "pair": "52800@00:15:56|P035",
+  "kind": "labelled",
+  "proposed_by": [
+   "keyword",
+   "keyword_phrase",
+   "ai_judge"
+  ]
+ },
+ "Ld60993e6": {
+  "pair": "52251@01:08:20|P022",
+  "kind": "random",
+  "proposed_by": []
+ },
+ "Lda6b663d": {
+  "pair": "52831@00:49:28|P036",
+  "kind": "candidate",
+  "proposed_by": [
+   "keyword_phrase",
+   "anchor",
+   "ai_judge"
+  ]
+ },
+ "L480c5f73": {
+  "pair": "52901@00:12:22|P074",
+  "kind": "random",
+  "proposed_by": []
+ },
+ "L3398921c": {
+  "pair": "51452@01:49:16|P060",
+  "kind": "labelled",
+  "proposed_by": [
+   "keyword",
+   "keyword_phrase",
+   "ai_judge"
+  ]
+ },
+ "L4f606f60": {
+  "pair": "52853@02:55:50|P104",
+  "kind": "labelled",
+  "proposed_by": [
+   "anchor",
+   "ai_judge"
+  ]
+ },
+ "Lba40ef3d": {
+  "pair": "52816@00:09:19|P069",
+  "kind": "candidate",
+  "proposed_by": [
+   "anchor"
+  ]
+ },
+ "L1574b8d0": {
+  "pair": "52849@02:41:38|P039",
+  "kind": "labelled",
+  "proposed_by": [
+   "keyword_phrase",
+   "ai_judge"
+  ]
+ },
+ "Lcc0a79d5": {
+  "pair": "52816@00:23:42|P052",
+  "kind": "random",
+  "proposed_by": []
+ },
+ "Ld5bf6800": {
+  "pair": "52251@00:18:24|P108",
+  "kind": "random",
+  "proposed_by": []
+ },
+ "L96b575c6": {
+  "pair": "52804@00:27:36|P091",
+  "kind": "labelled",
+  "proposed_by": [
+   "keyword_phrase"
+  ]
+ },
+ "Leadd971f": {
+  "pair": "51452@01:49:16|P095",
+  "kind": "labelled",
+  "proposed_by": [
+   "keyword",
+   "keyword_phrase",
+   "anchor",
+   "ai_judge"
+  ]
+ },
+ "L709d927e": {
+  "pair": "52849@02:40:33|P038",
+  "kind": "labelled",
+  "proposed_by": [
+   "keyword",
+   "keyword_phrase"
+  ]
+ },
+ "L90709a50": {
+  "pair": "52800@00:32:40|P111",
+  "kind": "candidate",
+  "proposed_by": [
+   "keyword_phrase"
+  ]
+ },
+ "Lbcebf87c": {
+  "pair": "52853@00:01:18|P029",
+  "kind": "random",
+  "proposed_by": []
+ },
+ "L5812464c": {
+  "pair": "52251@00:24:04|P035",
+  "kind": "random",
+  "proposed_by": []
+ },
+ "Lb7053f0e": {
+  "pair": "52853@02:54:00|P108",
+  "kind": "labelled",
+  "proposed_by": [
+   "keyword_phrase",
+   "anchor"
+  ]
+ },
+ "Lef792028": {
+  "pair": "52800@00:15:56|P083",
+  "kind": "labelled",
+  "proposed_by": [
+   "anchor",
+   "ai_judge"
+  ]
+ },
+ "L414d6d93": {
+  "pair": "52849@01:40:34|P083",
+  "kind": "labelled",
+  "proposed_by": [
+   "anchor"
+  ]
+ },
+ "L02a178c4": {
+  "pair": "52800@00:16:27|P036",
+  "kind": "labelled",
+  "proposed_by": [
+   "anchor",
+   "ai_judge"
+  ]
+ },
+ "Lb30997a1": {
+  "pair": "51452@00:59:17|P065",
+  "kind": "labelled",
+  "proposed_by": [
+   "keyword",
+   "keyword_phrase",
+   "ai_judge"
+  ]
+ },
+ "L84b6b783": {
+  "pair": "52831@00:49:28|P083",
+  "kind": "labelled",
+  "proposed_by": [
+   "anchor"
+  ]
+ },
+ "Lfcecaf26": {
+  "pair": "52853@02:56:42|P043",
+  "kind": "labelled",
+  "proposed_by": [
+   "keyword",
+   "keyword_phrase"
+  ]
+ },
+ "L574ac897": {
+  "pair": "52849@01:46:33|P083",
+  "kind": "labelled",
+  "proposed_by": [
+   "anchor",
+   "ai_judge"
+  ]
+ },
+ "L58205362": {
+  "pair": "52853@02:54:00|P043",
+  "kind": "labelled",
+  "proposed_by": [
+   "keyword_phrase",
+   "anchor"
+  ]
+ },
+ "L6a089966": {
+  "pair": "52849@02:37:05|P127",
+  "kind": "random",
+  "proposed_by": []
+ },
+ "L4f989856": {
+  "pair": "52838@01:24:43|P044",
+  "kind": "candidate",
+  "proposed_by": [
+   "anchor",
+   "ai_judge"
+  ]
+ },
+ "Le7a3dd04": {
+  "pair": "52853@02:58:12|P105",
+  "kind": "labelled",
+  "proposed_by": [
+   "keyword_phrase",
+   "anchor"
+  ]
+ },
+ "L97435d35": {
+  "pair": "52901@01:03:36|P106",
+  "kind": "random",
+  "proposed_by": []
+ },
+ "L48589394": {
+  "pair": "52853@02:55:50|P105",
+  "kind": "labelled",
+  "proposed_by": [
+   "anchor",
+   "ai_judge"
+  ]
+ },
+ "L8c7ef636": {
+  "pair": "52853@02:57:57|P086",
+  "kind": "labelled",
+  "proposed_by": [
+   "keyword",
+   "keyword_phrase"
+  ]
+ },
+ "L855bc7bd": {
+  "pair": "52853@02:55:50|P108",
+  "kind": "labelled",
+  "proposed_by": [
+   "anchor",
+   "ai_judge"
+  ]
+ },
+ "L66b7d42d": {
+  "pair": "52800@00:26:22|P015",
+  "kind": "labelled",
+  "proposed_by": [
+   "keyword"
+  ]
+ },
+ "L63297599": {
+  "pair": "52849@01:09:31|P096",
+  "kind": "random",
+  "proposed_by": []
+ },
+ "Lb9e53c41": {
+  "pair": "52849@01:12:28|P083",
+  "kind": "labelled",
+  "proposed_by": [
+   "anchor",
+   "ai_judge"
+  ]
+ },
+ "L8eef88f7": {
+  "pair": "52800@00:14:48|P036",
+  "kind": "labelled",
+  "proposed_by": [
+   "keyword",
+   "keyword_phrase",
+   "anchor"
+  ]
+ },
+ "L310f9dc2": {
+  "pair": "52853@02:58:12|P063",
+  "kind": "labelled",
+  "proposed_by": [
+   "keyword_phrase",
+   "anchor"
+  ]
+ },
+ "L222aa69a": {
+  "pair": "52849@02:26:43|P066",
+  "kind": "labelled",
+  "proposed_by": [
+   "keyword",
+   "ai_judge"
+  ]
+ },
+ "L77460bf0": {
+  "pair": "52853@02:55:50|P043",
+  "kind": "labelled",
+  "proposed_by": [
+   "keyword_phrase",
+   "anchor",
+   "ai_judge"
+  ]
+ },
+ "L5a63a6de": {
+  "pair": "52849@01:12:28|P024",
+  "kind": "labelled",
+  "proposed_by": [
+   "keyword",
+   "keyword_phrase"
+  ]
+ },
+ "L722f27ad": {
+  "pair": "52853@02:55:50|P106",
+  "kind": "candidate",
+  "proposed_by": [
+   "anchor",
+   "ai_judge"
+  ]
+ },
+ "L0390bc6c": {
+  "pair": "52800@00:06:27|P074",
+  "kind": "candidate",
+  "proposed_by": [
+   "anchor"
+  ]
+ },
+ "L93ac8cb7": {
+  "pair": "52800@00:15:56|P071",
+  "kind": "labelled",
+  "proposed_by": [
+   "keyword",
+   "keyword_phrase",
+   "ai_judge"
+  ]
+ },
+ "L188e841c": {
+  "pair": "52800@00:06:27|P071",
+  "kind": "labelled",
+  "proposed_by": [
+   "keyword",
+   "keyword_phrase",
+   "anchor"
+  ]
+ },
+ "Laae59752": {
+  "pair": "52800@00:15:56|P004",
+  "kind": "candidate",
+  "proposed_by": [
+   "keyword_phrase",
+   "ai_judge"
+  ]
+ },
+ "L2bf994b1": {
+  "pair": "52800@00:13:03|P034",
+  "kind": "labelled",
+  "proposed_by": [
+   "keyword",
+   "keyword_phrase"
+  ]
+ },
+ "La4162924": {
+  "pair": "52800@00:15:56|P055",
+  "kind": "labelled",
+  "proposed_by": [
+   "ai_judge"
+  ]
+ },
+ "Lae8e659c": {
+  "pair": "52800@01:17:37|P048",
+  "kind": "labelled",
+  "proposed_by": [
+   "keyword",
+   "keyword_phrase"
+  ]
+ },
+ "L810134fb": {
+  "pair": "52800@00:15:56|P080",
+  "kind": "candidate",
+  "proposed_by": [
+   "keyword_phrase",
+   "ai_judge"
+  ]
+ },
+ "L857485fc": {
+  "pair": "52800@00:16:58|P036",
+  "kind": "labelled",
+  "proposed_by": [
+   "keyword_phrase",
+   "anchor"
+  ]
+ },
+ "Lb1896ecf": {
+  "pair": "52853@02:54:00|P110",
+  "kind": "candidate",
+  "proposed_by": [
+   "keyword_phrase",
+   "anchor"
+  ]
+ },
+ "L96eb7a6d": {
+  "pair": "52816@01:20:57|P050",
+  "kind": "labelled",
+  "proposed_by": [
+   "keyword_phrase"
+  ]
+ },
+ "L15b25655": {
+  "pair": "52853@02:54:00|P107",
+  "kind": "labelled",
+  "proposed_by": [
+   "keyword",
+   "keyword_phrase",
+   "anchor"
+  ]
+ },
+ "Lefc4bdfc": {
+  "pair": "52849@01:43:59|P036",
+  "kind": "labelled",
+  "proposed_by": [
+   "keyword",
+   "keyword_phrase",
+   "anchor",
+   "ai_judge"
+  ]
+ },
+ "L44884e8d": {
+  "pair": "52853@02:55:50|P062",
+  "kind": "labelled",
+  "proposed_by": [
+   "anchor",
+   "ai_judge"
+  ]
+ },
+ "L6440b3ea": {
+  "pair": "52838@01:57:20|P044",
+  "kind": "candidate",
+  "proposed_by": [
+   "keyword_phrase",
+   "ai_judge"
+  ]
+ },
+ "L6c87b178": {
+  "pair": "52853@02:54:00|P109",
+  "kind": "candidate",
+  "proposed_by": [
+   "keyword_phrase",
+   "anchor"
+  ]
+ },
+ "Lba4981f4": {
+  "pair": "52849@01:12:28|P036",
+  "kind": "labelled",
+  "proposed_by": [
+   "anchor",
+   "ai_judge"
+  ]
+ },
+ "Lff6ec5d6": {
+  "pair": "52849@01:49:55|P083",
+  "kind": "labelled",
+  "proposed_by": [
+   "anchor",
+   "ai_judge"
+  ]
+ },
+ "Le37dd5b9": {
+  "pair": "52853@02:55:50|P109",
+  "kind": "labelled",
+  "proposed_by": [
+   "anchor"
+  ]
+ },
+ "L453a99c5": {
+  "pair": "52800@00:06:27|P055",
+  "kind": "labelled",
+  "proposed_by": [
+   "anchor"
+  ]
+ },
+ "L34c3b73c": {
+  "pair": "52901@02:45:20|P128",
+  "kind": "random",
+  "proposed_by": []
+ },
+ "L95d098eb": {
+  "pair": "52853@02:58:12|P042",
+  "kind": "labelled",
+  "proposed_by": [
+   "keyword",
+   "keyword_phrase",
+   "anchor"
+  ]
+ },
+ "L0acf9cfc": {
+  "pair": "52849@01:40:08|P083",
+  "kind": "candidate",
+  "proposed_by": [
+   "anchor",
+   "ai_judge"
+  ]
+ },
+ "L228313d7": {
+  "pair": "52800@01:02:44|P038",
+  "kind": "random",
+  "proposed_by": []
+ },
+ "Lffa1a929": {
+  "pair": "52849@01:06:55|P036",
+  "kind": "labelled",
+  "proposed_by": [
+   "keyword_phrase",
+   "anchor"
+  ]
+ },
+ "L2037d3e2": {
+  "pair": "52849@01:40:08|P036",
+  "kind": "labelled",
+  "proposed_by": [
+   "anchor",
+   "ai_judge"
+  ]
+ },
+ "Lee3ae77c": {
+  "pair": "52871@00:11:17|P109",
+  "kind": "random",
+  "proposed_by": []
+ },
+ "L5c3d1489": {
+  "pair": "52853@02:58:12|P108",
+  "kind": "labelled",
+  "proposed_by": [
+   "anchor"
+  ]
+ },
+ "L46b0733f": {
+  "pair": "52831@00:51:31|P012",
+  "kind": "labelled",
+  "proposed_by": [
+   "keyword",
+   "keyword_phrase"
+  ]
+ },
+ "L8528dfbe": {
+  "pair": "52853@01:04:34|P018",
+  "kind": "random",
+  "proposed_by": []
+ },
+ "Lff1ae01b": {
+  "pair": "51452@00:28:28|P011",
+  "kind": "random",
+  "proposed_by": []
+ },
+ "Le1e54ae4": {
+  "pair": "52853@02:56:59|P013",
+  "kind": "random",
+  "proposed_by": []
+ },
+ "L81ddcb3c": {
+  "pair": "52849@01:07:44|P036",
+  "kind": "labelled",
+  "proposed_by": [
+   "keyword",
+   "keyword_phrase",
+   "anchor",
+   "ai_judge"
+  ]
+ },
+ "L83c92712": {
+  "pair": "52853@01:32:49|P016",
+  "kind": "labelled",
+  "proposed_by": [
+   "keyword"
+  ]
+ },
+ "Lf0e346c3": {
+  "pair": "52849@01:33:35|P112",
+  "kind": "random",
+  "proposed_by": []
+ },
+ "L80160829": {
+  "pair": "52849@01:43:59|P105",
+  "kind": "candidate",
+  "proposed_by": [
+   "keyword_phrase"
+  ]
+ },
+ "L59d010bb": {
+  "pair": "52849@02:57:26|P036",
+  "kind": "candidate",
+  "proposed_by": [
+   "anchor",
+   "ai_judge"
+  ]
+ },
+ "L9a6ab587": {
+  "pair": "52853@02:55:50|P063",
+  "kind": "labelled",
+  "proposed_by": [
+   "keyword",
+   "keyword_phrase",
+   "anchor",
+   "ai_judge"
+  ]
+ },
+ "L588e8852": {
+  "pair": "52800@00:06:27|P080",
+  "kind": "labelled",
+  "proposed_by": [
+   "keyword",
+   "keyword_phrase",
+   "anchor"
+  ]
+ },
+ "Ld6b1702f": {
+  "pair": "52251@01:01:44|P028",
+  "kind": "labelled",
+  "proposed_by": [
+   "keyword"
+  ]
+ },
+ "La2ecf4d7": {
+  "pair": "52800@01:22:56|P061",
+  "kind": "random",
+  "proposed_by": []
+ },
+ "Le163b2aa": {
+  "pair": "52800@00:06:27|P035",
+  "kind": "labelled",
+  "proposed_by": [
+   "keyword",
+   "keyword_phrase",
+   "anchor"
+  ]
+ },
+ "L13799a8e": {
+  "pair": "52853@02:54:18|P107",
+  "kind": "labelled",
+  "proposed_by": [
+   "keyword",
+   "keyword_phrase"
+  ]
+ },
+ "L8287995e": {
+  "pair": "52816@00:58:19|P013",
+  "kind": "random",
+  "proposed_by": []
+ },
+ "L399722cb": {
+  "pair": "52901@02:26:08|P101",
+  "kind": "random",
+  "proposed_by": []
+ },
+ "L33554a20": {
+  "pair": "52853@02:54:00|P106",
+  "kind": "labelled",
+  "proposed_by": [
+   "keyword_phrase",
+   "anchor"
+  ]
+ }
+}

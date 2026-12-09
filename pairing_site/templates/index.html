@@ -1,12 +1,9 @@
 {% extends "base.html" %}
-{% from "_card.html" import card_article %}
-{% block title %}Cards{% endblock %}
+{% from "_card.html" import card_article with context %}
+{% block title %}{{ W.Units }}{% endblock %}
 {% block content %}
-<h1>Pairings</h1>
-<p class="lede">Each card puts three things side by side: an official's exact words from the city's transcript, a donor's own
-stated priority with its source link and retrieval date, and the money that donor gave through committees tied to that
-official, by committee and filing. A card says what is shown, not why. Each card is labelled with whether a person has verified it against the meeting
-recording.</p>
+<h1>{{ W.Units }}</h1>
+<p class="lede" id="framing">{{ W.framing }}</p>
 <div class="filters" id="filters">
   <label>Official
     <select id="filter-official"><option value="">All officials</option>
@@ -15,16 +12,16 @@ recording.</p>
     <select id="filter-donor"><option value="">All donors</option>
     {% for d in donors %}<option value="{{ d }}">{{ d }}</option>{% endfor %}</select></label>
   <button type="button" id="toggle-highlight" aria-pressed="true">Highlight shared words: on</button>
-  <span id="shown-count" class="small" aria-live="polite">{{ rows|length }} card{{ '' if rows|length == 1 else 's' }} shown</span>
+  <span id="shown-count" class="small" aria-live="polite" data-one="{{ W.unit }}" data-many="{{ W.units }}">{{ W.count(rows|length) }}</span>
 </div>
 <div id="cards">
 {% for row in rows %}
   {{ card_article(row, row.card, list_link=fb_placement.list_link) }}
 {% else %}
-  <p>No pairing has been approved yet.</p>
+  <p>{{ W.empty }}</p>
 {% endfor %}
 </div>
-<p id="no-match" class="small" hidden>No card matches this official and donor.</p>
+<p id="no-match" class="small" hidden>{{ W.no_match }}</p>
 <section class="feedback general" id="feedback">
   <h2>Send a correction or comment</h2>
   {% include "_feedback_form.html" %}

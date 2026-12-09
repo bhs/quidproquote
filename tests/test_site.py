@@ -8,7 +8,7 @@ from unittest import mock
 
 from fastapi.testclient import TestClient
 
-from pairing_site import app as app_module, db, priorities, seed, status, worker
+from pairing_site import app as app_module, db, priorities, seed, status, wording, worker
 
 from helpers import temp_database
 
@@ -32,6 +32,10 @@ class SiteCase(unittest.TestCase):
         cls.dbctx.__exit__(None, None, None)
         cls.env.stop()
 
+    def card_url(self, slug):
+        """The public path of one card under the name in force (the other names' paths redirect to it)."""
+        return wording.current().url(slug)
+
     def sign_in(self):
         res = self.client.post("/login", data={"token": "tok-123", "next": "/review"})
         self.assertEqual(res.status_code, 303)
@@ -53,19 +57,19 @@ class Public(SiteCase):
             self.assertIn(needle, res.text)
 
     def test_a_card_has_its_own_url(self):
-        res = self.client.get("/pairings/lurie-chamber-muni")
+        res = self.client.get(self.card_url("lurie-chamber-muni"))
         self.assertEqual(res.status_code, 200)
         self.assertIn("Published", res.text)
         self.assertIn(UNVERIFIED, res.text)
         self.assertIn("499,000", res.text)
         self.assertIn("<mark>", res.text)
         self.assertIn('<details class="detail" open>', res.text)
-        self.assertEqual(self.client.get("/pairings/nothing-here").status_code, 404)
+        self.assertEqual(self.client.get(self.card_url("nothing-here")).status_code, 404)
 
     def test_pending_cards_are_not_public(self):
         with db.session() as conn:
             slug = conn.execute("SELECT slug FROM pairings WHERE status = 'pending' LIMIT 1").fetchone()["slug"]
-        self.assertEqual(self.client.get("/pairings/" + slug).status_code, 404)
+        self.assertEqual(self.client.get(self.card_url(slug)).status_code, 404)
 
     def test_status_is_json(self):
         res = self.client.get("/status")
@@ -187,14 +191,14 @@ class AutoApprove(SiteCase):
         self.assertIn('id="card-%s"' % row["slug"], page.text)
         self.assertIn(UNVERIFIED, page.text)
         self.assertNotIn(VERIFIED, page.text)
-        self.assertEqual(self.client.get("/pairings/" + row["slug"]).status_code, 200)
+        self.assertEqual(self.client.get(self.card_url(row["slug"])).status_code, 200)
 
     def test_a_high_doubt_pair_is_held_and_not_public(self):
         row = self.row("high")
         self.assertEqual(row["status"], "pending")
         self.assertFalse(row["recording_checked"])
         self.assertNotIn('id="card-%s"' % row["slug"], self.client.get("/").text)
-        self.assertEqual(self.client.get("/pairings/" + row["slug"]).status_code, 404)
+        self.assertEqual(self.client.get(self.card_url(row["slug"])).status_code, 404)
         with db.session() as conn:
             self.assertEqual(conn.execute("SELECT count(*) AS n FROM audit_log WHERE pairing_id = ? AND actor = 'auto'",
                                           (row["id"],)).fetchone()["n"], 0)
@@ -221,7 +225,7 @@ class AutoApprove(SiteCase):
         row = self.row("high")
         res = self.client.post("/review/%d/approve" % row["id"], data={"recording_checked": "on"})
         self.assertEqual(res.status_code, 303)
-        page = self.client.get("/pairings/" + row["slug"])
+        page = self.client.get(self.card_url(row["slug"]))
         self.assertIn(VERIFIED, page.text)
         self.assertNotIn(UNVERIFIED, page.text)
         self.assertIn(VERIFIED, self.client.get("/").text)
@@ -238,7 +242,7 @@ class AutoApprove(SiteCase):
         after = self.row("low")
         self.assertEqual((after["status"], after["recording_checked"]), ("approved", True))
         self.assertEqual(after["published_at"], row["published_at"])
-        self.assertIn(VERIFIED, self.client.get("/pairings/" + row["slug"]).text)
+        self.assertIn(VERIFIED, self.client.get(self.card_url(row["slug"])).text)
         again = self.client.post("/review/%d/verify" % row["id"], data={"recording_checked": "on"}, headers=hx)
         self.assertIn("already verified", again.text)
 
@@ -251,7 +255,7 @@ class AutoApprove(SiteCase):
         self.assertEqual(self.row("low")["status"], "rejected")
         self.assertNotIn('id="card-%s"' % row["slug"], self.client.get("/").text)
         anon = TestClient(self.client.app, follow_redirects=False)
-        self.assertEqual(anon.get("/pairings/" + row["slug"]).status_code, 404)
+        self.assertEqual(anon.get(self.card_url(row["slug"])).status_code, 404)
         with db.session() as conn:
             log = conn.execute("SELECT detail FROM audit_log WHERE pairing_id = ? AND action = 'unpublished'", (row["id"],)).fetchall()
         self.assertEqual([r["detail"] for r in log], ["wrong measure"])

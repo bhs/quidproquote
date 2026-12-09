@@ -1,5 +1,5 @@
 <section class="qitem" id="queue-{{ row.id }}">
-  <p><a href="/pairings/{{ row.slug }}">{{ row.card.title }}</a> &middot; published {{ row.published_at }}
+  <p><a href="{{ W.url(row.slug) }}">{{ row.card.title }}</a> &middot; published {{ row.published_at }}
     &middot; <a href="{{ row.recording_url }}">Meeting recording</a> at {{ row.first_stamp }}</p>
   {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
   {% if row.status == 'approved' and not row.recording_checked %}

@@ -25,7 +25,8 @@ import fmap_lib as fl  # noqa: E402
 import pairing_cards as pc  # noqa: E402
 
 SEED_ACTOR = "seed"
-DATA_TABLES = ("audit_log", "progress", "dropped_pairs", "feedback", "page_views", "pairings", "donor_priorities",
+DATA_TABLES = ("audit_log", "progress", "dropped_pairs", "feedback", "page_views", "origin_counts", "daily_visitors",
+               "daily_counts", "daily_salt", "pairings", "donor_priorities",
                "meetings", "source_data")
 
 
@@ -90,7 +91,7 @@ def build():
                           "meeting_id": mid, "meeting_date": meetings[mid]["meeting_date"],
                           "first_stamp": p["quote"]["first_stamp"], "quote_text": p["quote"]["text"], "card": card,
                           "ai": None, "recording_url": meetings[mid]["recording_url"], "published_at": today,
-                          "decision_note": "Shown by hand in the earlier hop (Pairings end to end); the wording was "
+                          "decision_note": "Shown by hand in the earlier hop; the wording was "
                                            "re-read from the transcript word for word, not checked against the recording."})
 
     subjects = {s["id"]: s for s in _ffp("subjects.json")["subjects"]}
@@ -214,14 +215,15 @@ DEMO_FEEDBACK = (  # (card index or None for the front page, kind, area, message
 
 def add_demo_feedback(conn, pairing_ids):
     """Reader feedback over three weeks (some still new, some acted on or dismissed with their log rows) and each
-    card's weekly view tally, so the queue and the weekly report have something to show."""
+    card's weekly view tally, so the queue has something to show. Every entry is marked demo, and the cards are the
+    seed's own, so the weekly report leaves all of it out of its counts; no origin or daily count is made up."""
     now = db.now()
     for idx, kind, area, message, outlet, reply, status, weeks_ago in DEMO_FEEDBACK:
         pid = pairing_ids[idx % len(pairing_ids)] if idx is not None else None
         at = now - datetime.timedelta(weeks=weeks_ago, hours=3 + len(message) % 7)
         cur = conn.execute(
-            "INSERT INTO feedback (pairing_id, kind, area, message, outlet, reply_method, status, created_at, decided_at) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "INSERT INTO feedback (pairing_id, kind, area, message, outlet, reply_method, status, created_at, decided_at, "
+            "demo) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1)",
             (pid, kind, area, message, outlet, reply, status, at, at + datetime.timedelta(hours=2) if status != "new" else None))
         if status != "new":
             db.audit(conn, SEED_ACTOR, "feedback-" + status, pid, "feedback #%d (%s)" % (cur.lastrowid, kind))
@@ -268,7 +270,7 @@ def run(reset=False):
         for row in built["published"]:
             pid = insert_pairing(conn, row)
             published_ids.append(pid)
-            db.audit(conn, SEED_ACTOR, "published from the earlier hop's hand-shown pairings", pid,
+            db.audit(conn, SEED_ACTOR, "published from the earlier hop's hand-shown set", pid,
                      "Quote re-read word for word from the transcript; not checked against the recording.")
         add_demo_feedback(conn, published_ids)
         for row in built["pending"]:
@@ -282,7 +284,7 @@ def run(reset=False):
                 ":priority_text, :priority_url, :reason_kind, :reason, :stage, :model) "
                 "ON CONFLICT DO NOTHING", d)
     print("Seeded: %d meetings with transcripts, %d published pairings, %d pairs waiting in the review queue, "
-          "%d pairs dropped with reasons, 1 news-report priority edited once, %d reader feedback entries and weekly card "
+          "%d pairs dropped with reasons, 1 news-report priority edited once, %d demo feedback entries (marked demo, left out of the report's counts) and weekly card "
           "view tallies; loaded %s. Left out: %s." % (
               len(built["meetings"]), len(built["published"]), len(built["pending"]), len(built["dropped"]),
               len(DEMO_FEEDBACK), ", ".join(loaded) or "nothing new", built["skipped"] or "nothing"))

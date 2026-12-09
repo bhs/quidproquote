@@ -1,45 +1,45 @@
 {% extends "base.html" %}
-{% from "_card.html" import card_article %}
+{% from "_card.html" import card_article with context %}
 {% block title %}Review queue{% endblock %}
 {% block content %}
 <h1>Review queue</h1>
 {% if done %}<p class="notice">Done: {{ done }}</p>{% endif %}
 {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
-<p class="lede">Most pairs that pass the shortlist and the AI filter are published at once, labelled as not yet reviewed by
-a person. The pairs below are held for review because they are low-confidence: the speaker credit is in high doubt, or
-the model read the official's position as mixed or absent. Approving publishes the card as verified. You must tick the
-recording check: play the meeting recording at the transcript time and confirm the words are as the card shows them.
-Every decision is written to the log at the foot of this page. <a href="/review/dropped">{{ dropped_count }} dropped pair{{ '' if dropped_count == 1 else 's' }}</a>
-are kept with their reasons. <a href="/review/feedback">Reader feedback</a> has its own queue.</p>
+<p class="lede">Most {{ W.units }} that pass the shortlist and the AI filter are published at once, labelled as not yet reviewed by
+a person. The {{ W.units }} below are held for review because they are low-confidence: the speaker credit is in high doubt, or
+the model read the official's position as mixed or absent. Approving publishes the {{ W.unit }} as verified. You must tick the
+recording check: play the meeting recording at the transcript time and confirm the words are as the {{ W.unit }} shows them.
+Every decision is written to the log at the foot of this page. <a href="/review/dropped">{{ dropped_count }} dropped {{ W.unit if dropped_count == 1 else W.units }}</a>
+{{ 'is' if dropped_count == 1 else 'are' }} kept with {{ 'its' if dropped_count == 1 else 'their' }} reasons. <a href="/review/feedback">Reader feedback</a> has its own queue.</p>
 <h2>Held for review</h2>
 <div id="queue">
 {% for row in pending %}
   {% include "_queue_item.html" %}
 {% else %}
-  <p>No pair is held for review.</p>
+  <p>No {{ W.unit }} is held for review.</p>
 {% endfor %}
 </div>
 <h2>Published, not yet verified</h2>
-<p class="small">These cards are public with the label "Not yet reviewed by a person: automated match". After checking one
+<p class="small">These {{ W.units }} are public with the label "Not yet reviewed by a person: automated match". After checking one
 against the recording, mark it verified; or unpublish it to remove it from the public pages.</p>
 <div id="unverified">
 {% for row in unverified %}
   {% include "_published_item.html" %}
 {% else %}
-  <p>Every published card has been verified.</p>
+  <p>Every published {{ W.unit }} has been verified.</p>
 {% endfor %}
 </div>
 {% if decided %}
 <h2>Recently decided</h2>
-<ul>{% for d in decided %}<li>{{ d.status }}: <a href="/pairings/{{ d.slug }}">{{ d.official }} &times; {{ d.donor_name }}</a>, {{ d.decided_at.strftime('%Y-%m-%d %H:%M:%S UTC') }}{% if d.decision_note %} ({{ d.decision_note }}){% endif %}</li>{% endfor %}</ul>
+<ul>{% for d in decided %}<li>{{ d.status }}: <a href="{{ W.url(d.slug) }}">{{ d.official }} &times; {{ d.donor_name }}</a>, {{ d.decided_at.strftime('%Y-%m-%d %H:%M:%S UTC') }}{% if d.decision_note %} ({{ d.decision_note }}){% endif %}</li>{% endfor %}</ul>
 {% endif %}
 <h2>Log</h2>
 <table class="rows" id="audit-log">
-  <thead><tr><th>Time (UTC)</th><th>Who</th><th>Action</th><th>Pairing</th><th>Detail</th></tr></thead>
+  <thead><tr><th>Time (UTC)</th><th>Who</th><th>Action</th><th>{{ W.Unit }}</th><th>Detail</th></tr></thead>
   <tbody>
   {% for e in log %}
   <tr><td>{{ e.at.strftime('%Y-%m-%d %H:%M:%S') }}</td><td>{{ e.actor }}</td><td>{{ e.action }}</td>
-    <td>{% if e.slug %}<a href="/pairings/{{ e.slug }}">{{ e.slug }}</a>{% endif %}</td><td>{{ e.detail }}</td></tr>
+    <td>{% if e.slug %}<a href="{{ W.url(e.slug) }}">{{ e.slug }}</a>{% endif %}</td><td>{{ e.detail }}</td></tr>
   {% endfor %}
   </tbody>
 </table>

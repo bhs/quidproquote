@@ -1,0 +1,126 @@
+"""matches.md: the pairs that stand out, each checked against the five points a match must show.
+
+An instance of "a match stands out" is a pair that
+  1. a method proposed (not a person's pick),
+  2. a person who did not see which method found it labelled a real overlap,
+  3. takes the same side as the priority, not the opposite,
+  4. quotes a real city caption (not a written-up statement),
+  5. at a setting where random words give fewer than one such pair per run on average.
+A pair is listed with the evidence for each point. A point with no evidence yet says so; a pair is
+counted as shown only when all five hold.
+"""
+
+import people
+import render
+import report as rp
+from judge import ELIGIBLE_SPEAKERS
+
+CHANCE_METHODS = ("keyword", "keyword_phrase", "anchor", "embedding")
+LIMIT = 15
+
+
+def chance_count(R, m):
+    lv = R["thresholds"].get(m)
+    if lv is None:
+        return None
+    return (R["null_by_level"].get(m) or {}).get(lv)
+
+
+def qualifying_methods(R, it):
+    """Methods that proposed the item at a setting whose chance count is under one pair a run."""
+    out = []
+    for m in CHANCE_METHODS:
+        c = chance_count(R, m)
+        if it["prop"][m] and c is not None and c < 1.0:
+            out.append((m, R["thresholds"][m], c))
+    return out
+
+
+def candidates(R):
+    """Real captions the machine proposed at a chance-calibrated setting and read as a real overlap on the same side."""
+    out = []
+    for it in R["items"]:
+        if it.get("qi") is None or it["kind"] in ("perturbed", "probe") or not rp.ai_ok(it):
+            continue
+        a = it["ai"]
+        if a["overlap"] != "real" or a["speaker_type"] not in ELIGIBLE_SPEAKERS or a["stance"] != "agrees":
+            continue
+        q = qualifying_methods(R, it)
+        if q:
+            out.append((it, q))
+    out.sort(key=lambda t: (-sum(1 for m in rp.METHOD_ORDER if t[0]["prop"][m]), -len(t[1]), t[0]["id"]))
+    return out
+
+
+def judge_instance(it, P):
+    """('shown' | 'awaiting a person' | 'a person disagrees', reason) from the people's labels."""
+    pid = it["id"]
+    level = P["level"].get(pid)
+    if level is None:
+        return "awaiting a person", "no person has labelled this pair"
+    stance = P["stance"].get(pid)
+    if level != "real":
+        return "a person disagrees", "people labelled it %s" % level
+    if stance in ("opposes", "neither", "cant_tell", "disputed"):
+        return "a person disagrees", "people read the sides as: %s" % stance
+    return "shown", "people labelled it real" + (", same side" if stance == "agrees" else ", no side read")
+
+
+def instance_lines(n, it, qual, R, P):
+    pr = R["priorities"][it["pi"]]
+    q = R["quotes"][it["qi"]]
+    status, why = judge_instance(it, P)
+    a = it["ai"]
+    proposers = [m for m in rp.METHOD_ORDER if it["prop"][m]]
+    L = ["### Instance %d: %s" % (n, it["id"]), "",
+         "- **Status: %s** (%s)." % (status, why),
+         "- Point 1, proposed by a method: %s. No person picked this pair." % ", ".join(render.NAMES[m] for m in proposers),
+         "- Point 2, a person's label: %s." % _person_line(it, P),
+         "- Point 3, the same side: the AI judge reads the passage as being on the **%s** side of the priority (\"%s\"); %s." % (
+             "same" if a["stance"] == "agrees" else a["stance"], a["reason"], _stance_line(it, P)),
+         "- Point 4, a real city caption: %s, %s, caption stamp %s, [transcript](%s), retrieved %s. Exact raw caption: \"%s\"" % (
+             q["meeting_body"], q["meeting_date"], q["start"], q["url"], q["retrieved"], it["text"]),
+         "  - Priority, in the donor's own words (%s, section \"%s\", [source](%s), retrieved %s): \"%s\"" % (
+             pr["donor"], pr.get("section") or "", pr["url"], pr["retrieved"], pr["text"]),
+         "- Point 5, chance at that setting: " + "; ".join(
+             "%s at %s gives %.1f pairs per run from random words (under one)" % (render.NAMES[m], lv, c)
+             for m, lv, c in qual) + ".",
+         "- Speaker: not in the caption text; the AI reads it as \"%s\"." % a["speaker_type"], ""]
+    return L
+
+
+def _person_line(it, P):
+    got = [(w, r["labels"][it["id"]]) for w, r in sorted(P["labelers"].items()) if it["id"] in r["labels"]]
+    if not got:
+        return "**none yet**; the pair is in the blind sample (`labelling/sheet.json`) as `%s`" % people.opaque_id(it["id"]) \
+            if it["id"] in P["sampled"] else "**none yet**; the pair is not in the blind sample"
+    return ", ".join("%s: %s" % g for g in got)
+
+
+def _stance_line(it, P):
+    s = P["stance"].get(it["id"])
+    return "no person has read the sides yet" if s is None else "people read the sides as: %s" % s
+
+
+def markdown(R, P):
+    cands = candidates(R)
+    shown = [(it, q) for it, q in cands if judge_instance(it, P)[0] == "shown"]
+    L = ["# Matches that stand out: instances checked against the five points", "",
+         "*Generated by `run.py`.* A match counts only when all five points hold: a method proposed it, a person who did "
+         "not see the method labelled it a real overlap, the quote and the priority take the same side, the quote is a "
+         "real city caption, and chance gives fewer than one such pair per run at that setting.", "",
+         "**Instances shown (all five points): %d.** Machine-proposed candidates that meet points 1, 3 (as the AI reads "
+         "it), 4 and 5 and wait for a person's label (point 2): %d. Candidates a person judged not real or on the "
+         "opposite side: %d." % (
+             len(shown), sum(1 for it, _ in cands if judge_instance(it, P)[0] == "awaiting a person"),
+             sum(1 for it, _ in cands if judge_instance(it, P)[0] == "a person disagrees")), "",
+         "Point 3 rests on the AI judge's stance reading until a person reads the sides in the labelling page; the AI "
+         "reading is a model's, not a person's. Point 5 is computed for the keyword, tighter keyword, shared-name and "
+         "embedding settings; the AI-reading methods have no measured chance count, so a pair counts only if one of "
+         "those four proposed it at its setting.", ""]
+    if not cands:
+        L += ["No candidate met the machine-side points in this run (see `results.md` for any stage that did not run).", ""]
+    order = shown + [c for c in cands if c not in shown]
+    for n, (it, q) in enumerate(order[:LIMIT], 1):
+        L += instance_lines(n, it, q, R, P)
+    return "\n".join(L), len(shown), len(cands)

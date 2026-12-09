@@ -10,7 +10,7 @@ from unittest import mock
 
 from fastapi.testclient import TestClient
 
-from pairing_site import app as app_module, db, seed, spotcheck
+from pairing_site import app as app_module, db, seed, spotcheck, wording
 
 from helpers import temp_database
 
@@ -132,7 +132,7 @@ class Check(unittest.TestCase):
         self.assertEqual(log["actor"], "spot check")
         client = TestClient(app_module.create_app(), follow_redirects=False)
         with client:
-            self.assertEqual(client.get("/pairings/" + slug).status_code, 404)
+            self.assertEqual(client.get(wording.current().url(slug)).status_code, 404)
             self.assertNotIn('id="card-%s"' % slug, client.get("/").text)
 
     def test_report_only_changes_nothing(self):

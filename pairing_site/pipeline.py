@@ -15,7 +15,7 @@ Nothing here says why anyone said or gave anything.
 import collections
 import re
 
-from . import priorities as donor_priorities, sources  # noqa: F401  (sources puts the discovery libraries on the path)
+from . import priorities as donor_priorities, sources, wording  # noqa: F401  (sources puts the discovery libraries on the path)
 
 import ff_lib as ff  # noqa: E402
 import fmap_lib as fl  # noqa: E402
@@ -384,15 +384,20 @@ def confidence(card, recording_checked=False):
     return chips
 
 
-def glance(card, recording_checked=False):
+def glance(card, recording_checked=False, words=None):
     """What the glance row of a card shows, from the card alone: the chips; the quote cut at its best sentence; the
-    donor statement that shares most with the quote, cut the same way; and one money line per committee with a
-    short label. Nothing is summed and no value is made up."""
+    donor statement that shares most with the quote, cut the same way; one money line per committee with a
+    short label; and one line per outside spending entry, named with the site's term for it and kept apart from
+    the committee lines. Nothing is summed and no value is made up."""
+    words = words or wording.current()
     shared = card["highlight"]
     quote = best_sentence(card["quote"]["text"], shared)
     statement = best_statement(card["quote"]["text"], card["donor"]["statements"])
     donor = best_sentence(statement["text"], shared)
     money = [{"label": committee_label(m["kind"]), "committee": m["committee"], "amount": m["schedule_a_total_text"]}
              for m in card["money"]["committees"]]
+    outside = [{"label": words.Outside, "amount": o["amount_text"],
+                "note": "%s, %s; apart from the committee lines" % (o["spender"], o["stance"])}
+               for o in card["money"].get("outside_spending") or []]
     return {"chips": confidence(card, recording_checked), "quote": quote, "statement": statement, "donor": donor,
-            "money": money}
+            "money": money, "outside": outside}

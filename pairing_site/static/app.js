@@ -1,5 +1,5 @@
 // Filtering by official or donor, the highlight toggle and the copy-link button. The cards are rendered on the
-// server; this only hides, marks and copies.
+// server, with the name of what they show; this only hides, marks and copies.
 (function () {
   function cards() { return Array.prototype.slice.call(document.querySelectorAll('#cards .card')); }
 
@@ -13,7 +13,7 @@
       if (ok) shown += 1;
     });
     var count = document.getElementById('shown-count');
-    if (count) count.textContent = shown + ' card' + (shown === 1 ? '' : 's') + ' shown';
+    if (count) count.textContent = shown + ' ' + (shown === 1 ? count.dataset.one : count.dataset.many) + ' shown';
     var none = document.getElementById('no-match');
     if (none) none.hidden = shown !== 0 || cards().length === 0;
   }
