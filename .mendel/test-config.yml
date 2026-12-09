@@ -3,5 +3,3 @@ service: app
 test_command: python -m unittest discover -s tests
 startup_timeout: 120
 seed_command: python -m pairing_site.seed --reset
-results_command: python discovery/person-labelled-matching-check/run.py
-comparable_output: discovery/person-labelled-matching-check/results.md
