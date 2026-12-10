@@ -50,6 +50,47 @@ class TotalsTests(unittest.TestCase):
         self.assertEqual(len(pl.match_committees(gifts, [r"\bLEE\b"])), 2)
 
 
+class DonorMatchTests(unittest.TestCase):
+    LOCAL_55 = [r"^(?=.*\b(?:IAFF|FIRE ?FIGHTERS?)\b)(?=.*\bLOCAL 55\b)"]
+    LOOSE = [r"\b(?:IAFF|FIRE ?FIGHTERS?)\b"]
+
+    def test_international_association_is_not_counted_as_the_local(self):
+        gifts = [gift(donor="IAFF, Local 55 Political Action Committee"), gift(donor="International Assoc of Firefighters", amount=500),
+                 gift(donor="International Association of Fire Fighters Local 55 PAC"), gift(donor="Plumbers Local 55")]
+        confirmed, unconfirmed = pl.split_donor_gifts(gifts, self.LOCAL_55, self.LOOSE)
+        self.assertEqual(len(confirmed), 2)
+        self.assertEqual([g["amount"] for g in unconfirmed], [500])
+
+    def test_other_seiu_union_is_not_local_1021(self):
+        patterns = ["SERVICE EMPLOYEES INTERNATIONAL UNION LOCAL 1021", r"\bSEIU (?:LOCAL )?1021\b"]
+        gifts = [gift(donor="SEIU United Healthcare Workers West Political Action Committee"),
+                 gift(donor="Service Employees International Union Local 1021 Candidate PAC"),
+                 gift(donor="Service Employees International Union, Local 1021"), gift(donor="SEIU 1021")]
+        self.assertEqual(len(pl.match_donor(gifts, patterns)), 3)
+
+    def test_committee_of_another_pair_of_candidates_is_not_matched(self):
+        gifts = [gift(committee="Albany Forward, Lopez and Tiedemann for Council 2026"),
+                 gift(committee="Albany Forward, Tiedemann and Jordan for Council 2024")]
+        self.assertEqual(len(pl.match_committees(gifts, [r"\bLOPEZ\b"])), 1)
+
+
+class TranscriptSourceTests(unittest.TestCase):
+    def test_meeting_id_from_openpublica_address(self):
+        url = "https://www.openpublica.com/meetings/redwoodcity-california-city-council-2026-07-07-6a52087427ff3f6fe67d8a7c"
+        self.assertEqual(pl.openpublica_meeting_id(url), "6a52087427ff3f6fe67d8a7c")
+        self.assertEqual(pl.openpublica_meeting_id("https://example.org/meeting/1"), "")
+
+    def test_transcript_json_is_flattened_in_order(self):
+        data = {"segments": [{"start": 1, "text": "Council Member Howard."}, {"start": 3, "text": "Thank\nyou."}]}
+        self.assertEqual(pl.flatten_transcript_json(data), "Council Member Howard. Thank you.")
+        self.assertEqual(pl.flatten_transcript_json({"a": 1}), "")
+
+    def test_jsonld_transcript_survives_where_strip_markup_drops_it(self):
+        html = '<p>Summary</p><script type="application/ld+json">{"@type":"VideoObject","transcript":"Okay. Good evening."}</script>'
+        self.assertNotIn("Good evening", pl.strip_markup(html))
+        self.assertEqual(pl.jsonld_transcript(html), "Okay. Good evening.")
+
+
 class RowReadingTests(unittest.TestCase):
     def test_socrata_row(self):
         g = pl.socrata_gift({"filer_naml": "Ann Lee for Council", "tran_naml": "Local 9", "tran_namf": "Fire",

@@ -24,16 +24,17 @@ Source: Oakland open data, FPPC Form 460 Schedule A (3xq4-ermg) and late contrib
 - Gift rows of committees whose name carries the official's name: 1100; after counting each gift once: 919. Dropped: same transaction id in another report or version 175, same committee, giver, date and amount 6.
 - Committees read: Councilmember Janani Ramachandran Oakland City Council District 4 Officeholder Committee; Janani Ramachandran for Oakland City Council Disrict 4 2022; Reelect Ramachandran for Oakland City Council 2026.
 
-- **Reelect Ramachandran for Oakland City Council 2026** (campaign): $2,300 from the donor in 2 rows, gifts dated 2026-03-16 to 2026-05-26; reports filed 2026-07-31. Givers as filed: IAFF, Local 55 Political Action Committee; International Assoc of Firefighters. The committee's whole Schedule A total in the rows read: $84,890 in 209 rows.
+- **Reelect Ramachandran for Oakland City Council 2026** (campaign): $1,800 from the donor in 1 rows, gifts dated 2026-03-16 to 2026-03-16; reports filed 2026-07-31. Givers as filed: IAFF, Local 55 Political Action Committee. The committee's whole Schedule A total in the rows read: $84,890 in 209 rows.
 - **Janani Ramachandran for Oakland City Council Disrict 4 2022** (campaign): $1,700 from the donor in 1 rows, gifts dated 2022-09-16 to 2022-09-16; reports filed 2022-09-29. Givers as filed: IAFF, Local 55 Political Action Committee. The committee's whole Schedule A total in the rows read: $139,944 in 590 rows.
 - **Councilmember Janani Ramachandran Oakland City Council District 4 Officeholder Committee** (officeholder): $1,000 from the donor in 1 rows, gifts dated 2023-10-26 to 2023-10-26; reports filed 2024-01-31. Givers as filed: IAFF, Local 55 Political Action Committee. The committee's whole Schedule A total in the rows read: $26,290 in 120 rows.
 
 | Receiving committee | Giver as filed | Amount | Gift date | Report filed | Form (A = Schedule A, L = late) | Filing or transaction id |
 |---|---|---|---|---|---|---|
-| Janani Ramachandran for Oakland City Council Disrict 4 2022 | IAFF, Local 55 Political Action Committee | $1,700 | 2022-09-16 | 2022-09-29 | A | 1442792 |
-| Councilmember Janani Ramachandran Oakland City Council Distr | IAFF, Local 55 Political Action Committee | $1,000 | 2023-10-26 | 2024-01-31 | A | 1442792 |
-| Reelect Ramachandran for Oakland City Council 2026 | IAFF, Local 55 Political Action Committee | $1,800 | 2026-03-16 | 2026-07-31 | A | 1468682 |
-| Reelect Ramachandran for Oakland City Council 2026 | International Assoc of Firefighters | $500 | 2026-05-26 | 2026-07-31 | A | 1468682 |
+| Janani Ramachandran for Oakland City Council Disrict 4 2022 | IAFF, Local 55 Political Action Committee | $1,700 | 2022-09-16 | 2022-09-29 | A | filer id 1442792 |
+| Councilmember Janani Ramachandran Oakland City Council Distr | IAFF, Local 55 Political Action Committee | $1,000 | 2023-10-26 | 2024-01-31 | A | filer id 1442792 |
+| Reelect Ramachandran for Oakland City Council 2026 | IAFF, Local 55 Political Action Committee | $1,800 | 2026-03-16 | 2026-07-31 | A | filer id 1468682 |
+
+- **Not counted:** International Assoc of Firefighters gave $500 to Reelect Ramachandran for Oakland City Council 2026 on 2026-05-26 (form A, filer id 1468682). The name as filed does not name the donor's local, so the run cannot tell which body gave; the source row's own fields (address, transaction id) in the open-data dataset `3xq4-ermg` are what would say.
 
 Words: fetched. Transcript text read: 220496 characters.
 - The quote is in the transcript, 14% of the way in. Words before it: "process of civilianization as a sworn officer need not necessarily do public information roles and may better have a use of their time being returned to the streets as a sworn officer. More public safety like I mentioned" Cues: none.
@@ -52,9 +53,7 @@ Source: NetFile public portal of the City of Redwood City (agency RWC), Connect2
 |---|---|---|---|---|---|---|
 | Diane Howard for Redwood City Council 2026 District 6 | California Apartment Association PA | $500 | 2026-10-05 | - | A | 217683633 |
 
-Words: fetched. Transcript text read: 17440 characters.
-- The news-reported words were not found in the transcript.
-- Lead (Howard, 74% of the way in): "Councilmember Howard stated she could not adopt the ordinance and would vote to place it on the ballot, opposing it personally. She emphasized the 79% family-owned rental statistic and feared unintended consequences. Vice Mayor Aiken emphasized the ordinance was not city-led (only seen since June), noted the city&#x27;s housing leadership, and expressed concerns abo"
+Words: the page's visible text gave 17440 characters, which is the meeting's summary and the opening lines of the transcript, not the verbatim words of a 4 h 17 min recording (the page's own text lists lines up to 13:27 only). No search of the verbatim words was made on that text, so the news-reported words are neither found nor ruled out. The verbatim transcript is the transcript file listed in OpenPublica's meeting record (`https://api.openpublica.com/v1/meetings/6a52087427ff3f6fe67d8a7c`, field `transcript_url`), which `build_pairings.py` reads and searches; its lines carry times and no speaker labels.
 
 ### County of Marin (marin-supervisors-our-kids-our-future)
 
@@ -70,7 +69,7 @@ Words: fetched. Transcript text read: 520481 characters.
 - Lead (Colbert, 35% of the way in): "SUPERVISOR COLBERT? > Supervisor Colbert --> YEAH, THANKS, ERIK. ONE THING I APPRECIATE ABOUT MARIN IS WHEN WE FACE DIFFICULT CHALLENGES PEOPLE STEP FORWARD TO ENGAGE CHILD CARE IS CERTAINLY ONE OF THOSE CHALLENGES. I WANT TO RECOGNIZE EVERYONE WHO PARTICIPATED IN BRI"
 - Lead (Colbert, 35% of the way in): "SUPERVISOR COLBERT. ALL THOSE IN FAVOR? AYE. ANY OPPOSED? MOTION PASSES. THANK YOU. JUST DOING A QUICK TIME CHECK. WE WANT TO GO BACK TO ITEM 10 A, WHICH IS THE COUNTY SEA LEVEL RISE INITIATIVES. JUST LOOKING AHEAD AT OUR"
 - Lead (Moulton-Peters, 35% of the way in): "SUPERVISOR MOULTON-PETERS, SECOND BY SUPERVISOR COLBERT. ALL THOSE IN FAVOR? AYE. ANY OPPOSED? MOTION PASSES. THANK YOU. JUST DOING A QUICK TIME CHECK. WE WANT TO GO BACK TO ITEM 10 A, WHICH IS THE COUNTY SEA LEVEL RISE INITIATIVES. JUST LOOKING AHEA"
-- Donor page https://ourkidsmarin.org/about-us/ (not fetched: HTTP 404): no sentence on the subject found
+- Donor page https://ourkidsmarin.org/about-us/ answers HTTP 404, so no words were taken from it. The campaign's FAQ page https://ourkidsmarin.org/faqs/ is the donor page used; `build_pairings.py` reads its sentences on child care.
 
 ### City of Hayward (hayward-syrop-seiu1021)
 
@@ -80,11 +79,10 @@ Source: NetFile public portal of the City of Hayward (agency HWD), Connect2 tran
 - Gift rows of committees whose name carries the official's name: 98; after counting each gift once: 95. Dropped: late-contribution row repeating a Schedule A row 3.
 - Committees read: George Syrop for Hayward City Council 2022; George Syrop for Hayward City Council 2026.
 
-- **George Syrop for Hayward City Council 2026** (campaign): $2,000 from the donor in 2 rows, gifts dated 2026-08-26 to 2026-10-29; reports filed the source's rows carry no report date. Givers as filed: SEIU United Healthcare Workers West Political Action Committee; Service Employees International Union Local 1021 Candidate PAC. The committee's whole Schedule A total in the rows read: $28,026 in 78 rows.
+- **George Syrop for Hayward City Council 2026** (campaign): $1,500 from the donor in 1 rows, gifts dated 2026-10-29 to 2026-10-29; reports filed the source's rows carry no report date. Givers as filed: Service Employees International Union Local 1021 Candidate PAC. The committee's whole Schedule A total in the rows read: $28,026 in 78 rows.
 
 | Receiving committee | Giver as filed | Amount | Gift date | Report filed | Form (A = Schedule A, L = late) | Filing or transaction id |
 |---|---|---|---|---|---|---|
-| George Syrop for Hayward City Council 2026 | SEIU United Healthcare Workers West Political Acti | $500 | 2026-08-26 | - | A | 217512681 |
 | George Syrop for Hayward City Council 2026 | Service Employees International Union Local 1021 C | $1,500 | 2026-10-29 | - | L | 217853907 |
 
 Words: no transcript route. Transcript text read: 0 characters.
@@ -94,19 +92,13 @@ Words: no transcript route. Transcript text read: 0 characters.
 Source: NetFile public portal of the City of Albany (agency ALB), Connect2 transaction search (https://public.netfile.com/pub2/?AID=ALB).
 
 - 182 gift rows kept after the agency check (174 distinct), years 2024, 2025, 2026. Agency check: 1 of 1 rows carry the agency; agency values 393: 1; 21 of 21 rows carry the agency; agency values 393: 21; 3 of 3 rows carry the agency; agency values 393: 3; 57 of 57 rows carry the agency; agency values 393: 57; 8 of 8 rows carry the agen.
-- Gift rows of committees whose name carries the official's name: 62; after counting each gift once: 50. Dropped: late-contribution row repeating a Schedule A row 11, same committee, giver, date and amount 1.
-- Committees read: Albany Forward, Lopez and Tiedemann for Council 2026; Albany Forward, Tiedemann and Jordan for Council 2024; Yes on 2024 Measure R, Controlled by Tiedemann & Jordan; Yes on 2024 Measure V, Controlled by Tiedemann & Jordan.
+- Gift rows of committees whose name carries the official's name (Lopez): the one committee below.
+- Committees read: Albany Forward, Lopez and Tiedemann for Council 2026.
 
-- **Albany Forward, Tiedemann and Jordan for Council 2024** (campaign): $4,900 from the donor in 1 rows, gifts dated 2024-10-12 to 2024-10-12; reports filed the source's rows carry no report date. Givers as filed: Service Employees International Union Local 1021. The committee's whole Schedule A total in the rows read: $15,199 in 14 rows.
-- **Yes on 2024 Measure V, Controlled by Tiedemann & Jordan** (ballot measure controlled by a named candidate): $4,900 from the donor in 1 rows, gifts dated 2024-10-13 to 2024-10-13; reports filed the source's rows carry no report date. Givers as filed: Service Employees International Union Local 1021 Issues PAC. The committee's whole Schedule A total in the rows read: $14,204 in 4 rows.
-- **Yes on 2024 Measure R, Controlled by Tiedemann & Jordan** (ballot measure controlled by a named candidate): $4,900 from the donor in 1 rows, gifts dated 2024-10-13 to 2024-10-13; reports filed the source's rows carry no report date. Givers as filed: Service Employees International Union Local 1021 Issues PAC. The committee's whole Schedule A total in the rows read: $12,754 in 4 rows.
 - **Albany Forward, Lopez and Tiedemann for Council 2026** (campaign): $1,600 from the donor in 1 rows, gifts dated 2026-10-06 to 2026-10-06; reports filed the source's rows carry no report date. Givers as filed: Service Employees International Union Local 1021 Candidate PAC. The committee's whole Schedule A total in the rows read: $15,425 in 28 rows.
 
 | Receiving committee | Giver as filed | Amount | Gift date | Report filed | Form (A = Schedule A, L = late) | Filing or transaction id |
 |---|---|---|---|---|---|---|
-| Albany Forward, Tiedemann and Jordan for Council 2024 | Service Employees International Union Local 1021 | $4,900 | 2024-10-12 | - | A | 212430088 |
-| Yes on 2024 Measure V, Controlled by Tiedemann & Jordan | Service Employees International Union Local 1021 I | $4,900 | 2024-10-13 | - | A | 212409856 |
-| Yes on 2024 Measure R, Controlled by Tiedemann & Jordan | Service Employees International Union Local 1021 I | $4,900 | 2024-10-13 | - | A | 212409821 |
 | Albany Forward, Lopez and Tiedemann for Council 2026 | Service Employees International Union Local 1021 C | $1,600 | 2026-10-06 | - | A | 217723119 |
 
 Words: no transcript route. Transcript text read: 0 characters.

@@ -8,8 +8,11 @@ meeting transcript, the donor's stated priority from its own words or a news rep
               Connect2's transaction search, filtered to the agency by its number. A gift is counted once (a
               late-contribution row repeating a Schedule A row is dropped), totals are per receiving committee
               and never summed across committees, and outside spending is kept apart.
-  words       each transcript is fetched; a quote in the config is looked for word for word, and where there is
-              none the passages where the official's cue is followed by the subject's words are listed as leads.
+  words       each transcript is fetched (an OpenPublica meeting's verbatim text from the transcript file its API
+              lists, since the page shows only a summary and the opening lines); a quote in the config is looked for
+              word for word, and where there is none the passages where the official's cue is followed by the
+              subject's words are listed as leads. A transcript far shorter than its recording (`min_chars` in the
+              config) is reported as partial and not searched.
   priority    a donor page named in the config is fetched and its sentences on the subject are listed.
   givers      each place's largest givers, sorted into people and organisations by rules and a light model pass
               (survey.section_donors; needs ANTHROPIC_API_KEY), with "Previous Balance" and the like set aside.
@@ -161,7 +164,7 @@ def pairing_money(place, gifts, pairing):
     patterns = [p.upper() for p in pairing["committee_patterns"]]
     to_official = pl.match_committees(gifts, ["\\b%s\\b" % re.escape(p) if " " not in p else re.escape(p) for p in patterns])
     kept, dropped = pl.dedupe_gifts(to_official)
-    donor_gifts = pl.match_donor(kept, pairing["donor"]["patterns"])
+    donor_gifts, unconfirmed = pl.split_donor_gifts(kept, pairing["donor"]["patterns"], pairing["donor"].get("unconfirmed_patterns", []))
     totals = pl.committee_totals(donor_gifts)
     context = pl.committee_totals(kept)
     lines = []
@@ -172,7 +175,8 @@ def pairing_money(place, gifts, pairing):
                       "filed": t["filed"], "names": dict(t["names"]),
                       "committee_total_all_givers": context[committee]["total"], "committee_rows_all_givers": context[committee]["rows"]})
     return {"committees_read": sorted(context), "rows_read": len(to_official), "rows_kept": len(kept),
-            "dropped": dict(dropped), "lines": lines, "gifts": donor_gifts, "official": official["name"]}
+            "dropped": dict(dropped), "lines": lines, "gifts": donor_gifts, "unconfirmed": unconfirmed,
+            "official": official["name"]}
 
 
 # ---------------------------------------------------------------- words and priorities
@@ -184,18 +188,56 @@ def fetch_text(url):
     return pl.strip_markup(body[:TEXT_LIMIT])
 
 
+OPENPUBLICA_API = "https://api.openpublica.com/v1/meetings/"
+
+
+def fetch_transcript(url):
+    """(text, route): the words of a meeting transcript. An OpenPublica meeting page shows only a summary and the first
+    lines of the transcript as text, so for those the verbatim transcript is read from the free API's transcript file
+    (the meeting record's transcript_url), then from the page's JSON-LD; the page's visible text is the last resort."""
+    meeting_id = pl.openpublica_meeting_id(url)
+    if meeting_id:
+        try:
+            meeting = survey.get_json(OPENPUBLICA_API + meeting_id)
+            record = meeting.get("data") if isinstance(meeting, dict) else None
+            tr_url = (record or {}).get("transcript_url")
+            if tr_url:
+                text = pl.flatten_transcript_json(survey.get_json(tr_url))
+                if text:
+                    return text, "OpenPublica transcript file (%s)" % tr_url
+        except survey.FetchError as exc:
+            note = "OpenPublica API not read: %s" % str(exc)[:100]
+        else:
+            note = "OpenPublica API gave no transcript file"
+        status, _, body = survey.get(url, retries=1)
+        if status == 200:
+            ld = pl.jsonld_transcript(body)
+            if ld:
+                return ld, "the page's JSON-LD transcript (%s)" % note
+            return pl.strip_markup(body[:TEXT_LIMIT]), "the page's visible text only, which holds the summary and the opening lines (%s)" % note
+        raise survey.FetchError("HTTP %s (%s)" % (status, note))
+    return fetch_text(url), "the page's text"
+
+
 def check_speech(pairing):
     sp = pairing["speech"]
-    out = {"url": sp.get("transcript_url"), "status": "no transcript route", "found": None, "leads": [], "text_chars": 0}
+    out = {"url": sp.get("transcript_url"), "status": "no transcript route", "found": None, "leads": [], "text_chars": 0,
+           "route": "", "partial": False}
     if not sp.get("transcript_url"):
         return out
     try:
-        text = fetch_text(sp["transcript_url"])
+        text, out["route"] = fetch_transcript(sp["transcript_url"])
     except survey.FetchError as exc:
         out["status"] = "not fetched: %s" % str(exc)[:120]
         return out
     out["status"] = "fetched"
     out["text_chars"] = len(text)
+    if len(text) < sp.get("min_chars", 0):
+        # Far too short for the recording: whatever is not found in it says nothing about the meeting.
+        out["partial"] = True
+        out["status"] = "fetched, but only %d characters for a recording that needs at least %d: partial, nothing searched" % (
+            len(text), sp["min_chars"])
+        return out
     quote = sp.get("quote")
     if quote:
         span = pl.find_quote(text, quote)
@@ -278,6 +320,30 @@ def gift_table(m):
     rows = [[g["committee"][:60], g["donor"][:50], pl.money(g["amount"]), g["date"], g["filed"] or "-", g["form"],
              g["filing_id"] or g["tran_id"] or "-"] for g in m["gifts"][:60]]
     return lib.md_table(["Receiving committee", "Giver as filed", "Amount", "Gift date", "Report filed", "Form (A = Schedule A, L = late)", "Filing or transaction id"], rows)
+
+
+def unconfirmed_lines(place, m):
+    """Rows whose giver name fits the donor only loosely (for example the international association of a local union):
+    listed apart with the fields of the source row that could say which body gave, and never counted in a total."""
+    out = []
+    for g in m.get("unconfirmed", []):
+        out.append("- **Not counted:** %s gave %s to %s on %s (filing or transaction id %s, form %s). The name as filed does not name the donor's "
+                   "local, so the run cannot tell which body gave." % (g["donor"], pl.money(g["amount"]), g["committee"], g["date"],
+                                                                      g["filing_id"] or g["tran_id"] or "-", g["form"]))
+        if place["money_source"]["type"] == "oakland-open-data" and g.get("tran_id"):
+            try:
+                rows = survey.soda(survey.OAKLAND, survey.OAKLAND_SCHEDULE_A, **{
+                    "$where": "tran_id = %s" % lib.soql_quote(g["tran_id"]), "$limit": "5"})
+            except survey.FetchError as exc:
+                out.append("  - The source row was not read: %s" % str(exc)[:120])
+                continue
+            keep = re.compile(r"adr|city|state|zip|emp|occ|cmte|filer_id|entity|ctype|tran_id|report", re.I)
+            for r in rows:
+                if pl.norm(str(r.get("filer_naml") or "")) != pl.norm(g["committee"]):
+                    continue
+                out.append("  - Fields of the source row (%s): %s" % (survey.OAKLAND_SCHEDULE_A, "; ".join(
+                    "%s=%s" % (k, str(v)[:60]) for k, v in sorted(r.items()) if keep.search(k) and v not in (None, ""))))
+    return out
 
 
 def card(place, pairing, m, sp, pr, retrieved):
@@ -376,10 +442,14 @@ def main():
         if m["lines"]:
             parts += [""] + money_lines(m) + ["", gift_table(m), ""]
             cards += card(place, pairing, m, sp, pr, retrieved)
+            if m["unconfirmed"]:
+                parts += unconfirmed_lines(place, m) + [""]
         else:
             parts += ["- **No gift from the donor to a committee tied to the official was found in these rows**, so no card is written.", ""]
+            if m["unconfirmed"]:
+                parts += unconfirmed_lines(place, m) + [""]
             cards.append("- Not shown (no money found): %s, %s and %s." % (place["jurisdiction"], pairing["official"]["name"], pairing["donor"]["name"]))
-        parts += ["Words: %s. Transcript text read: %d characters." % (sp["status"], sp["text_chars"])]
+        parts += ["Words: %s. Transcript text read: %d characters%s." % (sp["status"], sp["text_chars"], (", from " + sp["route"]) if sp["route"] else "")]
         if sp["found"] is False:
             parts.append("- The config's quote was **not** found word for word in the live transcript.")
         elif sp["found"]:

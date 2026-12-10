@@ -13,6 +13,7 @@ No network and no third-party packages, so tests/ runs them offline. A gift row 
 """
 
 import collections
+import json
 import re
 import unicodedata
 
@@ -123,6 +124,16 @@ def match_donor(gifts, patterns):
     return [g for g in gifts if any(r.search(norm(g.get("donor"))) for r in regs)]
 
 
+def split_donor_gifts(gifts, patterns, unconfirmed_patterns=()):
+    """(confirmed, unconfirmed): gifts whose giver name matches `patterns` (the donor itself), and gifts whose giver name
+    matches only `unconfirmed_patterns` (a name that could be the donor or a different body, such as the international
+    association of a local union). Unconfirmed gifts are never counted in the donor's totals."""
+    confirmed = match_donor(gifts, patterns)
+    ids = {id(g) for g in confirmed}
+    rest = [g for g in gifts if id(g) not in ids]
+    return confirmed, (match_donor(rest, unconfirmed_patterns) if unconfirmed_patterns else [])
+
+
 def match_committees(gifts, patterns):
     """The gifts whose committee name (normalised) matches one of the regular expressions `patterns`."""
     regs = [re.compile(p) for p in patterns]
@@ -140,7 +151,8 @@ def socrata_gift(row, form="A"):
             "amount": to_float(row_field(row, [r"^tran_amt1$", r"amt", r"amount"])),
             "date": str(row_field(row, [r"^tran_date$", r"tran.?date", r"date"]) or "")[:10],
             "filed": str(row_field(row, [r"^rpt_date$", r"rpt.?date", r"report.?date", r"filed"]) or "")[:10],
-            "form": form, "filing_id": str(row_field(row, [r"filing.?id", r"^filer_id$"]) or ""),
+            "form": form, "filing_id": str(row_field(row, [r"filing.?id"]) or ""),
+            "filer_id": str(row_field(row, [r"^filer_id$"]) or ""),
             "tran_id": str(row_field(row, [r"^tran_id$"]) or ""),
             "version": to_float(row_field(row, [r"^report_num$", r"version"]))}
 
@@ -165,6 +177,52 @@ def netfile_gift(row, labels=None):
 
 
 # ---------------------------------------------------------------- quotes in a transcript
+
+def openpublica_meeting_id(url):
+    """The 24-character meeting id at the end of an OpenPublica meeting page address, or ''."""
+    m = re.search(r"openpublica\.com/meetings/[^?#]*?-([0-9a-f]{24})/?(?:[?#].*)?$", url or "")
+    return m.group(1) if m else ""
+
+
+def flatten_transcript_json(data):
+    """The words of a transcript JSON document as one text, in order: every list of lines (strings, or objects with a
+    'text' or 'transcript' value) is joined with spaces; a stray string value under a 'text' or 'transcript' key is taken
+    as it is. Returns '' when the document holds no such text. The document's own shape is not documented, so this only
+    looks for those keys."""
+    parts = []
+
+    def walk(node):
+        if isinstance(node, dict):
+            for key, value in node.items():
+                if key.lower() in ("text", "transcript", "words", "content") and isinstance(value, str):
+                    parts.append(value)
+                else:
+                    walk(value)
+        elif isinstance(node, list):
+            for item in node:
+                if isinstance(item, str):
+                    parts.append(item)
+                else:
+                    walk(item)
+
+    walk(data)
+    return " ".join(" ".join(p.split()) for p in parts if p and p.strip())
+
+
+def jsonld_transcript(html):
+    """The 'transcript' string of a page's JSON-LD script blocks (the longest one), or ''. strip_markup drops script blocks,
+    so a transcript carried only there needs this."""
+    best = ""
+    for block in re.findall(r"(?is)<script[^>]*application/ld\+json[^>]*>(.*?)</script>", html or ""):
+        try:
+            data = json.loads(block)
+        except ValueError:
+            continue
+        for item in (data if isinstance(data, list) else [data]):
+            if isinstance(item, dict) and isinstance(item.get("transcript"), str) and len(item["transcript"]) > len(best):
+                best = item["transcript"]
+    return " ".join(best.split())
+
 
 def strip_markup(text):
     """Visible text of an HTML or Markdown page: scripts and tags dropped, entities for quotes and ampersands read."""
