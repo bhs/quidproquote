@@ -1,0 +1,10 @@
+{% if cell.corrected %}<span class="badge corrected">corrected</span>{% endif %}
+{% if cell.status == "known" %}
+<div class="cov-value cov-dash-known">{{ cell.value }}</div>
+{% elif cell.status == "partly_known" %}
+<div class="cov-value cov-dash-partly"><span class="cov-partly-mark" title="Partly known">&#9680;</span> {{ cell.value }}</div>
+{% else %}
+<div class="cov-value cov-dash-none" title="{{ cell_style.labels[cell.status] }}">&ndash;</div>
+{% if cell.corrected %}<div class="cov-value">{{ cell.value }}</div>{% endif %}
+{% endif %}
+{% include "_coverage_cell_tail.html" %}

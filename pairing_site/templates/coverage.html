@@ -10,11 +10,7 @@ survey file its value was read from; a place a survey did not look at says so in
 the county-then-name order.{% endif %}
 {% if fixing.enabled %}Use <b>Correct</b> in a cell to replace its value with one you can source: the survey's value stays beneath it and the change is
 written to the <a href="/review">log</a>.{% endif %}</p>
-<ul class="cov-legend">
-{% for status, label in status_labels.items() %}
-  <li><span class="cov-chip cov-{{ status }}">{{ label }}</span> {{ status_meaning[status] }}</li>
-{% endfor %}
-</ul>
+{% include cell_style.legend %}
 <table class="rows cov" id="coverage-table">
   <thead>
     <tr>
@@ -29,7 +25,7 @@ written to the <a href="/review">log</a>.{% endif %}</p>
   {% for row in rows %}
     <tr id="row-{{ row.key }}" data-index="{{ loop.index0 }}" data-name="{{ row.sort_name|lower }}" data-county="{{ row.county|lower }}"
         data-known="{{ row.known }}"{% for key, label in columns %} data-{{ key }}="{{ status_rank[row.cells[key].status] }}"{% endfor %}>
-      <th scope="row" class="cov-name">{{ row.name }}</th>
+      <th scope="row" class="cov-name">{{ row.name }}{% if cell_style.row_count %}<div class="small cov-count">{{ row.known }} of {{ columns|length }} known</div>{% endif %}</th>
       <td>{{ row.county }}</td>
       {% for column, label in columns %}
       {% set cell = row.cells[column] %}

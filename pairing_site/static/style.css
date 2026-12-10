@@ -108,3 +108,8 @@ th[aria-sort=descending] .sortbtn::after{content:" \25BC"}
 .cov-src code,.cov-was code{font-size:.72rem}
 .badge.corrected{background:#6a3d9a}
 .cov-fix{display:inline-block;margin-top:.2rem}
+.cov-plain-missing{color:#777}
+.cov-plain-note{color:#777;font-style:italic}
+.cov-count{font-weight:400;color:#444}
+.cov-dash-none{color:#777;font-weight:700}
+.cov-partly-mark{color:#b07a00}

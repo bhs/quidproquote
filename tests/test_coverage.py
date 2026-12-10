@@ -6,6 +6,7 @@ import json
 import os
 import unittest
 
+import jinja2
 from fastapi.testclient import TestClient
 
 from pairing_site import coverage, coverage_build as cb, db
@@ -84,6 +85,20 @@ REGISTRY = [
 def built():
     return cb.build(cb.registry_rows(REGISTRY), cb.parse_meeting_coverage(MEETINGS), cb.parse_officials(OFFICIALS),
                     cb.parse_news_coverage(NEWS))
+
+
+OPTION_STYLES = (coverage.status_chips, coverage.plain_text_placeholders, coverage.row_completeness_count)
+# what each way of drawing the cells puts on the page that the others do not
+STYLE_MARK = {"_coverage_cell_chips.html": "cov-chip", "_coverage_cell_plain.html": "cov-plain-missing",
+              "_coverage_cell_dash.html": "cov-dash-none"}
+
+
+def app_env():
+    """The page's templates with the page's own filter, to draw one cell on its own."""
+    env = jinja2.Environment(loader=jinja2.FileSystemLoader(os.path.join(os.path.dirname(coverage.__file__), "templates")),
+                             autoescape=True)
+    env.filters["survey_file"] = coverage.survey_file
+    return env
 
 
 def cells_of(data, key):
@@ -264,10 +279,66 @@ class Options(unittest.TestCase):
         style = coverage.status_chips()
         self.assertEqual(style.template, "_coverage_cell_chips.html")
         self.assertEqual(set(style.labels.values()), {"Known", "Partly known", "Not seen", "Not yet surveyed"})
+        self.assertEqual((style.legend, style.row_count), ("_coverage_legend_chips.html", False))
         self.assertTrue(coverage.correction_with_source_link().enabled)
         self.assertEqual(coverage.row_order(None).key, coverage.county_then_name)
-        self.assertEqual(coverage.unknown_cells(None).template, style.template)
+        self.assertIn(coverage.unknown_cells(None).template, {s().template for s in OPTION_STYLES})
         self.assertTrue(coverage.correcting(None).enabled)
+
+    def test_the_unknown_cell_options_each_have_their_own_template_and_legend(self):
+        styles = [s() for s in OPTION_STYLES]
+        self.assertEqual(len({s.template for s in styles}), 3)
+        self.assertEqual(len({s.legend for s in styles}), 3)
+        self.assertEqual([s.row_count for s in styles], [False, False, True])
+        for style in styles:
+            self.assertEqual(style.labels, coverage.STATUS_LABELS)
+
+    def test_the_options_draw_a_cell_as_they_say(self):
+        survey = coverage.load_survey()
+        rows = {r["key"]: r for r in coverage.table(survey, {}, coverage.click_to_sort_columns())}
+        env = app_env()
+        known, partly = rows["san-francisco"]["cells"]["meetings"], rows["alameda"]["cells"]["gifts"]
+        missing, unsurveyed = rows["atherton"]["cells"]["filing"], rows["atherton"]["cells"]["roster"]
+        self.assertEqual((missing["status"], unsurveyed["status"]), (NOT_SEEN, NOT_SURVEYED))
+
+        def draw(option, cell):
+            style = option()
+            return env.get_template(style.template).render(cell=cell, row=rows["atherton"], column="filing",
+                                                           cell_style=style, fixing=coverage.Correcting(False))
+
+        plain = {name: draw(coverage.plain_text_placeholders, c) for name, c in
+                 (("known", known), ("missing", missing), ("unsurveyed", unsurveyed), ("partly", partly))}
+        self.assertNotIn("cov-chip", "".join(plain.values()))
+        self.assertIn(known["value"], plain["known"])
+        self.assertIn("jurisdiction-coverage.md", plain["known"])
+        self.assertIn(">Not seen<", plain["missing"])
+        self.assertIn("cov-plain-missing", plain["missing"])
+        self.assertIn(">Not yet surveyed<", plain["unsurveyed"])
+        self.assertIn("partly known", plain["partly"])
+
+        dash = {name: draw(coverage.row_completeness_count, c) for name, c in
+                (("known", known), ("missing", missing), ("unsurveyed", unsurveyed), ("partly", partly))}
+        self.assertNotIn("cov-chip", "".join(dash.values()))
+        self.assertIn(known["value"], dash["known"])
+        for name in ("missing", "unsurveyed"):
+            self.assertIn("&ndash;", dash[name])
+            self.assertNotIn(">Not seen<", dash[name])
+        self.assertIn("cov-partly-mark", dash["partly"])
+        self.assertIn(partly["value"], dash["partly"])
+
+    def test_a_corrected_cell_keeps_its_badge_link_and_survey_value_in_every_style(self):
+        survey = coverage.load_survey()
+        fix = {"status": KNOWN, "value": "Posted as PDFs", "source_url": "https://example.org/x", "note": "n"}
+        rows = {r["key"]: r for r in coverage.table(survey, {("atherton", "filing"): fix}, coverage.click_to_sort_columns())}
+        env = app_env()
+        for option in OPTION_STYLES:
+            style = option()
+            html = env.get_template(style.template).render(
+                cell=rows["atherton"]["cells"]["filing"], row=rows["atherton"], column="filing", cell_style=style,
+                fixing=coverage.Correcting(True))
+            for needle in ("corrected</span>", 'href="https://example.org/x"', "Posted as PDFs", "Survey said: Not seen",
+                           "No filing source found", "Correct</a>"):
+                self.assertIn(needle, html, (style.template, needle))
 
     def test_a_correction_needs_a_value_a_status_and_a_web_address(self):
         good = {"status": "known", "value": " The  clerk posts PDFs ", "source_url": "https://example.org/p", "note": " n "}
@@ -315,9 +386,11 @@ class CoveragePage(SiteCase):
         res = self.admin.get("/coverage")
         self.assertEqual(res.status_code, 200)
         self.assertEqual(res.text.count('<tr id="row-'), 109)
-        for needle in ("Known", "Partly known", "Not seen", "Not yet surveyed", "jurisdiction-coverage.md", "officials.md",
-                       "registry.py", "findings.md", "results.md", "cov-chip", 'data-sort="known"', "/static/coverage.js"):
+        style = coverage.unknown_cells(None)
+        for needle in ("jurisdiction-coverage.md", "officials.md", "registry.py", "findings.md", "results.md",
+                       STYLE_MARK[style.template], 'data-sort="known"', "/static/coverage.js"):
             self.assertIn(needle, res.text)
+        self.assertEqual(res.text.count(" of 5 known</div>"), 109 if style.row_count else 0)
         self.assertLess(res.text.index('id="row-county-alameda"'), res.text.index('id="row-albany"'))
 
     def test_admin_pages_link_to_it(self):

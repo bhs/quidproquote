@@ -143,6 +143,14 @@
         {
           "value": "status-chips",
           "path": "pairing_site/coverage.py:status_chips"
+        },
+        {
+          "value": "plain-text-placeholders",
+          "path": "pairing_site/coverage.py:plain_text_placeholders"
+        },
+        {
+          "value": "row-completeness-count",
+          "path": "pairing_site/coverage.py:row_completeness_count"
         }
       ]
     },

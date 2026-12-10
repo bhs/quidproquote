@@ -1,0 +1,5 @@
+<ul class="cov-legend">
+{% for status, label in status_labels.items() %}
+  <li><span class="cov-chip cov-{{ status }}">{{ label }}</span> {{ status_meaning[status] }}</li>
+{% endfor %}
+</ul>

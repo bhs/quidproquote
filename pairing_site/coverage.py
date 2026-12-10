@@ -38,8 +38,10 @@ UNKNOWN_CELLS = traits.Trait("how-unknown-cells-are-shown", "HOW_UNKNOWN_CELLS_A
 ROW_ORDER = traits.Trait("how-rows-are-ordered", "HOW_ROWS_ARE_ORDERED", "click-to-sort-columns", traits.EACH_REQUEST)
 CORRECTING = traits.Trait("correcting-a-cell", "CORRECTING_A_CELL", "correction-with-source-link", traits.EACH_REQUEST)
 
-# template: the template that draws one cell (given `cell`, `row` and `column`); labels: the words of each status.
-CellStyle = collections.namedtuple("CellStyle", "template labels")
+# template: the template that draws one cell (given `cell`, `row` and `column`); labels: the words of each status;
+# legend: the template that explains the cells above the table; row_count: each row's name carries its count of known cells.
+CellStyle = collections.namedtuple("CellStyle", "template labels legend row_count",
+                                   defaults=("_coverage_legend_chips.html", False))
 # key: the sort key of a row, the order the page opens in; client_sort: the column headings sort in the browser.
 Ordering = collections.namedtuple("Ordering", "key client_sort")
 # enabled: a cell can be corrected, and corrections are shown over the survey's values.
@@ -50,12 +52,26 @@ Correcting = collections.namedtuple("Correcting", "enabled")
 
 def unknown_cells(request):
     """The dispatch: how a cell is drawn, so 'not yet surveyed' reads differently from 'surveyed, nothing seen'."""
-    return traits.dispatch(UNKNOWN_CELLS, request, {"status-chips": status_chips})
+    return traits.dispatch(UNKNOWN_CELLS, request, {"status-chips": status_chips,
+                                                    "plain-text-placeholders": plain_text_placeholders,
+                                                    "row-completeness-count": row_completeness_count})
 
 
 def status_chips():
     """Each cell carries a text chip in a style of its own, with the value and the source file beneath it."""
     return CellStyle("_coverage_cell_chips.html", STATUS_LABELS)
+
+
+def plain_text_placeholders():
+    """A known cell shows its value and source; a cell with nothing to show says 'Not seen' or 'Not yet surveyed' in
+    grey plain text, with no chip."""
+    return CellStyle("_coverage_cell_plain.html", STATUS_LABELS, "_coverage_legend_plain.html")
+
+
+def row_completeness_count():
+    """Each row says how many of its five cells are known; a cell shows its value or a dash, and the legend explains
+    the dashes and the partly known mark."""
+    return CellStyle("_coverage_cell_dash.html", STATUS_LABELS, "_coverage_legend_dash.html", True)
 
 
 # --------------------------------------------------------------------------- how the rows are ordered
