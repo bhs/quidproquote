@@ -42,8 +42,9 @@ CORRECTING = traits.Trait("correcting-a-cell", "CORRECTING_A_CELL", "correction-
 # legend: the template that explains the cells above the table; row_count: each row's name carries its count of known cells.
 CellStyle = collections.namedtuple("CellStyle", "template labels legend row_count",
                                    defaults=("_coverage_legend_chips.html", False))
-# key: the sort key of a row, the order the page opens in; client_sort: the column headings sort in the browser.
-Ordering = collections.namedtuple("Ordering", "key client_sort")
+# key: the sort key of a row, the order the page opens in; client_sort: the column headings sort in the browser;
+# group_by_county: a heading row of the county's name opens each county's rows.
+Ordering = collections.namedtuple("Ordering", "key client_sort group_by_county", defaults=(False,))
 # enabled: a cell can be corrected, and corrections are shown over the survey's values.
 Correcting = collections.namedtuple("Correcting", "enabled")
 
@@ -78,7 +79,9 @@ def row_completeness_count():
 
 def row_order(request):
     """The dispatch: the order the rows open in and whether the headings re-sort them."""
-    return traits.dispatch(ROW_ORDER, request, {"click-to-sort-columns": click_to_sort_columns})
+    return traits.dispatch(ROW_ORDER, request, {"click-to-sort-columns": click_to_sort_columns,
+                                               "grouped-by-county": grouped_by_county,
+                                               "by-combined-coverage": by_combined_coverage})
 
 
 def county_then_name(row):
@@ -87,8 +90,23 @@ def county_then_name(row):
     return (row["county"].casefold(), row["kind"] != "county", row["sort_name"].casefold(), row["key"])
 
 
+def most_known_then_county_then_name(row):
+    """The rows with the most known cells first (corrections counted), equal rows in county-then-name order."""
+    return (-row["known"],) + county_then_name(row)
+
+
 def click_to_sort_columns():
     return Ordering(county_then_name, True)
+
+
+def grouped_by_county():
+    """Fixed county order, each county under its own heading; the headings do not sort."""
+    return Ordering(county_then_name, False, True)
+
+
+def by_combined_coverage():
+    """Fixed order of how many of the five columns are known, most first; the headings do not sort."""
+    return Ordering(most_known_then_county_then_name, False)
 
 
 # --------------------------------------------------------------------------- correcting a cell

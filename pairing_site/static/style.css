@@ -93,6 +93,7 @@ section.general{margin-top:1.5rem}
 .fb-message{margin:.4rem 0;padding-left:.6rem;border-left:4px solid #777;white-space:pre-wrap;overflow-wrap:anywhere}
 table.cov{font-size:.78rem;background:#fff}
 table.cov th.cov-name{font-weight:600}
+table.cov tr.cov-county th{background:#dfe7f1;text-align:left;font-size:.9rem;padding:.35rem .5rem}
 table.cov td{min-width:9rem;overflow-wrap:anywhere}
 table.cov thead th{background:#e9eef5;position:sticky;top:0}
 .sortbtn{background:none;border:0;padding:0;font:inherit;font-weight:700;cursor:pointer;text-decoration:underline dotted}

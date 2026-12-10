@@ -262,6 +262,37 @@ class Order(unittest.TestCase):
         self.assertEqual(rows[sf + 1]["county"], "San Mateo")
         self.assertEqual(rows[sf + 1]["kind"], "county")
 
+    def test_grouped_by_county_is_the_county_order_under_headings(self):
+        ordering = coverage.grouped_by_county()
+        self.assertEqual((ordering.key, ordering.client_sort, ordering.group_by_county),
+                         (coverage.county_then_name, False, True))
+        self.assertFalse(coverage.click_to_sort_columns().group_by_county)
+        rows = coverage.table(coverage.load_survey(), {}, ordering)
+        self.assertEqual(rows[0]["key"], "county-alameda")
+        sf = [r for r in rows if r["county"] == "San Francisco"]
+        self.assertEqual([r["key"] for r in sf], ["san-francisco"])  # its own county, its own group
+        counties = [r["county"] for i, r in enumerate(rows) if i == 0 or rows[i - 1]["county"] != r["county"]]
+        self.assertEqual(len(counties), len(set(counties)))  # each county's rows are together under one heading
+
+    def test_by_combined_coverage_is_most_known_first_then_county_then_name(self):
+        ordering = coverage.by_combined_coverage()
+        self.assertFalse(ordering.client_sort)
+        self.assertFalse(ordering.group_by_county)
+        rows = [dict(row_of("b", "Napa", "city", "B"), known=2), dict(row_of("a", "Napa", "city", "A"), known=2),
+                dict(row_of("z", "Alameda", "city", "Z"), known=2), dict(row_of("top", "San Mateo", "city", "T"), known=5),
+                dict(row_of("none", "Alameda", "city", "N"), known=0),
+                dict(row_of("county-napa", "Napa", "county", "Napa"), known=2)]
+        self.assertEqual([r["key"] for r in sorted(rows, key=ordering.key)],
+                         ["top", "z", "county-napa", "a", "b", "none"])
+        real = coverage.table(coverage.load_survey(), {}, ordering)
+        counts = [r["known"] for r in real]
+        self.assertEqual(counts, sorted(counts, reverse=True))
+        self.assertEqual(counts[0], 5)
+        self.assertEqual(len(real), 109)
+        fix = {"status": KNOWN, "value": "v", "source_url": "https://example.org/x", "note": ""}
+        fixed = coverage.table(coverage.load_survey(), {("atherton", "filing"): fix}, ordering)
+        self.assertEqual(next(r["known"] for r in fixed if r["key"] == "atherton"), 1)
+
     def test_known_cells_are_counted_per_row_with_corrections(self):
         survey = coverage.load_survey()
         plain = {r["key"]: r["known"] for r in coverage.table(survey, {}, coverage.click_to_sort_columns())}
@@ -388,10 +419,15 @@ class CoveragePage(SiteCase):
         self.assertEqual(res.text.count('<tr id="row-'), 109)
         style = coverage.unknown_cells(None)
         for needle in ("jurisdiction-coverage.md", "officials.md", "registry.py", "findings.md", "results.md",
-                       STYLE_MARK[style.template], 'data-sort="known"', "/static/coverage.js"):
+                       STYLE_MARK[style.template]):
             self.assertIn(needle, res.text)
+        ordering = coverage.row_order(None)
+        for needle in ('data-sort="known"', "/static/coverage.js"):
+            self.assertEqual(needle in res.text, ordering.client_sort, needle)
+        self.assertEqual(res.text.count('class="cov-county"'), 9 if ordering.group_by_county else 0)
         self.assertEqual(res.text.count(" of 5 known</div>"), 109 if style.row_count else 0)
-        self.assertLess(res.text.index('id="row-county-alameda"'), res.text.index('id="row-albany"'))
+        if ordering.key is not coverage.most_known_then_county_then_name:
+            self.assertLess(res.text.index('id="row-county-alameda"'), res.text.index('id="row-albany"'))
 
     def test_admin_pages_link_to_it(self):
         self.assertIn('href="/coverage"', self.admin.get("/review").text)

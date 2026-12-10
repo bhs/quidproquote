@@ -166,6 +166,14 @@
         {
           "value": "click-to-sort-columns",
           "path": "pairing_site/coverage.py:click_to_sort_columns"
+        },
+        {
+          "value": "grouped-by-county",
+          "path": "pairing_site/coverage.py:grouped_by_county"
+        },
+        {
+          "value": "by-combined-coverage",
+          "path": "pairing_site/coverage.py:by_combined_coverage"
         }
       ]
     },
