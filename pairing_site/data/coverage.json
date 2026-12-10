@@ -1,0 +1,3725 @@
+{
+ "columns": [
+  "roster",
+  "meetings",
+  "filing",
+  "gifts",
+  "news"
+ ],
+ "rows": [
+  {
+   "key": "county-alameda",
+   "name": "County of Alameda",
+   "sort_name": "Alameda",
+   "county": "Alameda",
+   "kind": "county",
+   "cells": {
+    "roster": {
+     "status": "known",
+     "value": "Roster listed (Full 5)",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "known",
+     "value": "Own agenda app (acgov.org) + Granicus; official text: \"Automated translated transcript\" offered via the live broadcast page; agenda asks viewers to turn on CC",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "known",
+     "value": "NetFile, code COA (page read)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "known",
+     "value": "Readable by script: NetFile transaction search",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "known",
+     "value": "17 articles with a quote of a listed official, 16 kept quotes",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "county-contra-costa",
+   "name": "County of Contra Costa",
+   "sort_name": "Contra Costa",
+   "county": "Contra Costa",
+   "kind": "county",
+   "cells": {
+    "roster": {
+     "status": "known",
+     "value": "Roster listed (Full 5)",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "known",
+     "value": "Granicus + Legistar; official text: Board meetings \"closed-captioned in real time\"",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "known",
+     "value": "NetFile, code CCC (page read)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "known",
+     "value": "Readable by script: NetFile transaction search",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "county-marin",
+   "name": "County of Marin",
+   "sort_name": "Marin",
+   "county": "Marin",
+   "kind": "county",
+   "cells": {
+    "roster": {
+     "status": "known",
+     "value": "Roster listed (Full 5)",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "known",
+     "value": "Granicus (marin.granicus.com); official text: TranscriptViewer.php caption transcript and a \"Captions\" link per Board meeting, 2020 to 2026",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "known",
+     "value": "NetFile, code CMAR (page read)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "known",
+     "value": "Readable by script: NetFile transaction search",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "county-napa",
+   "name": "County of Napa",
+   "sort_name": "Napa",
+   "county": "Napa",
+   "kind": "county",
+   "cells": {
+    "roster": {
+     "status": "known",
+     "value": "Roster listed (Full 5)",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "partly_known",
+     "value": "Granicus + Legistar; official text: Not seen",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "known",
+     "value": "SouthTech CampaignDocs (page read)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "partly_known",
+     "value": "PDFs only: no script route found, untested",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "san-francisco",
+   "name": "City and County of San Francisco",
+   "sort_name": "San Francisco",
+   "county": "San Francisco",
+   "kind": "county",
+   "cells": {
+    "roster": {
+     "status": "known",
+     "value": "Roster listed",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "known",
+     "value": "Legistar + Granicus; official text: Legistar Transcript per meeting",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "known",
+     "value": "NetFile, code SFO (page read)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "known",
+     "value": "Readable by script: NetFile transaction search",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "known",
+     "value": "91 articles with a quote of a listed official, 121 kept quotes",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "county-san-mateo",
+   "name": "County of San Mateo",
+   "sort_name": "San Mateo",
+   "county": "San Mateo",
+   "kind": "county",
+   "cells": {
+    "roster": {
+     "status": "known",
+     "value": "Roster listed (Full 5)",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "known",
+     "value": "Legistar (with video); official text: Closed captioning on the broadcast (CC button), Spanish CC instructions",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "known",
+     "value": "NetFile, code MAT (page read)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "known",
+     "value": "Readable by script: NetFile transaction search",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "county-santa-clara",
+   "name": "County of Santa Clara",
+   "sort_name": "Santa Clara",
+   "county": "Santa Clara",
+   "kind": "county",
+   "cells": {
+    "roster": {
+     "status": "known",
+     "value": "Roster listed (Full 5)",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "partly_known",
+     "value": "sccgov.iqm2.com portal + official YouTube; official text: Not seen",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "known",
+     "value": "NetFile, code SCC (page read)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "known",
+     "value": "Readable by script: NetFile transaction search",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "county-solano",
+   "name": "County of Solano",
+   "sort_name": "Solano",
+   "county": "Solano",
+   "kind": "county",
+   "cells": {
+    "roster": {
+     "status": "known",
+     "value": "Roster listed (Full 5)",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "partly_known",
+     "value": "Granicus; official text: Not seen",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "known",
+     "value": "SouthTech CampaignDocs (page read)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "partly_known",
+     "value": "PDFs only: no script route found, untested",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "county-sonoma",
+   "name": "County of Sonoma",
+   "sort_name": "Sonoma",
+   "county": "Sonoma",
+   "kind": "county",
+   "cells": {
+    "roster": {
+     "status": "known",
+     "value": "Roster listed (Full 5)",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "known",
+     "value": "Granicus + Legistar; official text: \"Video Player and Subtitles\"",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "known",
+     "value": "NetFile, code SON (page read)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "known",
+     "value": "Readable by script: NetFile transaction search",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "alameda",
+   "name": "Alameda",
+   "sort_name": "Alameda",
+   "county": "Alameda",
+   "kind": "city",
+   "cells": {
+    "roster": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "partly_known",
+     "value": "NetFile (third-party source only)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "partly_known",
+     "value": "NetFile, but no agency code seen: transaction search untested",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "albany",
+   "name": "Albany",
+   "sort_name": "Albany",
+   "county": "Alameda",
+   "kind": "city",
+   "cells": {
+    "roster": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "known",
+     "value": "NetFile, code ALB (page read)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "known",
+     "value": "Readable by script: NetFile transaction search",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "berkeley",
+   "name": "Berkeley",
+   "sort_name": "Berkeley",
+   "county": "Alameda",
+   "kind": "city",
+   "cells": {
+    "roster": {
+     "status": "known",
+     "value": "Roster listed (Full 8 + Mayor)",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "known",
+     "value": "Granicus (berkeley.granicus.com) + annotated agenda PDFs; official text: \"Closed captioning is provided on live and recorded videos\"; no text file seen",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "known",
+     "value": "NetFile, code BRK (page read)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "known",
+     "value": "Readable by script: NetFile transaction search",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "dublin",
+   "name": "Dublin",
+   "sort_name": "Dublin",
+   "county": "Alameda",
+   "kind": "city",
+   "cells": {
+    "roster": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "known",
+     "value": "NetFile, code DUB (page read)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "known",
+     "value": "Readable by script: NetFile transaction search",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "emeryville",
+   "name": "Emeryville",
+   "sort_name": "Emeryville",
+   "county": "Alameda",
+   "kind": "city",
+   "cells": {
+    "roster": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "partly_known",
+     "value": "NetFile (third-party source only)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "partly_known",
+     "value": "NetFile, but no agency code seen: transaction search untested",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "fremont",
+   "name": "Fremont",
+   "sort_name": "Fremont",
+   "county": "Alameda",
+   "kind": "city",
+   "cells": {
+    "roster": {
+     "status": "known",
+     "value": "Roster listed (Full 6 and Mayor)",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "partly_known",
+     "value": "fremont.gov agenda center, fremontcityca.iqm2.com; official text: Not seen",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "known",
+     "value": "NetFile, code FRE (page read)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "known",
+     "value": "Readable by script: NetFile transaction search",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "hayward",
+   "name": "Hayward",
+   "sort_name": "Hayward",
+   "county": "Alameda",
+   "kind": "city",
+   "cells": {
+    "roster": {
+     "status": "known",
+     "value": "Roster listed (Full 7)",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "partly_known",
+     "value": "Legistar; official text: Not seen",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "known",
+     "value": "NetFile, code HWD (page read)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "known",
+     "value": "Readable by script: NetFile transaction search",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "livermore",
+   "name": "Livermore",
+   "sort_name": "Livermore",
+   "county": "Alameda",
+   "kind": "city",
+   "cells": {
+    "roster": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "known",
+     "value": "NetFile, code LIV (page read)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "known",
+     "value": "Readable by script: NetFile transaction search",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "newark",
+   "name": "Newark",
+   "sort_name": "Newark",
+   "county": "Alameda",
+   "kind": "city",
+   "cells": {
+    "roster": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "known",
+     "value": "NetFile (page read)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "partly_known",
+     "value": "NetFile, but no agency code seen: transaction search untested",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "oakland",
+   "name": "Oakland",
+   "sort_name": "Oakland",
+   "county": "Alameda",
+   "kind": "city",
+   "cells": {
+    "roster": {
+     "status": "known",
+     "value": "Roster listed (Full 8 + Mayor)",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "known",
+     "value": "Legistar + Granicus; KTOP channel 10; official text: All legislative meetings closed captioned (city page); no transcript file seen",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "known",
+     "value": "NetFile, code COAK (page read)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "known",
+     "value": "Readable by script: NetFile transaction search",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "known",
+     "value": "6 articles with a quote of a listed official, 7 kept quotes",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "piedmont",
+   "name": "Piedmont",
+   "sort_name": "Piedmont",
+   "county": "Alameda",
+   "kind": "city",
+   "cells": {
+    "roster": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "known",
+     "value": "NetFile, code PMT (page read)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "known",
+     "value": "Readable by script: NetFile transaction search",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "pleasanton",
+   "name": "Pleasanton",
+   "sort_name": "Pleasanton",
+   "county": "Alameda",
+   "kind": "city",
+   "cells": {
+    "roster": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "known",
+     "value": "NetFile, code COP (page read)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "known",
+     "value": "Readable by script: NetFile transaction search",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "san-leandro",
+   "name": "San Leandro",
+   "sort_name": "San Leandro",
+   "county": "Alameda",
+   "kind": "city",
+   "cells": {
+    "roster": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "known",
+     "value": "NetFile (page read)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "partly_known",
+     "value": "NetFile, but no agency code seen: transaction search untested",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "union-city",
+   "name": "Union City",
+   "sort_name": "Union City",
+   "county": "Alameda",
+   "kind": "city",
+   "cells": {
+    "roster": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "known",
+     "value": "NetFile, code UNION (page read)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "known",
+     "value": "Readable by script: NetFile transaction search",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "antioch",
+   "name": "Antioch",
+   "sort_name": "Antioch",
+   "county": "Contra Costa",
+   "kind": "city",
+   "cells": {
+    "roster": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "known",
+     "value": "NetFile, code ANT (page read)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "known",
+     "value": "Readable by script: NetFile transaction search",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "brentwood",
+   "name": "Brentwood",
+   "sort_name": "Brentwood",
+   "county": "Contra Costa",
+   "kind": "city",
+   "cells": {
+    "roster": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "known",
+     "value": "City-hosted filings (page read)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "partly_known",
+     "value": "PDFs on the city's site: no script route found, untested",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "clayton",
+   "name": "Clayton",
+   "sort_name": "Clayton",
+   "county": "Contra Costa",
+   "kind": "city",
+   "cells": {
+    "roster": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "partly_known",
+     "value": "SouthTech CampaignDocs (only a script probe answered)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "partly_known",
+     "value": "PDFs only: no script route found, untested",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "concord",
+   "name": "Concord",
+   "sort_name": "Concord",
+   "county": "Contra Costa",
+   "kind": "city",
+   "cells": {
+    "roster": {
+     "status": "known",
+     "value": "Roster listed (Full 5)",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "partly_known",
+     "value": "OnBase agenda portal + YouTube / Telvue; official text: Not seen",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "known",
+     "value": "NetFile, code CCD (page read)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "known",
+     "value": "Readable by script: NetFile transaction search",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "danville",
+   "name": "Danville",
+   "sort_name": "Danville",
+   "county": "Contra Costa",
+   "kind": "city",
+   "cells": {
+    "roster": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "known",
+     "value": "SouthTech CampaignDocs (page read)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "partly_known",
+     "value": "PDFs only: no script route found, untested",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "el-cerrito",
+   "name": "El Cerrito",
+   "sort_name": "El Cerrito",
+   "county": "Contra Costa",
+   "kind": "city",
+   "cells": {
+    "roster": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "known",
+     "value": "City-hosted filings (page read)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "partly_known",
+     "value": "PDFs on the city's site: no script route found, untested",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "hercules",
+   "name": "Hercules",
+   "sort_name": "Hercules",
+   "county": "Contra Costa",
+   "kind": "city",
+   "cells": {
+    "roster": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "known",
+     "value": "NetFile, code HCS (page read)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "known",
+     "value": "Readable by script: NetFile transaction search",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "lafayette",
+   "name": "Lafayette",
+   "sort_name": "Lafayette",
+   "county": "Contra Costa",
+   "kind": "city",
+   "cells": {
+    "roster": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "partly_known",
+     "value": "SouthTech CampaignDocs (only a script probe answered)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "partly_known",
+     "value": "PDFs only: no script route found, untested",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "martinez",
+   "name": "Martinez",
+   "sort_name": "Martinez",
+   "county": "Contra Costa",
+   "kind": "city",
+   "cells": {
+    "roster": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "known",
+     "value": "NetFile (page read)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "partly_known",
+     "value": "NetFile, but no agency code seen: transaction search untested",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "moraga",
+   "name": "Moraga",
+   "sort_name": "Moraga",
+   "county": "Contra Costa",
+   "kind": "city",
+   "cells": {
+    "roster": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "not_seen",
+     "value": "No filing source found",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "not_seen",
+     "value": "No filing source, so no gift rows",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "oakley",
+   "name": "Oakley",
+   "sort_name": "Oakley",
+   "county": "Contra Costa",
+   "kind": "city",
+   "cells": {
+    "roster": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "known",
+     "value": "NetFile, code OAK (page read)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "known",
+     "value": "Readable by script: NetFile transaction search",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "orinda",
+   "name": "Orinda",
+   "sort_name": "Orinda",
+   "county": "Contra Costa",
+   "kind": "city",
+   "cells": {
+    "roster": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "partly_known",
+     "value": "SouthTech CampaignDocs (only a script probe answered)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "partly_known",
+     "value": "PDFs only: no script route found, untested",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "pinole",
+   "name": "Pinole",
+   "sort_name": "Pinole",
+   "county": "Contra Costa",
+   "kind": "city",
+   "cells": {
+    "roster": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "known",
+     "value": "NetFile, code PIN (page read)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "known",
+     "value": "Readable by script: NetFile transaction search",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "pittsburg",
+   "name": "Pittsburg",
+   "sort_name": "Pittsburg",
+   "county": "Contra Costa",
+   "kind": "city",
+   "cells": {
+    "roster": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "known",
+     "value": "NetFile, code PBG (page read)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "known",
+     "value": "Readable by script: NetFile transaction search",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "pleasant-hill",
+   "name": "Pleasant Hill",
+   "sort_name": "Pleasant Hill",
+   "county": "Contra Costa",
+   "kind": "city",
+   "cells": {
+    "roster": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "known",
+     "value": "City-hosted filings (page read)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "partly_known",
+     "value": "PDFs on the city's site: no script route found, untested",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "richmond",
+   "name": "Richmond",
+   "sort_name": "Richmond",
+   "county": "Contra Costa",
+   "kind": "city",
+   "cells": {
+    "roster": {
+     "status": "known",
+     "value": "Roster listed (Full 7)",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "partly_known",
+     "value": "Granicus; official text: Not seen",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "known",
+     "value": "NetFile, code RICH (page read)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "known",
+     "value": "Readable by script: NetFile transaction search",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "san-pablo",
+   "name": "San Pablo",
+   "sort_name": "San Pablo",
+   "county": "Contra Costa",
+   "kind": "city",
+   "cells": {
+    "roster": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "partly_known",
+     "value": "SouthTech CampaignDocs (only a script probe answered)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "partly_known",
+     "value": "PDFs only: no script route found, untested",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "san-ramon",
+   "name": "San Ramon",
+   "sort_name": "San Ramon",
+   "county": "Contra Costa",
+   "kind": "city",
+   "cells": {
+    "roster": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "known",
+     "value": "SouthTech CampaignDocs (page read)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "partly_known",
+     "value": "PDFs only: no script route found, untested",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "walnut-creek",
+   "name": "Walnut Creek",
+   "sort_name": "Walnut Creek",
+   "county": "Contra Costa",
+   "kind": "city",
+   "cells": {
+    "roster": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "known",
+     "value": "SouthTech CampaignDocs (page read)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "partly_known",
+     "value": "PDFs only: no script route found, untested",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "belvedere",
+   "name": "Belvedere",
+   "sort_name": "Belvedere",
+   "county": "Marin",
+   "kind": "city",
+   "cells": {
+    "roster": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "known",
+     "value": "City-hosted filings (page read)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "partly_known",
+     "value": "PDFs on the city's site: no script route found, untested",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "corte-madera",
+   "name": "Corte Madera",
+   "sort_name": "Corte Madera",
+   "county": "Marin",
+   "kind": "city",
+   "cells": {
+    "roster": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "known",
+     "value": "City-hosted filings (page read)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "partly_known",
+     "value": "PDFs on the city's site: no script route found, untested",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "fairfax",
+   "name": "Fairfax",
+   "sort_name": "Fairfax",
+   "county": "Marin",
+   "kind": "city",
+   "cells": {
+    "roster": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "known",
+     "value": "City-hosted filings (page read)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "partly_known",
+     "value": "PDFs on the city's site: no script route found, untested",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "larkspur",
+   "name": "Larkspur",
+   "sort_name": "Larkspur",
+   "county": "Marin",
+   "kind": "city",
+   "cells": {
+    "roster": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "known",
+     "value": "NetFile, code LARK (page read)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "known",
+     "value": "Readable by script: NetFile transaction search",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "mill-valley",
+   "name": "Mill Valley",
+   "sort_name": "Mill Valley",
+   "county": "Marin",
+   "kind": "city",
+   "cells": {
+    "roster": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "known",
+     "value": "City-hosted filings (page read)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "partly_known",
+     "value": "PDFs on the city's site: no script route found, untested",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "novato",
+   "name": "Novato",
+   "sort_name": "Novato",
+   "county": "Marin",
+   "kind": "city",
+   "cells": {
+    "roster": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "known",
+     "value": "NetFile, code NVO (page read)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "known",
+     "value": "Readable by script: NetFile transaction search",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "ross",
+   "name": "Ross",
+   "sort_name": "Ross",
+   "county": "Marin",
+   "kind": "city",
+   "cells": {
+    "roster": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "known",
+     "value": "City-hosted filings (page read)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "partly_known",
+     "value": "PDFs on the city's site: no script route found, untested",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "san-anselmo",
+   "name": "San Anselmo",
+   "sort_name": "San Anselmo",
+   "county": "Marin",
+   "kind": "city",
+   "cells": {
+    "roster": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "known",
+     "value": "City-hosted filings (page read)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "partly_known",
+     "value": "PDFs on the city's site: no script route found, untested",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "san-rafael",
+   "name": "San Rafael",
+   "sort_name": "San Rafael",
+   "county": "Marin",
+   "kind": "city",
+   "cells": {
+    "roster": {
+     "status": "known",
+     "value": "Roster listed (Full 5)",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "partly_known",
+     "value": "Own site with YouTube links; official text: Not seen",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "known",
+     "value": "NetFile, code RAF (page read)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "known",
+     "value": "Readable by script: NetFile transaction search",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "sausalito",
+   "name": "Sausalito",
+   "sort_name": "Sausalito",
+   "county": "Marin",
+   "kind": "city",
+   "cells": {
+    "roster": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "known",
+     "value": "NetFile, code SAU (page read)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "known",
+     "value": "Readable by script: NetFile transaction search",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "tiburon",
+   "name": "Tiburon",
+   "sort_name": "Tiburon",
+   "county": "Marin",
+   "kind": "city",
+   "cells": {
+    "roster": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "known",
+     "value": "City-hosted filings (page read)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "partly_known",
+     "value": "PDFs on the city's site: no script route found, untested",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "american-canyon",
+   "name": "American Canyon",
+   "sort_name": "American Canyon",
+   "county": "Napa",
+   "kind": "city",
+   "cells": {
+    "roster": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "known",
+     "value": "SouthTech CampaignDocs (page read)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "partly_known",
+     "value": "PDFs only: no script route found, untested",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "calistoga",
+   "name": "Calistoga",
+   "sort_name": "Calistoga",
+   "county": "Napa",
+   "kind": "city",
+   "cells": {
+    "roster": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "known",
+     "value": "NetFile, code CAL (page read)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "known",
+     "value": "Readable by script: NetFile transaction search",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "napa",
+   "name": "Napa",
+   "sort_name": "Napa",
+   "county": "Napa",
+   "kind": "city",
+   "cells": {
+    "roster": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "known",
+     "value": "SouthTech CampaignDocs (page read)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "partly_known",
+     "value": "PDFs only: no script route found, untested",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "st-helena",
+   "name": "St. Helena",
+   "sort_name": "St. Helena",
+   "county": "Napa",
+   "kind": "city",
+   "cells": {
+    "roster": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "partly_known",
+     "value": "SouthTech CampaignDocs (only a script probe answered)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "partly_known",
+     "value": "PDFs only: no script route found, untested",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "yountville",
+   "name": "Yountville",
+   "sort_name": "Yountville",
+   "county": "Napa",
+   "kind": "city",
+   "cells": {
+    "roster": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "known",
+     "value": "NetFile, code TOY (page read)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "known",
+     "value": "Readable by script: NetFile transaction search",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "atherton",
+   "name": "Atherton",
+   "sort_name": "Atherton",
+   "county": "San Mateo",
+   "kind": "city",
+   "cells": {
+    "roster": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "not_seen",
+     "value": "No filing source found",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "not_seen",
+     "value": "No filing source, so no gift rows",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "belmont",
+   "name": "Belmont",
+   "sort_name": "Belmont",
+   "county": "San Mateo",
+   "kind": "city",
+   "cells": {
+    "roster": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "partly_known",
+     "value": "SouthTech CampaignDocs (only a script probe answered)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "partly_known",
+     "value": "PDFs only: no script route found, untested",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "brisbane",
+   "name": "Brisbane",
+   "sort_name": "Brisbane",
+   "county": "San Mateo",
+   "kind": "city",
+   "cells": {
+    "roster": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "not_seen",
+     "value": "No filing source found",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "not_seen",
+     "value": "No filing source, so no gift rows",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "burlingame",
+   "name": "Burlingame",
+   "sort_name": "Burlingame",
+   "county": "San Mateo",
+   "kind": "city",
+   "cells": {
+    "roster": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "known",
+     "value": "NetFile, code CBG (page read)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "known",
+     "value": "Readable by script: NetFile transaction search",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "colma",
+   "name": "Colma",
+   "sort_name": "Colma",
+   "county": "San Mateo",
+   "kind": "city",
+   "cells": {
+    "roster": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "not_seen",
+     "value": "No filing source found",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "not_seen",
+     "value": "No filing source, so no gift rows",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "daly-city",
+   "name": "Daly City",
+   "sort_name": "Daly City",
+   "county": "San Mateo",
+   "kind": "city",
+   "cells": {
+    "roster": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "known",
+     "value": "City-hosted filings (page read)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "partly_known",
+     "value": "PDFs on the city's site: no script route found, untested",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "east-palo-alto",
+   "name": "East Palo Alto",
+   "sort_name": "East Palo Alto",
+   "county": "San Mateo",
+   "kind": "city",
+   "cells": {
+    "roster": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "known",
+     "value": "NetFile, code EPA (page read)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "known",
+     "value": "Readable by script: NetFile transaction search",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "foster-city",
+   "name": "Foster City",
+   "sort_name": "Foster City",
+   "county": "San Mateo",
+   "kind": "city",
+   "cells": {
+    "roster": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "known",
+     "value": "NetFile, code FOS (page read)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "known",
+     "value": "Readable by script: NetFile transaction search",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "half-moon-bay",
+   "name": "Half Moon Bay",
+   "sort_name": "Half Moon Bay",
+   "county": "San Mateo",
+   "kind": "city",
+   "cells": {
+    "roster": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "known",
+     "value": "NetFile, code HMB (page read)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "known",
+     "value": "Readable by script: NetFile transaction search",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "hillsborough",
+   "name": "Hillsborough",
+   "sort_name": "Hillsborough",
+   "county": "San Mateo",
+   "kind": "city",
+   "cells": {
+    "roster": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "known",
+     "value": "City-hosted filings (page read)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "partly_known",
+     "value": "PDFs on the city's site: no script route found, untested",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "menlo-park",
+   "name": "Menlo Park",
+   "sort_name": "Menlo Park",
+   "county": "San Mateo",
+   "kind": "city",
+   "cells": {
+    "roster": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "partly_known",
+     "value": "City-hosted filings (third-party source only)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "partly_known",
+     "value": "PDFs on the city's site: no script route found, untested",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "millbrae",
+   "name": "Millbrae",
+   "sort_name": "Millbrae",
+   "county": "San Mateo",
+   "kind": "city",
+   "cells": {
+    "roster": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "known",
+     "value": "NetFile, code MLBR (page read)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "known",
+     "value": "Readable by script: NetFile transaction search",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "pacifica",
+   "name": "Pacifica",
+   "sort_name": "Pacifica",
+   "county": "San Mateo",
+   "kind": "city",
+   "cells": {
+    "roster": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "known",
+     "value": "NetFile, code PAC (page read)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "known",
+     "value": "Readable by script: NetFile transaction search",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "portola-valley",
+   "name": "Portola Valley",
+   "sort_name": "Portola Valley",
+   "county": "San Mateo",
+   "kind": "city",
+   "cells": {
+    "roster": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "known",
+     "value": "City-hosted filings (page read)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "partly_known",
+     "value": "PDFs on the city's site: no script route found, untested",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "redwood-city",
+   "name": "Redwood City",
+   "sort_name": "Redwood City",
+   "county": "San Mateo",
+   "kind": "city",
+   "cells": {
+    "roster": {
+     "status": "known",
+     "value": "Roster listed (Full 7)",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "partly_known",
+     "value": "Granicus; official text: Not seen",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "known",
+     "value": "NetFile, code RWC (page read)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "known",
+     "value": "Readable by script: NetFile transaction search",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "san-bruno",
+   "name": "San Bruno",
+   "sort_name": "San Bruno",
+   "county": "San Mateo",
+   "kind": "city",
+   "cells": {
+    "roster": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "known",
+     "value": "NetFile, code BRU (page read)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "known",
+     "value": "Readable by script: NetFile transaction search",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "san-carlos",
+   "name": "San Carlos",
+   "sort_name": "San Carlos",
+   "county": "San Mateo",
+   "kind": "city",
+   "cells": {
+    "roster": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "known",
+     "value": "NetFile, code SCS (page read)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "known",
+     "value": "Readable by script: NetFile transaction search",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "san-mateo",
+   "name": "San Mateo",
+   "sort_name": "San Mateo",
+   "county": "San Mateo",
+   "kind": "city",
+   "cells": {
+    "roster": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "known",
+     "value": "NetFile (page read)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "partly_known",
+     "value": "NetFile, but no agency code seen: transaction search untested",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "south-san-francisco",
+   "name": "South San Francisco",
+   "sort_name": "South San Francisco",
+   "county": "San Mateo",
+   "kind": "city",
+   "cells": {
+    "roster": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "partly_known",
+     "value": "SouthTech CampaignDocs (only a script probe answered)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "partly_known",
+     "value": "PDFs only: no script route found, untested",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "woodside",
+   "name": "Woodside",
+   "sort_name": "Woodside",
+   "county": "San Mateo",
+   "kind": "city",
+   "cells": {
+    "roster": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "known",
+     "value": "City-hosted filings (page read)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "partly_known",
+     "value": "PDFs on the city's site: no script route found, untested",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "campbell",
+   "name": "Campbell",
+   "sort_name": "Campbell",
+   "county": "Santa Clara",
+   "kind": "city",
+   "cells": {
+    "roster": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "known",
+     "value": "SouthTech CampaignDocs (page read)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "partly_known",
+     "value": "PDFs only: no script route found, untested",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "cupertino",
+   "name": "Cupertino",
+   "sort_name": "Cupertino",
+   "county": "Santa Clara",
+   "kind": "city",
+   "cells": {
+    "roster": {
+     "status": "known",
+     "value": "Roster listed (Full 5)",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "partly_known",
+     "value": "Legistar; official text: Not seen",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "known",
+     "value": "City-hosted filings (page read)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "partly_known",
+     "value": "PDFs on the city's site: no script route found, untested",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "gilroy",
+   "name": "Gilroy",
+   "sort_name": "Gilroy",
+   "county": "Santa Clara",
+   "kind": "city",
+   "cells": {
+    "roster": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "known",
+     "value": "NetFile, code GIL (page read)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "known",
+     "value": "Readable by script: NetFile transaction search",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "los-altos",
+   "name": "Los Altos",
+   "sort_name": "Los Altos",
+   "county": "Santa Clara",
+   "kind": "city",
+   "cells": {
+    "roster": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "known",
+     "value": "City-hosted filings (page read)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "partly_known",
+     "value": "PDFs on the city's site: no script route found, untested",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "los-altos-hills",
+   "name": "Los Altos Hills",
+   "sort_name": "Los Altos Hills",
+   "county": "Santa Clara",
+   "kind": "city",
+   "cells": {
+    "roster": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "known",
+     "value": "City-hosted filings (page read)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "partly_known",
+     "value": "PDFs on the city's site: no script route found, untested",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "los-gatos",
+   "name": "Los Gatos",
+   "sort_name": "Los Gatos",
+   "county": "Santa Clara",
+   "kind": "city",
+   "cells": {
+    "roster": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "known",
+     "value": "NetFile, code GAT (page read)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "known",
+     "value": "Readable by script: NetFile transaction search",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "milpitas",
+   "name": "Milpitas",
+   "sort_name": "Milpitas",
+   "county": "Santa Clara",
+   "kind": "city",
+   "cells": {
+    "roster": {
+     "status": "known",
+     "value": "Roster listed (Full 5)",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "partly_known",
+     "value": "City YouTube channel + Municode meetings portal; official text: Not seen (YouTube captions are the route)",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "known",
+     "value": "NetFile, code MIL (page read)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "known",
+     "value": "Readable by script: NetFile transaction search",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "monte-sereno",
+   "name": "Monte Sereno",
+   "sort_name": "Monte Sereno",
+   "county": "Santa Clara",
+   "kind": "city",
+   "cells": {
+    "roster": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "not_seen",
+     "value": "No filing source found",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "not_seen",
+     "value": "No filing source, so no gift rows",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "morgan-hill",
+   "name": "Morgan Hill",
+   "sort_name": "Morgan Hill",
+   "county": "Santa Clara",
+   "kind": "city",
+   "cells": {
+    "roster": {
+     "status": "known",
+     "value": "Roster listed (Full 5)",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "partly_known",
+     "value": "City YouTube channel, CivicClerk portal, older Granicus archive (MP3/MP4); official text: Not seen",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "partly_known",
+     "value": "NetFile, code MGH (third-party source only)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "known",
+     "value": "Readable by script: NetFile transaction search",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "mountain-view",
+   "name": "Mountain View",
+   "sort_name": "Mountain View",
+   "county": "Santa Clara",
+   "kind": "city",
+   "cells": {
+    "roster": {
+     "status": "known",
+     "value": "Roster listed (Full 7)",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "known",
+     "value": "Legistar + Granicus (mountainview.granicus.com); official text: Captions \"unedited ... computer-generated\", city says not a verbatim transcript",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "known",
+     "value": "NetFile, code MTV (page read)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "known",
+     "value": "Readable by script: NetFile transaction search",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "palo-alto",
+   "name": "Palo Alto",
+   "sort_name": "Palo Alto",
+   "county": "Santa Clara",
+   "kind": "city",
+   "cells": {
+    "roster": {
+     "status": "known",
+     "value": "Roster listed (Full 7)",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "known",
+     "value": "PrimeGov portal; official text: Verbatim PDF transcripts existed for 2015 to 2017; later minutes record that verbatim minutes were eliminated",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "known",
+     "value": "City-hosted filings, code CPA (page read)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "partly_known",
+     "value": "PDFs on the city's site: no script route found, untested",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "san-jose",
+   "name": "San Jose",
+   "sort_name": "San Jose",
+   "county": "Santa Clara",
+   "kind": "city",
+   "cells": {
+    "roster": {
+     "status": "known",
+     "value": "Roster listed (Full 10 + Mayor)",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "known",
+     "value": "Legistar + Granicus (sanjose.granicus.com); official text: Granicus PDF per Council meeting, auto speech-recognition from the closed-captioning system, marked \"not the official record\"",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "known",
+     "value": "SouthTech CampaignDocs (page read)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "partly_known",
+     "value": "PDFs only: no script route found, untested",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "known",
+     "value": "11 articles with a quote of a listed official, 20 kept quotes",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "santa-clara",
+   "name": "Santa Clara",
+   "sort_name": "Santa Clara",
+   "county": "Santa Clara",
+   "kind": "city",
+   "cells": {
+    "roster": {
+     "status": "known",
+     "value": "Roster listed (Full 6 and Mayor)",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "known",
+     "value": "Granicus (sccity.granicus.com, santaclara.granicus.com); official text: \"Video Player and Subtitles\"",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "known",
+     "value": "NetFile, code CSC (page read)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "known",
+     "value": "Readable by script: NetFile transaction search",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "saratoga",
+   "name": "Saratoga",
+   "sort_name": "Saratoga",
+   "county": "Santa Clara",
+   "kind": "city",
+   "cells": {
+    "roster": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "partly_known",
+     "value": "NetFile, code STG (third-party source only)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "known",
+     "value": "Readable by script: NetFile transaction search",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "sunnyvale",
+   "name": "Sunnyvale",
+   "sort_name": "Sunnyvale",
+   "county": "Santa Clara",
+   "kind": "city",
+   "cells": {
+    "roster": {
+     "status": "known",
+     "value": "Roster listed (Full 7)",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "known",
+     "value": "Legistar + Granicus; official text: \"Caption Notes\" link on meeting pages (content not opened)",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "known",
+     "value": "NetFile, code COS (page read)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "known",
+     "value": "Readable by script: NetFile transaction search",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "benicia",
+   "name": "Benicia",
+   "sort_name": "Benicia",
+   "county": "Solano",
+   "kind": "city",
+   "cells": {
+    "roster": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "known",
+     "value": "City-hosted filings (page read)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "partly_known",
+     "value": "PDFs on the city's site: no script route found, untested",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "dixon",
+   "name": "Dixon",
+   "sort_name": "Dixon",
+   "county": "Solano",
+   "kind": "city",
+   "cells": {
+    "roster": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "known",
+     "value": "City-hosted filings (page read)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "partly_known",
+     "value": "PDFs on the city's site: no script route found, untested",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "fairfield",
+   "name": "Fairfield",
+   "sort_name": "Fairfield",
+   "county": "Solano",
+   "kind": "city",
+   "cells": {
+    "roster": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "known",
+     "value": "NetFile (page read)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "partly_known",
+     "value": "NetFile, but no agency code seen: transaction search untested",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "rio-vista",
+   "name": "Rio Vista",
+   "sort_name": "Rio Vista",
+   "county": "Solano",
+   "kind": "city",
+   "cells": {
+    "roster": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "not_seen",
+     "value": "No filing source found",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "not_seen",
+     "value": "No filing source, so no gift rows",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "suisun-city",
+   "name": "Suisun City",
+   "sort_name": "Suisun City",
+   "county": "Solano",
+   "kind": "city",
+   "cells": {
+    "roster": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "known",
+     "value": "City-hosted filings (page read)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "partly_known",
+     "value": "PDFs on the city's site: no script route found, untested",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "vacaville",
+   "name": "Vacaville",
+   "sort_name": "Vacaville",
+   "county": "Solano",
+   "kind": "city",
+   "cells": {
+    "roster": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "known",
+     "value": "NetFile (page read)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "partly_known",
+     "value": "NetFile, but no agency code seen: transaction search untested",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "vallejo",
+   "name": "Vallejo",
+   "sort_name": "Vallejo",
+   "county": "Solano",
+   "kind": "city",
+   "cells": {
+    "roster": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "known",
+     "value": "City-hosted filings (page read)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "partly_known",
+     "value": "PDFs on the city's site: no script route found, untested",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "cloverdale",
+   "name": "Cloverdale",
+   "sort_name": "Cloverdale",
+   "county": "Sonoma",
+   "kind": "city",
+   "cells": {
+    "roster": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "not_seen",
+     "value": "No filing source found",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "not_seen",
+     "value": "No filing source, so no gift rows",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "cotati",
+   "name": "Cotati",
+   "sort_name": "Cotati",
+   "county": "Sonoma",
+   "kind": "city",
+   "cells": {
+    "roster": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "known",
+     "value": "SouthTech CampaignDocs (page read)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "partly_known",
+     "value": "PDFs only: no script route found, untested",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "healdsburg",
+   "name": "Healdsburg",
+   "sort_name": "Healdsburg",
+   "county": "Sonoma",
+   "kind": "city",
+   "cells": {
+    "roster": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "known",
+     "value": "City-hosted filings (page read)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "partly_known",
+     "value": "PDFs on the city's site: no script route found, untested",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "petaluma",
+   "name": "Petaluma",
+   "sort_name": "Petaluma",
+   "county": "Sonoma",
+   "kind": "city",
+   "cells": {
+    "roster": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "known",
+     "value": "NetFile, code PET (page read)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "known",
+     "value": "Readable by script: NetFile transaction search",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "rohnert-park",
+   "name": "Rohnert Park",
+   "sort_name": "Rohnert Park",
+   "county": "Sonoma",
+   "kind": "city",
+   "cells": {
+    "roster": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "partly_known",
+     "value": "SouthTech CampaignDocs (only a script probe answered)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "partly_known",
+     "value": "PDFs only: no script route found, untested",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "santa-rosa",
+   "name": "Santa Rosa",
+   "sort_name": "Santa Rosa",
+   "county": "Sonoma",
+   "kind": "city",
+   "cells": {
+    "roster": {
+     "status": "known",
+     "value": "Roster listed (Full 7)",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "partly_known",
+     "value": "Legistar + Granicus; official text: Not seen",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "known",
+     "value": "NetFile, code CSR (page read)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "known",
+     "value": "Readable by script: NetFile transaction search",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "sebastopol",
+   "name": "Sebastopol",
+   "sort_name": "Sebastopol",
+   "county": "Sonoma",
+   "kind": "city",
+   "cells": {
+    "roster": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "partly_known",
+     "value": "SouthTech CampaignDocs (only a script probe answered)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "partly_known",
+     "value": "PDFs only: no script route found, untested",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "sonoma",
+   "name": "Sonoma",
+   "sort_name": "Sonoma",
+   "county": "Sonoma",
+   "kind": "city",
+   "cells": {
+    "roster": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "known",
+     "value": "NetFile, code SMA (page read)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "known",
+     "value": "Readable by script: NetFile transaction search",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  },
+  {
+   "key": "windsor",
+   "name": "Windsor",
+   "sort_name": "Windsor",
+   "county": "Sonoma",
+   "kind": "city",
+   "cells": {
+    "roster": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/officials.md"
+    },
+    "meetings": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md"
+    },
+    "filing": {
+     "status": "known",
+     "value": "SouthTech CampaignDocs (page read)",
+     "source_file": "discovery/bay-area-campaign-finance-survey/registry.py"
+    },
+    "gifts": {
+     "status": "partly_known",
+     "value": "PDFs only: no script route found, untested",
+     "source_file": "discovery/bay-area-campaign-finance-survey/findings.md"
+    },
+    "news": {
+     "status": "not_surveyed",
+     "value": "Not surveyed",
+     "source_file": "discovery/news-quotations-trial/results.md"
+    }
+   }
+  }
+ ],
+ "unmatched": {},
+ "sources": [
+  "discovery/bay-area-campaign-finance-survey/registry.py",
+  "discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md",
+  "discovery/bay-area-meeting-records-survey/officials.md",
+  "discovery/news-quotations-trial/results.md",
+  "discovery/bay-area-campaign-finance-survey/findings.md"
+ ]
+}

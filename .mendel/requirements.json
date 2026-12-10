@@ -130,6 +130,52 @@
           "path": "pairing_site/report_layouts.py:summary_then_detail"
         }
       ]
+    },
+    {
+      "kind": "trait",
+      "name": "how-unknown-cells-are-shown",
+      "description": "How the admin coverage table shows a cell that is not known, so 'not yet surveyed', 'surveyed, nothing seen' and 'known' read differently.",
+      "env": "HOW_UNKNOWN_CELLS_ARE_SHOWN",
+      "dispatch": "pairing_site/coverage.py:unknown_cells",
+      "takes_effect": "each_request",
+      "default": "status-chips",
+      "options": [
+        {
+          "value": "status-chips",
+          "path": "pairing_site/coverage.py:status_chips"
+        }
+      ]
+    },
+    {
+      "kind": "trait",
+      "name": "how-rows-are-ordered",
+      "description": "How the admin coverage table orders its rows: grouped by county with every column heading sorting in the browser, or another order.",
+      "env": "HOW_ROWS_ARE_ORDERED",
+      "dispatch": "pairing_site/coverage.py:row_order",
+      "takes_effect": "each_request",
+      "default": "click-to-sort-columns",
+      "options": [
+        {
+          "value": "click-to-sort-columns",
+          "path": "pairing_site/coverage.py:click_to_sort_columns"
+        }
+      ]
+    },
+    {
+      "kind": "trait",
+      "name": "correcting-a-cell",
+      "description": "Whether the admin can correct a cell of the coverage table with a source link, kept over the survey's value.",
+      "env": "CORRECTING_A_CELL",
+      "dispatch": "pairing_site/coverage.py:correcting",
+      "takes_effect": "each_request",
+      "default": "correction-with-source-link",
+      "options": [
+        {
+          "value": "correction-with-source-link",
+          "path": "pairing_site/coverage.py:correction_with_source_link",
+          "keeps_own_data": true
+        }
+      ]
     }
   ]
 }

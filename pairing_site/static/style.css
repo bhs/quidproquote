@@ -91,3 +91,20 @@ section.general{margin-top:1.5rem}
 .hp{position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden}
 .fb-item{background:#fff;border:1px solid #bbb;border-radius:8px;margin:.8rem 0;padding:.6rem 1rem}
 .fb-message{margin:.4rem 0;padding-left:.6rem;border-left:4px solid #777;white-space:pre-wrap;overflow-wrap:anywhere}
+table.cov{font-size:.78rem;background:#fff}
+table.cov th.cov-name{font-weight:600}
+table.cov td{min-width:9rem;overflow-wrap:anywhere}
+table.cov thead th{background:#e9eef5;position:sticky;top:0}
+.sortbtn{background:none;border:0;padding:0;font:inherit;font-weight:700;cursor:pointer;text-decoration:underline dotted}
+th[aria-sort=ascending] .sortbtn::after{content:" \25B2"}
+th[aria-sort=descending] .sortbtn::after{content:" \25BC"}
+.cov-legend{list-style:none;margin:.6rem 0;padding:0;display:flex;flex-wrap:wrap;gap:.3rem 1.5rem;font-size:.85rem}
+.cov-chip{display:inline-block;border-radius:999px;padding:.05rem .55rem;font-size:.75rem;font-weight:700;border:2px solid #555;white-space:nowrap}
+.cov-chip.cov-known{background:#e3f3e8;border-color:#2f6f4f;color:#1d4d35}
+.cov-chip.cov-partly_known{background:#fff3cf;border-color:#b07a00;color:#6b4a00;border-style:dashed}
+.cov-chip.cov-not_seen{background:#fbe9e9;border-color:#a33;color:#7a1f1f;border-style:dotted}
+.cov-chip.cov-not_surveyed{background:#eee;border-color:#888;color:#444;border-style:solid;font-style:italic}
+.cov-value{margin:.2rem 0}
+.cov-src code,.cov-was code{font-size:.72rem}
+.badge.corrected{background:#6a3d9a}
+.cov-fix{display:inline-block;margin-top:.2rem}

@@ -1,0 +1,10 @@
+<span class="cov-chip cov-{{ cell.status }}">{{ cell_style.labels[cell.status] }}</span>
+{% if cell.corrected %}<span class="badge corrected">corrected</span>{% endif %}
+<div class="cov-value">{{ cell.value }}</div>
+{% if cell.corrected %}
+<div class="small cov-src">Source: <a href="{{ cell.corrected.source_url }}" rel="noopener noreferrer">{{ cell.corrected.source_url }}</a>{% if cell.corrected.note %}; {{ cell.corrected.note }}{% endif %}</div>
+<div class="small cov-was">Survey said: {{ cell_style.labels[cell.survey.status] }}, &ldquo;{{ cell.survey.value }}&rdquo; (<code>{{ cell.survey.source_file|survey_file }}</code>)</div>
+{% else %}
+<div class="small cov-src"><code>{{ cell.source_file|survey_file }}</code></div>
+{% endif %}
+{% if fixing.enabled %}<a class="small cov-fix" href="/coverage/correct?row={{ row.key|urlencode }}&amp;column={{ column|urlencode }}">Correct</a>{% endif %}

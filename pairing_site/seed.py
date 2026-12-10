@@ -17,7 +17,7 @@ import json
 import os
 import sys
 
-from . import db, pipeline, priorities, reference, sources, views
+from . import coverage, db, pipeline, priorities, reference, sources, views
 
 import build_map as bm  # noqa: E402
 import ff_lib as ff  # noqa: E402
@@ -25,7 +25,7 @@ import fmap_lib as fl  # noqa: E402
 import pairing_cards as pc  # noqa: E402
 
 SEED_ACTOR = "seed"
-DATA_TABLES = ("audit_log", "progress", "dropped_pairs", "feedback", "page_views", "origin_counts", "daily_visitors",
+DATA_TABLES = ("coverage_corrections", "audit_log", "progress", "dropped_pairs", "feedback", "page_views", "origin_counts", "daily_visitors",
                "daily_counts", "daily_salt", "pairings", "donor_priorities",
                "meetings", "source_data")
 
@@ -194,6 +194,20 @@ def add_demo_report(conn):
     db.audit(conn, SEED_ACTOR, "priority edited", None, json.dumps({"key": row["key"], "before": before}, default=str))
 
 
+DEMO_CORRECTION = {  # a made-up correction, so the coverage table shows the badge, the source link and the survey's value kept beneath
+    "jurisdiction": "atherton", "column_name": "filing", "status": "partly_known",
+    "value": "Demo entry, not a finding: the clerk's page lists filed statements as PDFs.",
+    "source_url": "https://example.org/demo/atherton-filings", "note": "Written by the seed to show a correction.",
+}
+
+
+def add_demo_correction(conn):
+    """One corrected coverage cell, with its audit row, over a cell the surveys left as 'not seen'."""
+    row, cell = coverage.find_cell(coverage.load_survey(), DEMO_CORRECTION["jurisdiction"], DEMO_CORRECTION["column_name"])
+    values = {k: DEMO_CORRECTION[k] for k in ("status", "value", "source_url", "note")}
+    coverage.save_correction(conn, row, DEMO_CORRECTION["column_name"], cell, values, actor=SEED_ACTOR)
+
+
 DEMO_FEEDBACK = (  # (card index or None for the front page, kind, area, message, outlet, reply method, status, weeks ago)
     (0, "correction", "speaker_credit", "The caption names Supervisor Walton just before this passage, but the voice on "
      "the recording sounds like the chair. Please check who is speaking.", "Mission Local", "reporter@example.org", "new", 0),
@@ -260,6 +274,7 @@ def run(reset=False):
                 conn.execute("DELETE FROM " + table)
         loaded = reference.ensure(conn)
         add_demo_report(conn)
+        add_demo_correction(conn)
         store_snapshot(conn, built["snap"])
         for m in built["meetings"]:
             conn.execute(
@@ -284,7 +299,7 @@ def run(reset=False):
                 ":priority_text, :priority_url, :reason_kind, :reason, :stage, :model) "
                 "ON CONFLICT DO NOTHING", d)
     print("Seeded: %d meetings with transcripts, %d published pairings, %d pairs waiting in the review queue, "
-          "%d pairs dropped with reasons, 1 news-report priority edited once, %d demo feedback entries (marked demo, left out of the report's counts) and weekly card "
+          "%d pairs dropped with reasons, 1 news-report priority edited once, 1 coverage cell corrected, %d demo feedback entries (marked demo, left out of the report's counts) and weekly card "
           "view tallies; loaded %s. Left out: %s." % (
               len(built["meetings"]), len(built["published"]), len(built["pending"]), len(built["dropped"]),
               len(DEMO_FEEDBACK), ", ".join(loaded) or "nothing new", built["skipped"] or "nothing"))

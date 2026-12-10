@@ -9,10 +9,12 @@ Admin:   /review          pairings held for review: approve (needs the recording
                           and pairings published automatically: mark verified (same recording check) or unpublish
          /review/dropped  pairings the AI filter dropped, with reasons
          /review/feedback  reader feedback: mark each entry acted on or dismissed; /review/feedback/weekly counts it by week
+         /coverage        the 109 jurisdictions against what the surveys found, one cell per column; correct a cell with a source link
+                          (/coverage/correct)
          /priority        add a donor's priority (own site or news report): the page is fetched and the pasted words must be on it
          /priority/<key>/edit  correct one: prefilled and checked against the page again; the old row goes to the log
 
-Every automatic approval, approval, verification, rejection, sign-in and priority added or edited is written to the audit log with its time and action.
+Every automatic approval, approval, verification, rejection, sign-in, priority added or edited and coverage cell corrected is written to the audit log with its time and action.
 """
 
 import contextlib
@@ -29,7 +31,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from markupsafe import Markup
 
-from . import auth, config, db, feedback, logs, origins, pipeline, priorities, sources, spotcheck, status, views, wording  # noqa: F401  (sources: discovery libraries on the path)
+from . import auth, config, coverage, db, feedback, logs, origins, pipeline, priorities, sources, spotcheck, status, views, wording  # noqa: F401  (sources: discovery libraries on the path)
 
 import pairing_cards as pc  # noqa: E402
 
@@ -75,6 +77,7 @@ def create_app():
     templates = Jinja2Templates(directory=os.path.join(HERE, "templates"))
     templates.env.filters["marked"] = marked
     templates.env.filters["quoted"] = quoted
+    templates.env.filters["survey_file"] = coverage.survey_file
     templates.env.globals.update(NEWS_KIND=priorities.NEWS, WHOSE_WORDS=priorities.WHOSE_WORDS, glance=pipeline.glance,
                                  FEEDBACK_KINDS=feedback.KINDS, FEEDBACK_AREAS=feedback.AREAS,
                                  FEEDBACK_MESSAGE_MAX=feedback.MESSAGE_MAX, words=wording.current)
@@ -386,6 +389,72 @@ def create_app():
         return render(request, "feedback_weekly.html", weeks=weeks, kinds=feedback.KINDS, layout_data=extra,
                       layout=layout, origin_weeks=origin_weeks, days=days,
                       none_label=origins.none_sent_line(), crawler_label=origins.crawlers_own_line())
+
+    # ------------------------------------------------------------------ the jurisdiction coverage table
+
+    @app.get("/coverage", response_class=HTMLResponse)
+    def coverage_page(request: Request, done: str = "", error: str = ""):
+        require_admin(request)
+        cell_style, ordering, fixing = coverage.unknown_cells(request), coverage.row_order(request), coverage.correcting(request)
+        with db.session() as conn:
+            fixes = coverage.corrections(conn) if fixing.enabled else {}
+        survey = coverage.load_survey()
+        return render(request, "coverage.html", rows=coverage.table(survey, fixes, ordering), columns=coverage.COLUMNS,
+                      cell_style=cell_style, ordering=ordering, fixing=fixing, status_labels=coverage.STATUS_LABELS,
+                      status_meaning=coverage.STATUS_MEANING, status_rank=coverage.STATUS_RANK, unmatched=survey["unmatched"],
+                      sources=survey["sources"], done=done, error=error)
+
+    def correction_target(request, key, column):
+        """The cell to correct (its row, the survey's cell) or a 404; also refuses when corrections are switched off."""
+        if not coverage.correcting(request).enabled:
+            raise HTTPException(404, "Cells cannot be corrected")
+        row, cell = coverage.find_cell(coverage.load_survey(), key, column)
+        if not row:
+            raise HTTPException(404, "No such cell")
+        return row, cell
+
+    def correction_page(request, row, column, cell, form, error="", status_code=200):
+        with db.session() as conn:
+            current = coverage.corrections(conn).get((row["key"], column))
+        return render(request, "coverage_correct.html", status_code=status_code, row=row, column=column,
+                      column_label=dict(coverage.COLUMNS)[column], cell=cell, current=current, form=form, error=error,
+                      status_labels=coverage.STATUS_LABELS, correctable=coverage.CORRECTABLE)
+
+    @app.get("/coverage/correct", response_class=HTMLResponse)
+    def coverage_correct_page(request: Request, row: str = "", column: str = ""):
+        require_admin(request)
+        found, cell = correction_target(request, row, column)
+        with db.session() as conn:
+            current = coverage.corrections(conn).get((found["key"], column))
+        form = {"status": current["status"], "value": current["value"], "source_url": current["source_url"],
+                "note": current["note"]} if current else {"status": coverage.KNOWN}
+        return correction_page(request, found, column, cell, form)
+
+    @app.post("/coverage/correct", response_class=HTMLResponse)
+    def coverage_correct_save(request: Request, row: str = Form(""), column: str = Form(""), status: str = Form(""),
+                              value: str = Form(""), source_url: str = Form(""), note: str = Form("")):
+        require_admin(request)
+        same_origin(request)
+        found, cell = correction_target(request, row, column)
+        form = {"status": status, "value": value, "source_url": source_url, "note": note}
+        values, error = coverage.check_correction(form)
+        if error:
+            return correction_page(request, found, column, cell, form, error, 422)
+        with db.session(write=True) as conn:
+            coverage.save_correction(conn, found, column, cell, values)
+        return RedirectResponse("/coverage?done=" + urllib.parse.quote("%s, %s corrected" % (
+            found["name"], dict(coverage.COLUMNS)[column])) + "#row-" + found["key"], status_code=303)
+
+    @app.post("/coverage/correct/remove")
+    def coverage_correct_remove(request: Request, row: str = Form(""), column: str = Form("")):
+        require_admin(request)
+        same_origin(request)
+        found, cell = correction_target(request, row, column)
+        with db.session(write=True) as conn:
+            removed = coverage.remove_correction(conn, found, column, cell)
+        message = "%s, %s: the survey's value shows again" % (found["name"], dict(coverage.COLUMNS)[column]) if removed \
+            else "%s, %s had no correction" % (found["name"], dict(coverage.COLUMNS)[column])
+        return RedirectResponse("/coverage?done=" + urllib.parse.quote(message) + "#row-" + found["key"], status_code=303)
 
     # ------------------------------------------------------------------ the priority form
 

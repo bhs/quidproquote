@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Jurisdiction coverage{% endblock %}
+{% block content %}
+<h1>Jurisdiction coverage</h1>
+{% if done %}<p class="notice">Done: {{ done }}</p>{% endif %}
+{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+<p class="lede">The {{ rows|length }} Bay Area counties and cities the surveys cover, and what each survey found for each one. Every cell names the
+survey file its value was read from; a place a survey did not look at says so instead of showing a guess.
+{% if ordering.client_sort %}Rows open grouped by county, then by name. Click a column heading to sort by it and again to reverse; equal rows keep
+the county-then-name order.{% endif %}
+{% if fixing.enabled %}Use <b>Correct</b> in a cell to replace its value with one you can source: the survey's value stays beneath it and the change is
+written to the <a href="/review">log</a>.{% endif %}</p>
+<ul class="cov-legend">
+{% for status, label in status_labels.items() %}
+  <li><span class="cov-chip cov-{{ status }}">{{ label }}</span> {{ status_meaning[status] }}</li>
+{% endfor %}
+</ul>
+<table class="rows cov" id="coverage-table">
+  <thead>
+    <tr>
+    {% macro heading(key, label, kind="text") %}<th scope="col" aria-sort="none">{% if ordering.client_sort %}<button type="button" class="sortbtn" data-sort="{{ key }}" data-kind="{{ kind }}">{{ label }}</button>{% else %}{{ label }}{% endif %}</th>{% endmacro %}
+    {{ heading("name", "Jurisdiction") }}
+    {{ heading("county", "County") }}
+    {% for key, label in columns %}{{ heading(key, label, "number") }}{% endfor %}
+    {{ heading("known", "Known cells", "number") }}
+    </tr>
+  </thead>
+  <tbody>
+  {% for row in rows %}
+    <tr id="row-{{ row.key }}" data-index="{{ loop.index0 }}" data-name="{{ row.sort_name|lower }}" data-county="{{ row.county|lower }}"
+        data-known="{{ row.known }}"{% for key, label in columns %} data-{{ key }}="{{ status_rank[row.cells[key].status] }}"{% endfor %}>
+      <th scope="row" class="cov-name">{{ row.name }}</th>
+      <td>{{ row.county }}</td>
+      {% for column, label in columns %}
+      {% set cell = row.cells[column] %}
+      <td class="cov-cell" data-column="{{ column }}">{% include cell_style.template %}</td>
+      {% endfor %}
+      <td class="num cov-known">{{ row.known }} of {{ columns|length }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% if unmatched %}
+<h2>Survey names that match no row</h2>
+<ul>{% for file, names in unmatched.items() %}<li>{{ file|survey_file }}: {{ names|join(", ") }}</li>{% endfor %}</ul>
+{% endif %}
+<p class="small">Built from {% for file in sources %}<code>{{ file|survey_file }}</code>{{ ", " if not loop.last }}{% endfor %}
+(<code>python -m pairing_site.coverage_build</code> rewrites the table's data from them). Nothing is fetched when this page opens.</p>
+{% if ordering.client_sort %}<script src="/static/coverage.js" defer></script>{% endif %}
+{% endblock %}

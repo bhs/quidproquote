@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Correct a coverage cell{% endblock %}
+{% block content %}
+<h1>Correct a coverage cell</h1>
+<p class="lede"><b>{{ row.name }}</b> ({{ row.county }}), {{ column_label }}. The value you save shows in the table with a corrected badge and a link to
+your source; the survey's value stays beneath it. <a href="/coverage#row-{{ row.key }}">Back to the table</a></p>
+{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+<h2>What the survey said</h2>
+<p><span class="cov-chip cov-{{ cell.status }}">{{ status_labels[cell.status] }}</span> {{ cell.value }}<br>
+  <span class="small">From <code>{{ cell.source_file|survey_file }}</code></span></p>
+{% if current %}
+<h2>The correction in force</h2>
+<p><span class="cov-chip cov-{{ current.status }}">{{ status_labels[current.status] }}</span> <span class="badge corrected">corrected</span> {{ current.value }}<br>
+  <span class="small">Source: <a href="{{ current.source_url }}" rel="noopener noreferrer">{{ current.source_url }}</a>{% if current.note %}; {{ current.note }}{% endif %}
+  &middot; {{ current.corrected_at.strftime('%Y-%m-%d %H:%M UTC') }}</span></p>
+<form method="post" action="/coverage/correct/remove" class="inline">
+  <input type="hidden" name="row" value="{{ row.key }}"><input type="hidden" name="column" value="{{ column }}">
+  <button type="submit" class="reject">Remove the correction</button>
+</form>
+{% endif %}
+<h2>{{ "Change the correction" if current else "Your correction" }}</h2>
+<form method="post" action="/coverage/correct" class="stack">
+  <input type="hidden" name="row" value="{{ row.key }}"><input type="hidden" name="column" value="{{ column }}">
+  <label>How well known is it?
+    <select name="status">{% for s in correctable %}<option value="{{ s }}"{% if form.status == s %} selected{% endif %}>{{ status_labels[s] }}</option>{% endfor %}</select>
+  </label>
+  <label>Value the cell should show
+    <input type="text" name="value" maxlength="300" required value="{{ form.value or '' }}">
+  </label>
+  <label>Source link (the page this comes from)
+    <input type="url" name="source_url" maxlength="500" required placeholder="https://" value="{{ form.source_url or '' }}">
+  </label>
+  <label>Note (optional)
+    <textarea name="note" rows="3" maxlength="500">{{ form.note or '' }}</textarea>
+  </label>
+  <button type="submit" class="approve">Save the correction</button>
+</form>
+{% endblock %}
