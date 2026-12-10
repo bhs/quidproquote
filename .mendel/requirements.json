@@ -190,6 +190,10 @@
           "value": "correction-with-source-link",
           "path": "pairing_site/coverage.py:correction_with_source_link",
           "keeps_own_data": true
+        },
+        {
+          "value": "reload-only",
+          "path": "pairing_site/coverage.py:reload_only"
         }
       ]
     }

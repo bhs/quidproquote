@@ -5,6 +5,7 @@ three switches is called directly, so this passes whichever option the environme
 import json
 import os
 import unittest
+from unittest import mock
 
 import jinja2
 from fastapi.testclient import TestClient
@@ -317,7 +318,8 @@ class Options(unittest.TestCase):
         self.assertEqual(coverage.by_combined_coverage().key, coverage.most_known_then_county_then_name)
         self.assertIn(coverage.row_order(None).key, {coverage.county_then_name, coverage.most_known_then_county_then_name})
         self.assertIn(coverage.unknown_cells(None).template, {s().template for s in OPTION_STYLES})
-        self.assertTrue(coverage.correcting(None).enabled)
+        self.assertFalse(coverage.reload_only().enabled)
+        self.assertIn(coverage.correcting(None), {coverage.Correcting(True), coverage.Correcting(False)})
 
     def test_the_unknown_cell_options_each_have_their_own_template_and_legend(self):
         styles = [s() for s in OPTION_STYLES]
@@ -386,14 +388,24 @@ class Options(unittest.TestCase):
             self.assertTrue(error)
 
 
-class CoveragePage(SiteCase):
+class CoverageCase(SiteCase):
+    option = None  # the option of correcting a cell the tests of the class are about
+
     def setUp(self):
         with db.session(write=True) as conn:
             conn.execute("DELETE FROM coverage_corrections WHERE corrected_by <> 'seed'")
             conn.execute("DELETE FROM audit_log WHERE action LIKE 'coverage%' AND actor <> 'seed'")
+        if self.option:
+            self.use_option(self.option)
         self.anon = TestClient(self.client.app, follow_redirects=False)
         self.admin = TestClient(self.client.app, follow_redirects=False)
         self.assertEqual(self.admin.post("/login", data={"token": "tok-123", "next": "/review"}).status_code, 303)
+
+    def use_option(self, option):
+        """These tests are about one option of correcting, so they run it whichever the environment chooses."""
+        patcher = mock.patch.object(coverage, "correcting", lambda request: option())
+        patcher.start()
+        self.addCleanup(patcher.stop)
 
     def correct(self, **data):
         form = {"row": "rio-vista", "column": "filing", "status": "known", "value": "The clerk posts PDFs",
@@ -404,6 +416,10 @@ class CoveragePage(SiteCase):
     def audit_rows(self):
         with db.session() as conn:
             return conn.execute("SELECT * FROM audit_log WHERE action LIKE 'coverage%' ORDER BY id").fetchall()
+
+
+class CoveragePage(CoverageCase):
+    option = staticmethod(coverage.correction_with_source_link)
 
     def test_only_the_admin_sees_it(self):
         res = self.anon.get("/coverage")
@@ -488,6 +504,41 @@ class CoveragePage(SiteCase):
         page = self.admin.get("/coverage").text
         self.assertIn("Demo entry, not a finding", page)
         self.assertEqual(page.count('class="badge corrected"'), 1)
+
+
+class ReloadOnlyPage(CoverageCase):
+    """The reload-only option: the table is read-only, so a stored correction is not shown and none can be made."""
+
+    option = staticmethod(coverage.reload_only)
+
+    def test_the_table_has_no_correction_links_badges_or_survey_notes(self):
+        page = self.admin.get("/coverage").text
+        self.assertEqual(page.count('<tr id="row-'), 109)
+        for needle in ("Correct</a>", "/coverage/correct", 'class="badge corrected"', "Survey said:",
+                       "Demo entry, not a finding", "Use <b>Correct</b>"):
+            self.assertNotIn(needle, page)
+        self.assertIn("jurisdiction-coverage.md", page)
+
+    def test_the_survey_value_shows_even_where_a_correction_is_stored(self):
+        with db.session() as conn:
+            self.assertEqual(conn.execute("SELECT count(*) AS n FROM coverage_corrections").fetchone()["n"], 1)
+        page = self.admin.get("/coverage").text
+        self.assertIn("No filing source found", page)
+
+    def test_no_cell_can_be_corrected_or_uncorrected(self):
+        self.assertEqual(self.admin.get("/coverage/correct?row=rio-vista&column=filing").status_code, 404)
+        self.assertEqual(self.correct().status_code, 404)
+        res = self.admin.post("/coverage/correct/remove", data={"row": "atherton", "column": "filing"})
+        self.assertEqual(res.status_code, 404)
+        with db.session() as conn:
+            self.assertEqual(conn.execute("SELECT count(*) AS n FROM coverage_corrections").fetchone()["n"], 1)
+        self.assertEqual([r for r in self.audit_rows() if r["actor"] != "seed"], [])
+
+    def test_the_table_is_still_admin_only(self):
+        self.assertEqual(self.anon.get("/coverage").status_code, 303)
+
+    def test_the_option_directly(self):
+        self.assertFalse(coverage.reload_only().enabled)
 
 
 if __name__ == "__main__":

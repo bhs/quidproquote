@@ -2,7 +2,7 @@
 
 The cells are read from data/coverage.json, which coverage_build.py writes from the survey files; nothing is fetched
 here. Three switches of the page are Traits (see traits.py), each with its dispatch in this file: how a cell that is
-not known is shown, how the rows are ordered, and whether the maintainer can correct a cell. A correction is a row of
+not known is shown, how the rows are ordered, and whether the maintainer can correct a cell (or the table is read-only, reloaded from the generator). A correction is a row of
 coverage_corrections shown over the survey's value, which stays in the file and is shown beneath it; every change
 is written to the audit log.
 """
@@ -113,11 +113,18 @@ def by_combined_coverage():
 
 def correcting(request):
     """The dispatch: whether a cell can be corrected."""
-    return traits.dispatch(CORRECTING, request, {"correction-with-source-link": correction_with_source_link})
+    return traits.dispatch(CORRECTING, request, {"correction-with-source-link": correction_with_source_link,
+                                                 "reload-only": reload_only})
 
 
 def correction_with_source_link():
     return Correcting(True)
+
+
+def reload_only():
+    """The table is read-only: no Correct link, no correction form, and no stored correction is shown. It changes
+    only when the survey files are regenerated and coverage_build.py is run again."""
+    return Correcting(False)
 
 
 # --------------------------------------------------------------------------- the data
