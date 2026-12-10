@@ -2,7 +2,7 @@ services:
   app:
     build:
       context: ..
-      dockerfile: discovery/bay-area-campaign-finance-survey/Dockerfile
+      dockerfile: discovery/pairings-across-five-cities/Dockerfile
     environment:
       DATABASE_PATH: /data/pairing.db
       ADMIN_TOKEN: demo-admin-token
