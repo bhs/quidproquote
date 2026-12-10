@@ -214,7 +214,7 @@ class CommittedData(unittest.TestCase):
         self.assertEqual(known, {"county-alameda", "oakland", "san-francisco", "san-jose"})
 
     def test_it_is_the_survey_files_current_reading(self):
-        if not os.path.exists(os.path.join(cb.ROOT, cb.REGISTRY_FILE)):
+        if not all(os.path.exists(os.path.join(cb.ROOT, f)) for f in cb.build_from_files_sources()):
             self.skipTest("the survey files are not in this image")
         self.assertEqual(cb.dump(cb.build_from_files()), cb.dump(self.survey))
 
@@ -285,6 +285,7 @@ class CoveragePage(SiteCase):
     def setUp(self):
         with db.session(write=True) as conn:
             conn.execute("DELETE FROM coverage_corrections WHERE corrected_by <> 'seed'")
+            conn.execute("DELETE FROM audit_log WHERE action LIKE 'coverage%' AND actor <> 'seed'")
         self.anon = TestClient(self.client.app, follow_redirects=False)
         self.admin = TestClient(self.client.app, follow_redirects=False)
         self.assertEqual(self.admin.post("/login", data={"token": "tok-123", "next": "/review"}).status_code, 303)

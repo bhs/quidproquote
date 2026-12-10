@@ -245,6 +245,10 @@ def load_registry():
     return module.rows()
 
 
+def build_from_files_sources():
+    return (REGISTRY_FILE, COVERAGE_FILE, OFFICIALS_FILE, NEWS_FILE)
+
+
 def build_from_files():
     return build(registry_rows(load_registry()), parse_meeting_coverage(_read(COVERAGE_FILE)),
                  parse_officials(_read(OFFICIALS_FILE)), parse_news_coverage(_read(NEWS_FILE)))

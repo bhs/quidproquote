@@ -18,6 +18,10 @@ COPY discovery/matching-methods-comparison/judge.py discovery/matching-methods-c
 # The Bay Area campaign finance survey (a one-off research run) and its tests.
 COPY discovery/bay-area-campaign-finance-survey /app/discovery/bay-area-campaign-finance-survey
 
+# The other surveys' files the coverage table is built from, so its committed data can be checked against them here.
+COPY discovery/bay-area-meeting-records-survey/jurisdiction-coverage.md discovery/bay-area-meeting-records-survey/officials.md /app/discovery/bay-area-meeting-records-survey/
+COPY discovery/news-quotations-trial/results.md /app/discovery/news-quotations-trial/
+
 COPY pairing_site ./pairing_site
 COPY tests ./tests
 COPY start.sh ./start.sh
