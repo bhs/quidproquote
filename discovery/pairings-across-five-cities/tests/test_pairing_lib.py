@@ -85,6 +85,16 @@ class TranscriptSourceTests(unittest.TestCase):
         self.assertEqual(pl.flatten_transcript_json(data), "Council Member Howard. Thank you.")
         self.assertEqual(pl.flatten_transcript_json({"a": 1}), "")
 
+    def test_transcript_held_twice_is_read_once(self):
+        lines = ["Line %d of the meeting, said once and long enough to count. " % i * 4 for i in range(60)]
+        once = pl.flatten_transcript_json({"segments": [{"text": t} for t in lines]})
+        twice = pl.flatten_transcript_json({"segments": [{"text": t} for t in lines + lines]})
+        beside_full = pl.flatten_transcript_json({"text": once, "segments": [{"text": t} for t in lines]})
+        self.assertEqual(twice, once)
+        self.assertEqual(beside_full, once)
+        # Short repeats are real speech, not a second copy.
+        self.assertEqual(pl.flatten_transcript_json({"segments": [{"text": "Okay."}, {"text": "Okay."}]}), "Okay. Okay.")
+
     def test_jsonld_transcript_survives_where_strip_markup_drops_it(self):
         html = '<p>Summary</p><script type="application/ld+json">{"@type":"VideoObject","transcript":"Okay. Good evening."}</script>'
         self.assertNotIn("Good evening", pl.strip_markup(html))

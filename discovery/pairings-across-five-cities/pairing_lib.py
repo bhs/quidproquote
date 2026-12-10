@@ -206,7 +206,42 @@ def flatten_transcript_json(data):
                     walk(item)
 
     walk(data)
-    return " ".join(" ".join(p.split()) for p in parts if p and p.strip())
+    parts = [" ".join(p.split()) for p in parts if p and p.strip()]
+    return drop_repeated_text(parts)
+
+
+def _squash(text):
+    return re.sub(r"\s+", "", text)
+
+
+def drop_repeated_text(parts, long_part=2000):
+    """The text of `parts` (a list of already-normalised strings) joined in order, once. A transcript document may carry
+    its words twice: as one long string beside the list of lines, or as two identical halves. A long part that equals
+    all the other parts together is dropped, and a text made of two or more identical copies is cut to one copy, so a
+    passage is read once and its 'how far in' position is measured on one copy."""
+    parts = list(parts)
+    for i, p in enumerate(parts):
+        if len(p) >= long_part and len(parts) > 1:
+            rest = _squash("".join(parts[:i] + parts[i + 1:]))
+            if rest and _squash(p) == rest:
+                del parts[i]
+                break
+    # The same line list twice: the second half repeats the first.
+    for copies in (2, 3, 4):
+        if len(parts) >= copies and len(parts) % copies == 0 and len(" ".join(parts)) >= copies * long_part:
+            size = len(parts) // copies
+            if all(parts[k * size:(k + 1) * size] == parts[:size] for k in range(1, copies)):
+                parts = parts[:size]
+                break
+    text = " ".join(parts)
+    # One long string holding its own text twice.
+    for copies in (2, 3, 4):
+        size, extra = divmod(len(text) - (copies - 1), copies)
+        if extra == 0 and size >= long_part:
+            first = text[:size]
+            if all(text[k * (size + 1):k * (size + 1) + size] == first for k in range(1, copies)):
+                return first
+    return text
 
 
 def jsonld_transcript(html):
