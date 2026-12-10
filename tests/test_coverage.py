@@ -523,7 +523,11 @@ class ReloadOnlyPage(CoverageCase):
         with db.session() as conn:
             self.assertEqual(conn.execute("SELECT count(*) AS n FROM coverage_corrections").fetchone()["n"], 1)
         page = self.admin.get("/coverage").text
-        self.assertIn("No filing source found", page)
+        # the seed's corrected cell shows the survey's own reading ("Not seen"); how much of that reading each way of
+        # drawing an unknown cell spells out differs, so the row is checked for the status, not the survey's sentence
+        row = page.split('id="row-atherton"')[1].split("</tr>")[0]
+        self.assertIn("Not seen", row)
+        self.assertNotIn("Demo entry, not a finding", row)
 
     def test_no_cell_can_be_corrected_or_uncorrected(self):
         self.assertEqual(self.admin.get("/coverage/correct?row=rio-vista&column=filing").status_code, 404)
