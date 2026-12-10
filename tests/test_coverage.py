@@ -312,7 +312,10 @@ class Options(unittest.TestCase):
         self.assertEqual(set(style.labels.values()), {"Known", "Partly known", "Not seen", "Not yet surveyed"})
         self.assertEqual((style.legend, style.row_count), ("_coverage_legend_chips.html", False))
         self.assertTrue(coverage.correction_with_source_link().enabled)
-        self.assertEqual(coverage.row_order(None).key, coverage.county_then_name)
+        self.assertEqual(coverage.click_to_sort_columns().key, coverage.county_then_name)
+        self.assertEqual(coverage.grouped_by_county().key, coverage.county_then_name)
+        self.assertEqual(coverage.by_combined_coverage().key, coverage.most_known_then_county_then_name)
+        self.assertIn(coverage.row_order(None).key, {coverage.county_then_name, coverage.most_known_then_county_then_name})
         self.assertIn(coverage.unknown_cells(None).template, {s().template for s in OPTION_STYLES})
         self.assertTrue(coverage.correcting(None).enabled)
 
