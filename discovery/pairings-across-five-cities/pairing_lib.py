@@ -303,9 +303,10 @@ def position_in_text(text, span):
     return span[0] / float(max(1, len(text)))
 
 
-def candidate_passages(text, surname, terms, width=350, limit=3):
+def candidate_passages(text, surname, terms, width=350, limit=3, before=400):
     """Passages where one of `terms` appears within `width` characters after a cue naming `surname`: leads for a
-    person to read, never quotes. Returns up to `limit` of (position share, squashed passage)."""
+    person to read, never quotes. Returns up to `limit` of (position share, squashed passage, squashed text of the
+    `before` characters just ahead of the cue), so a reader can see who was speaking when the cue was said."""
     out = []
     cue = re.compile(r"(?:Council ?member|Supervisor|Mayor|Vice Mayor)\s+%s\b|>>\s*(?:\w+\s+)?%s\b" % (re.escape(surname), re.escape(surname)), re.I)
     term = re.compile("|".join(re.escape(t) for t in terms), re.I) if terms else None
@@ -315,7 +316,8 @@ def candidate_passages(text, surname, terms, width=350, limit=3):
             continue
         window = text[m.end():m.end() + width]
         if term and term.search(window):
-            out.append((m.start() / float(max(1, len(text))), " ".join(text[m.start():m.end() + width].split())))
+            out.append((m.start() / float(max(1, len(text))), " ".join(text[m.start():m.end() + width].split()),
+                        " ".join(text[max(0, m.start() - before):m.start()].split())))
             last_end = m.end() + width
         if len(out) >= limit:
             break

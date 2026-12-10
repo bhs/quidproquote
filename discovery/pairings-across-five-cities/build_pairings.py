@@ -250,8 +250,8 @@ def check_speech(pairing):
     surname = pairing["official"].get("last") or ""
     surnames = pairing["official"].get("surnames") or ([surname] if surname else [])
     for s in surnames:
-        for share, passage in pl.candidate_passages(text, s, sp.get("terms") or []):
-            out["leads"].append({"surname": s, "share": share, "passage": passage})
+        for share, passage, before in pl.candidate_passages(text, s, sp.get("terms") or []):
+            out["leads"].append({"surname": s, "share": share, "passage": passage, "before": before})
     if sp.get("lead_quote") and not quote:
         span = pl.find_quote(text, sp["lead_quote"])
         out["lead_quote_found"] = bool(span)
@@ -460,6 +460,7 @@ def main():
                 "" if sp["lead_quote_found"] else "not ", (" (%.0f%% of the way in)" % (100 * sp["lead_quote_share"])) if sp["lead_quote_found"] else ""))
         for ld in sp["leads"]:
             parts.append("- Lead (%s, %.0f%% of the way in): \"%s\"" % (ld["surname"], 100 * ld["share"], ld["passage"]))
+            parts.append("  - Text just before that cue: \"%s\"" % ld.get("before", ""))
         if pr["page"]:
             parts.append("- Donor page %s: %s" % (pr["page"], ("; ".join('"%s"' % s for s in pr["sentences"])) or "no sentence on the subject found"))
         parts.append("")

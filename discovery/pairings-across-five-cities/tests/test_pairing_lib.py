@@ -133,6 +133,11 @@ class QuoteTests(unittest.TestCase):
         self.assertEqual(len(leads), 1)
         self.assertIn("child care initiative", leads[0][1])
 
+    def test_candidate_passages_carry_the_text_before_the_cue(self):
+        text = "Thank you, Mayor.   That is all.\nSupervisor Rodoni. I support the child care initiative. " + "y " * 50
+        leads = pl.candidate_passages(text, "Rodoni", ["child care"])
+        self.assertEqual(leads[0][2], "Thank you, Mayor. That is all.")
+
     def test_shared_words_are_literal(self):
         self.assertEqual(pl.shared_words("two fire engines are needed", "This fire engine is 24 years old"), ["FIRE"])
 
