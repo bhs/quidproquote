@@ -37,14 +37,14 @@ picks = [
   'priority': [
       {'org': 'IFPTE Local 21 (listed by the City of San José as party to its CAMP bargaining talks)', 'kind': 'union proposal listed on the city\'s labor-relations page',
        'url': 'https://www.sanjoseca.gov/your-government/departments-offices/office-of-the-city-manager/employee-relations/labor-relations-information/bargaining-units-labor-contract-info/camp',
-       'page_date': '2026-05-28 (date of the proposal)', 'retrieved': RET, 'read_as': 'search extract of the city page (the page itself refused a scripted request)',
+       'page_date': '2026-05-28 (latest listing of the proposal; first listed 2026-04-22)', 'retrieved': RET, 'read_as': 'text of the city page as returned in a search result; the proposal document itself was not read',
        'excerpt': 'IFPTE Proposal #28 - Contracting Out (dated May 28, 2026)'},
       {'org': 'IFPTE Local 21', 'kind': 'press release', 'url': 'http://www.prnewswire.com/news-releases/tentative-agreement-marks-progress-toward-protecting-san-joses-public-services-302903186.html',
        'page_date': '2026-10-09', 'retrieved': RET, 'read_as': 'page text',
        'excerpt': "workers' priorities, such as AI guardrails and employee retention"}],
   'highlight': ['contracting out'],
   'reading': {'in_common': 'Both name contracting out of city work: the speaker as something frontline units want protection from, the union as the subject of its own bargaining proposal.',
-              'differs': 'The proposal is dated seven weeks after the remarks; the union\'s press release speaks of AI guardrails and retention, not of the housing programme the remarks were made about; the first gift (2026-03-02) predates the remarks and the second (2026-09-05) follows them.'},
+              'differs': 'The city's page lists the proposal by title only, first dated 2026-04-22 (15 days after the remarks) and again 2026-05-28 with an attachment titled Assembly Bill No. 339; the text of the proposal was not read, so what the union asks on contracting out is not known; the union\'s press release speaks of AI guardrails and retention, not of the housing programme the remarks were made about; the first gift (2026-03-02) predates the remarks and the second (2026-09-05) follows them.'},
  },
  {
   'id': 'ortiz-building-trades-council', 'official': 'Peter Ortiz', 'role': 'Councilmember, District 5',
@@ -84,7 +84,7 @@ picks = [
             'tie': 'Recognised by the committee id 951339; the spokesperson quoted by the newspaper speaks for the association.', 'related_not_summed': []},
   'priority': [
       {'org': "San Jose Police Officers' Association (spokesperson Tom Saggau, quoted by San José Spotlight)", 'kind': 'statement quoted in a news report',
-       'url': 'https://sanjosespotlight.com/divided-san-jose-council-approves-police-housing-preference/', 'page_date': '2026-04-09', 'retrieved': RET, 'read_as': 'search extract of the page',
+       'url': 'https://sanjosespotlight.com/divided-san-jose-council-approves-police-housing-preference/', 'page_date': '2026-04-09', 'retrieved': RET, 'read_as': 'page text (full article)',
        'excerpt': 'this type of program will only help ensure there are enough officers to try and keep our city safe'}],
   'highlight': ['police'],
   'reading': {'in_common': 'Both concern the police housing preference on the same agenda item: the association welcomed it, the remarks explain why the speaker signed the memo.',

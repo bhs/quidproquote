@@ -16,7 +16,7 @@
 
 ## Claims that could not be verified
 
-- The SJPOA statement is read as a search extract of a San José Spotlight page that refused a scripted request (unverified); the IFPTE Local 21 "Contracting Out" proposal is read as a search extract of a city page that refused a scripted request (unverified), and the press release as page text; the June 2026 San José Spotlight budget article about Fire Fighters Local 230 and a Digital Democracy listing tying Build Jobs PAC to the Building Industry Association of the Bay Area were read as search extracts (unverified).
+- The SJPOA statement was read in the full text of the San José Spotlight article, where it is attributed to the association's spokesperson Tom Saggau. The IFPTE Local 21 "Contracting Out" proposal is known only by its title and dates, as listed on the city's CAMP bargaining page (text returned by search, so the title is (unverified) against the page itself; the proposal document was not read, so what it asks is not known); the press release was read as page text. The June 2026 San José Spotlight budget article about Fire Fighters Local 230 and a Digital Democracy listing tying Build Jobs PAC to the Building Industry Association of the Bay Area were read as search extracts (unverified).
 - That the captions' "Councilor Duong" and "Council Member Dewan" on 7 April are Doan (my reading, supported by the minutes' motion by Doan that failed for lack of a seconder).
 - That "IFP, T and MF" is IFPTE and MEF (my reading), and that MEF is AFSCME Local 101's unit (from a related-news line on IFPTE Local 21's press release page, read as page text).
 - That the $1,000 late report and the $1,000 Schedule A row from the SJPOA PAC are one gift (my reading).
