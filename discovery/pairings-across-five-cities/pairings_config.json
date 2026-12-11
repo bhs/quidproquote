@@ -236,8 +236,8 @@
       "event_date": "2026-07-27 (inferred: the 27 July 2026 minutes' roll call)",
       "kind": "quote",
       "quote": "I won't be neutral on this, I will speak up",
-      "note": "",
-      "read": "full page"
+      "note": "The article reports Howard vowing to keep speaking out against the initiative until November; the sentence before the quote in the article is 'I have a moral obligation to let you, the voters, know how I feel.' The page prints the apostrophe in 'won\u2019t' curved. The words are from the full article page, not a search excerpt, but the program's own fetch of this site is refused (HTTP 403), so results.md shows it as not fetched.",
+      "read": "full page, from a general page fetch outside the program (the program's own fetch is refused)"
      }
     ],
     "news_retrieved": "2026-12"

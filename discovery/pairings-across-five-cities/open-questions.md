@@ -23,6 +23,7 @@
 ## Claims not verified
 
 - That the news quotes are exactly what was said (unverified): each is the outlet's rendering and none was checked against a recording; the program re-checks the quote against the article, not against the meeting.
+- That the build program can check the San Mateo Daily Journal quote (it cannot: the site refuses the program's fetch with HTTP 403, and the quote rests on the page read with a general page fetch).
 - That the San Mateo Daily Journal article reports the 27 July 2026 meeting (unverified): the page has no date and says "Monday's meeting"; 27 July is a Monday and is the date of the minutes' roll call read earlier.
 - That the Marin Local News Matters quote is word for word (unverified): the site refused the page fetch and the wording is from a search excerpt; the Yahoo News Oakland quote is also an excerpt.
 - That the SEIU the Hayward Herald names ("SEIU and IFPTE") is Local 1021 (unverified).
