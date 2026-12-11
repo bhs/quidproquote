@@ -1,0 +1,10 @@
+{
+ "retrieved": "2026-12-11",
+ "export_urls": {
+  "2025": "https://efs-efile-campaign-exports.s3.amazonaws.com/csj/export/City_of_San_Jose_CAL_2025_all.xlsx",
+  "2026": "https://efs-efile-campaign-exports.s3.amazonaws.com/csj/export/City_of_San_Jose_CAL_2026_all.xlsx"
+ },
+ "schedule_a_rows_before_amendment_filter": 26427,
+ "schedule_a_rows_after": 24657,
+ "committees": 25
+}
