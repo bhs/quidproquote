@@ -87,7 +87,46 @@
       "fire station",
       "firehouse"
      ]
-    }
+    },
+    "news": [
+     {
+      "id": "oakland-budget-fire-engines",
+      "url": "https://piedmontexedra.com/2026/06/oakland-council-members-propose-one-time-amendments-to-fund-failed-measure-e-goals",
+      "outlet": "Local News Matters (Bay City News), as published by Piedmont Exedra",
+      "author": "Eric Urbach",
+      "published": "2026-06-12",
+      "headline": "Oakland council members propose one-time amendments to fund failed Measure E goals",
+      "speaker": "Janani Ramachandran",
+      "names": [
+       "Ramachandran"
+      ],
+      "event": "news conference of the council's budget team, Frank Ogawa Plaza",
+      "event_date": "2026-06-11",
+      "kind": "action",
+      "quote": "such as new fire engines, dump trucks, and restoring emergency shelter beds",
+      "note": "The article's own words (not the councilmember's) on what her amendments would fund; her own quoted words in it are only \"creative solutions\".",
+      "read": "full page"
+     },
+     {
+      "id": "oakland-budget-vote-measure-e",
+      "url": "https://www.yahoo.com/news/politics/articles/oakland-city-council-approves-mid-002125657.html",
+      "outlet": "Yahoo News",
+      "author": "not read",
+      "published": "2026-06-15",
+      "headline": "Oakland City Council approves mid-cycle amendments to $4 billion budget without layoffs",
+      "speaker": "Janani Ramachandran",
+      "names": [
+       "Ramachandran"
+      ],
+      "event": "council vote on the mid-cycle budget amendments",
+      "event_date": "2026-06-12",
+      "kind": "quote",
+      "quote": "with the failure of Measure E, Oakland is broke",
+      "note": "",
+      "read": "search excerpt"
+     }
+    ],
+    "news_retrieved": "2026-12"
    }
   },
   {
@@ -162,7 +201,46 @@
       "housing providers"
      ],
      "min_chars": 100000
-    }
+    },
+    "news": [
+     {
+      "id": "rwc-pulse-july-7",
+      "url": "https://www.rwcpulse.com/election/2026/07/14/redwood-city-voters-to-decide-on-rent-control-in-november/",
+      "outlet": "Redwood City Pulse",
+      "author": "Hannah Bensen",
+      "published": "2026-07-14",
+      "headline": "Redwood City voters to decide on rent control in November",
+      "speaker": "Diane Howard",
+      "names": [
+       "Howard"
+      ],
+      "event": "special City Council meeting that placed the rent control initiative on the ballot",
+      "event_date": "2026-07-07",
+      "kind": "quote",
+      "quote": "More inventory will help bring the costs down, not punishing the very people who are providing the housing now in our community",
+      "note": "The article says she did not support the ordinance and feared 'mom-and-pop' landlords would sell or convert properties.",
+      "read": "full page"
+     },
+     {
+      "id": "rwc-smdj-oppose-vote",
+      "url": "https://www.smdailyjournal.com/news/local/redwood-city-council-opposes-rent-control-ballot-measure/article_bfc267a3-0b1e-401a-86c0-1206e4caa3ad.html",
+      "outlet": "San Mateo Daily Journal",
+      "author": "not on the page",
+      "published": "not on the page (a search listing placed it in late July 2026)",
+      "headline": "Redwood City Council opposes rent control ballot measure",
+      "speaker": "Diane Howard",
+      "names": [
+       "Howard"
+      ],
+      "event": "council vote to formally oppose the initiative ('Monday's meeting')",
+      "event_date": "2026-07-27 (inferred: the 27 July 2026 minutes' roll call)",
+      "kind": "quote",
+      "quote": "I won't be neutral on this, I will speak up",
+      "note": "",
+      "read": "full page"
+     }
+    ],
+    "news_retrieved": "2026-12"
    }
   },
   {
@@ -258,7 +336,28 @@
       "Measure P",
       "initiative"
      ]
-    }
+    },
+    "news": [
+     {
+      "id": "marin-moulton-peters-election-night",
+      "url": "https://localnewsmatters.org/2026/11/03/marin-countys-12-5m-childcare-initiative-draws-narrow-majority-support/",
+      "outlet": "Local News Matters",
+      "author": "not read",
+      "published": "2026-11-03",
+      "headline": "Marin County's $12.5M childcare initiative draws narrow majority support",
+      "speaker": "Stephanie Moulton-Peters",
+      "names": [
+       "Moulton-Peters"
+      ],
+      "event": "election night remarks on Measure P",
+      "event_date": "2026-11-03",
+      "kind": "quote",
+      "quote": "now people recognize that the need for childcare is urgent",
+      "note": "",
+      "read": "search excerpt"
+     }
+    ],
+    "news_retrieved": "2026-12"
    }
   },
   {
@@ -328,7 +427,46 @@
       "business license",
       "Measure CC"
      ]
-    }
+    },
+    "news": [
+     {
+      "id": "hayward-herald-june-2",
+      "url": "https://haywardherald.org/new-business-tax-rates-set-for-november/",
+      "outlet": "Hayward Herald",
+      "author": "Collin Thormoto",
+      "published": "2026-06-11",
+      "headline": "New Business Tax Rates For November Ballot",
+      "speaker": "George Syrop",
+      "names": [
+       "Syrop"
+      ],
+      "event": "Hayward City Council meeting on the business license tax modernization (later Measure CC)",
+      "event_date": "2026-06-02",
+      "kind": "quote",
+      "quote": "helping us think through how we get out of this deficit",
+      "note": "The article says the final version was influenced by feedback from city staff unions, especially SEIU and IFPTE, and that each council member thanked labor groups.",
+      "read": "full page"
+     },
+     {
+      "id": "hayward-herald-june-2-state",
+      "url": "https://haywardherald.org/new-business-tax-rates-set-for-november/",
+      "outlet": "Hayward Herald",
+      "author": "Collin Thormoto",
+      "published": "2026-06-11",
+      "headline": "New Business Tax Rates For November Ballot",
+      "speaker": "George Syrop",
+      "names": [
+       "Syrop"
+      ],
+      "event": "same meeting: his proposed wording",
+      "event_date": "2026-06-02",
+      "kind": "action",
+      "quote": "which cannot be taken by the state",
+      "note": "The article reports that he asked about adding this phrase to keep the money local.",
+      "read": "full page"
+     }
+    ],
+    "news_retrieved": "2026-12"
    }
   },
   {
@@ -388,7 +526,29 @@
      "quote": null,
      "speaker_credit": null,
      "terms": []
-    }
+    },
+    "news": [
+     {
+      "id": "albany-scanner-forum",
+      "url": "https://www.albanyscanner.com/2026/09/01/city/albany-council-candidates-clash-housing-taxes/",
+      "outlet": "Albany Scanner",
+      "author": "Emilie Raguso",
+      "published": "2026-09-01",
+      "headline": "Albany council candidates clash over housing, taxes",
+      "speaker": "Robin López",
+      "names": [
+       "López",
+       "Lopez"
+      ],
+      "event": "Albany Democratic Club candidate forum (online); not a council meeting",
+      "event_date": "2026-08-27",
+      "kind": "quote",
+      "quote": "We did the work and explored those creative options",
+      "note": "On the November 2026 city measures; SEIU 1021's list names no Albany measure.",
+      "read": "full page"
+     }
+    ],
+    "news_retrieved": "2026-12"
    }
   }
  ]

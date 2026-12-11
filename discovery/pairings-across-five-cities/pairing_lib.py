@@ -284,6 +284,16 @@ def find_quote(text, quote):
     return (m.start(), m.end()) if m else None
 
 
+def named_near(text, span, names, width=700):
+    """The first of `names` found within `width` characters before or after a quote in `text`, else None. A news article
+    credits a remark by naming the speaker beside it, so a quote with no such name nearby is not credited to anyone."""
+    window = (text or "")[max(0, span[0] - width):span[1] + width]
+    for name in names or []:
+        if name and re.search(r"(?<![A-Za-z])%s(?![A-Za-z])" % re.escape(name), window, re.I):
+            return name
+    return None
+
+
 def quote_context(text, span, width=400):
     """(before, quote, after) with whitespace collapsed, for showing where a quote sits."""
     squash = lambda s: " ".join(s.split())

@@ -13,6 +13,10 @@ meeting transcript, the donor's stated priority from its own words or a news rep
               word for word, and where there is none the passages where the official's cue is followed by the
               subject's words are listed as leads. A transcript far shorter than its recording (`min_chars` in the
               config) is reported as partial and not searched.
+  news        each news article named in the config (a report that quotes the official or documents the official's
+              action on the donor's subject) is fetched; the quote must be there word for word and the official named
+              within a few hundred characters of it, else it is reported as not confirmed (a page that cannot be
+              fetched keeps the status "not fetched" and its quote stays as read by the author, never as checked).
   priority    a donor page named in the config is fetched and its sentences on the subject are listed.
   givers      each place's largest givers, sorted into people and organisations by rules and a light model pass
               (survey.section_donors; needs ANTHROPIC_API_KEY), with "Previous Balance" and the like set aside.
@@ -260,6 +264,50 @@ def check_speech(pairing):
     return out
 
 
+def check_news(pairing):
+    """One result per article in the config's `news` list: fetched or not, the quote found word for word or not, and
+    whether the official is named beside it. The article's date, outlet and link come from the config (read on the page)."""
+    results = []
+    for art in pairing.get("news") or []:
+        out = {"id": art["id"], "url": art["url"], "status": "not fetched", "found": None, "named": None, "text_chars": 0}
+        try:
+            text = fetch_text(art["url"])
+        except survey.FetchError as exc:
+            out["status"] = "not fetched: %s" % str(exc)[:120]
+            results.append(out)
+            continue
+        out["status"] = "fetched"
+        out["text_chars"] = len(text)
+        span = pl.find_quote(text, art["quote"])
+        out["found"] = bool(span)
+        if span:
+            _, _, after = pl.quote_context(text, span, width=200)
+            out["named"] = pl.named_near(text, span, art.get("names") or [art["speaker"].split()[-1]])
+            out["share"] = pl.position_in_text(text, span)
+            out["after"] = after[:160]
+        results.append(out)
+    return results
+
+
+def news_lines(pairing, checks):
+    """results.md lines for a pairing's news articles."""
+    by_id = {c["id"]: c for c in checks}
+    lines = []
+    for art in pairing.get("news") or []:
+        c = by_id.get(art["id"], {})
+        if c.get("found") and c.get("named"):
+            verdict = "quote found word for word, %s named beside it (%.0f%% of the way into the page text)" % (c["named"], 100 * c["share"])
+        elif c.get("found"):
+            verdict = "quote found word for word but the official is NOT named within 700 characters of it: not credited"
+        elif c.get("found") is False:
+            verdict = "quote NOT found word for word in the live page"
+        else:
+            verdict = c.get("status", "not checked")
+        lines.append("- News (%s, %s, %s; %s; %s): \"%s\" - %s [as read by the author: %s]" % (
+            art["outlet"], art["published"], art["url"], art["speaker"], art["kind"], art["quote"], verdict, art["read"]))
+    return lines
+
+
 def check_priority(pairing):
     pr = pairing["donor"]["priority"]
     out = {"page": None, "sentences": []}
@@ -346,7 +394,7 @@ def unconfirmed_lines(place, m):
     return out
 
 
-def card(place, pairing, m, sp, pr, retrieved):
+def card(place, pairing, m, sp, pr, retrieved, nw=()):
     off, don, speech = pairing["official"], pairing["donor"], pairing["speech"]
     lines = ["### %s: %s and %s" % (place["jurisdiction"], off["name"], don["name"]), "",
              "**Money in (left).** Receiving committees tied to the official by name, one line each, never summed across committees. "
@@ -373,10 +421,21 @@ def card(place, pairing, m, sp, pr, retrieved):
         lines += ["The quote was not found word for word in the live transcript, so it is not shown: %s" % sp.get("status"), ""]
     else:
         lines += ["No verified quote yet (%s). Leads for a person to read are in results.md." % sp.get("status"), ""]
+    checks = {c["id"]: c for c in nw}
+    for art in pairing.get("news") or []:
+        c = checks.get(art["id"], {})
+        if c.get("found") and c.get("named"):
+            lines += ["News (%s): \"%s\" - %s, %s; %s, %s, %s (%s)" % (
+                art["kind"], art["quote"], art["speaker"], art["event"], art["outlet"], art["published"], art["url"], art["event_date"]), ""]
     shared = []
     if speech.get("quote"):
         priority_text = " ".join(s["words"] for s in don["priority"].get("statements", [])) + " " + " ".join(pr.get("sentences", []))
         shared = pl.shared_words(speech["quote"], priority_text)
+    if not shared:
+        confirmed = [a for a in pairing.get("news") or [] if checks.get(a["id"], {}).get("found") and checks[a["id"]].get("named") and a["kind"] == "quote"]
+        if confirmed:
+            priority_text = " ".join(s["words"] for s in don["priority"].get("statements", [])) + " " + " ".join(pr.get("sentences", []))
+            shared = pl.shared_words(confirmed[0]["quote"], priority_text)
     cred = speech.get("speaker_credit")
     lines += ["**Reading, not a finding.** The words and the priority share these literal words: %s. Whether the money bears on the words is not "
               "claimed, and nothing here says it does. Speaker credit doubt: **%s**%s." % (
@@ -431,17 +490,17 @@ def main():
         pairing = place["pairing"]
         m = pairing_money(place, gifts, pairing)
         readable += 1 if gifts else 0
-        sp, pr = check_speech(pairing), check_priority(pairing)
+        sp, pr, nw = check_speech(pairing), check_priority(pairing), check_news(pairing)
         if pool:
             pools[place["jurisdiction"]] = pool
-        summary[pairing["id"]] = {"money": {k: v for k, v in m.items() if k != "gifts"}, "speech": sp, "priority": pr, "notes": notes}
+        summary[pairing["id"]] = {"money": {k: v for k, v in m.items() if k != "gifts"}, "speech": sp, "priority": pr, "news": nw, "notes": notes}
         parts += ["### %s (%s)" % (place["jurisdiction"], pairing["id"]), "", "Source: %s (%s)." % (place["money_source"]["name"], place["money_source"]["page"]), ""]
         parts += ["- " + n for n in notes] + ["- Gift rows of committees whose name carries the official's name: %d; after counting each gift once: %d. Dropped: %s." % (
             m["rows_read"], m["rows_kept"], ", ".join("%s %d" % kv for kv in m["dropped"].items()) or "none"),
             "- Committees read: %s." % ("; ".join(m["committees_read"][:12]) or "none")]
         if m["lines"]:
             parts += [""] + money_lines(m) + ["", gift_table(m), ""]
-            cards += card(place, pairing, m, sp, pr, retrieved)
+            cards += card(place, pairing, m, sp, pr, retrieved, nw)
             if m["unconfirmed"]:
                 parts += unconfirmed_lines(place, m) + [""]
         else:
@@ -461,6 +520,7 @@ def main():
         for ld in sp["leads"]:
             parts.append("- Lead (%s, %.0f%% of the way in): \"%s\"" % (ld["surname"], 100 * ld["share"], ld["passage"]))
             parts.append("  - Text just before that cue: \"%s\"" % ld.get("before", ""))
+        parts += news_lines(pairing, nw)
         if pr["page"]:
             parts.append("- Donor page %s: %s" % (pr["page"], ("; ".join('"%s"' % s for s in pr["sentences"])) or "no sentence on the subject found"))
         parts.append("")

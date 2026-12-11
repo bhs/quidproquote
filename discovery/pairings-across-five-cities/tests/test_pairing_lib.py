@@ -114,6 +114,24 @@ class RowReadingTests(unittest.TestCase):
         self.assertEqual(pl.netfile_gift(row, {20: "F460A (Monetary contributions)"})["form"], "A")
 
 
+class NewsQuoteTests(unittest.TestCase):
+    ARTICLE = ("Council member Diane Howard said she did not support the ordinance. "
+               "\u201cMore inventory will help bring the costs down, not punishing the very people who are providing the housing,\u201d she said. "
+               "Council member Isabella Chu also opposed it." + " filler" * 400 + " Mayor Lee spoke last.")
+
+    def test_quote_in_curly_quotes_and_the_speaker_beside_it(self):
+        span = pl.find_quote(self.ARTICLE, "More inventory will help bring the costs down, not punishing the very people who are providing the housing")
+        self.assertIsNotNone(span)
+        self.assertEqual(pl.named_near(self.ARTICLE, span, ["Howard"]), "Howard")
+
+    def test_a_name_far_from_the_quote_does_not_credit_it(self):
+        span = pl.find_quote(self.ARTICLE, "More inventory will help bring the costs down")
+        self.assertIsNone(pl.named_near(self.ARTICLE, span, ["Lee"]))
+
+    def test_changed_words_are_not_found(self):
+        self.assertIsNone(pl.find_quote(self.ARTICLE, "More inventory will bring costs down"))
+
+
 class QuoteTests(unittest.TestCase):
     TEXT = "Councilmember Fife.\n\nThank you. On behalf of the budget team,\nwe're adding 2.36 million to replace two fire engines\nand more."
 
