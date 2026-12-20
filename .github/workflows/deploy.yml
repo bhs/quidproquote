@@ -1,0 +1,80 @@
+# Deploys QPQ to its production on every push to main (see deploy/README.md).
+# Builds the image, pushes it to Artifact Registry, names it in the VM's metadata key qpq-image, then waits until the
+# VM reports that the site and the worker answer, and checks the site over HTTPS.
+name: deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write
+
+env:
+  PROJECT: quidproquote-prod
+  ZONE: us-central1-a
+  VM: qpq
+  IMAGE: us-central1-docker.pkg.dev/quidproquote-prod/qpq/qpq
+  WIF_PROVIDER: projects/941075564804/locations/global/workloadIdentityPools/github/providers/github
+  DEPLOYER: qpq-deployer@quidproquote-prod.iam.gserviceaccount.com
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ env.WIF_PROVIDER }}
+          service_account: ${{ env.DEPLOYER }}
+
+      - uses: google-github-actions/setup-gcloud@v3
+
+      - name: Build and push the image
+        id: image
+        run: |
+          gcloud auth configure-docker us-central1-docker.pkg.dev --quiet
+          docker build -t "$IMAGE:$GITHUB_SHA" .
+          docker push "$IMAGE:$GITHUB_SHA"
+          digest=$(docker inspect --format='{{index .RepoDigests 0}}' "$IMAGE:$GITHUB_SHA")
+          echo "ref=$digest" >> "$GITHUB_OUTPUT"
+
+      - name: Tell the VM to run it
+        env:
+          REF: ${{ steps.image.outputs.ref }}
+        run: |
+          gcloud compute instances add-metadata "$VM" --project="$PROJECT" --zone="$ZONE" \
+            --metadata=qpq-image="$REF $GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+
+      - name: Wait for the site and the worker
+        env:
+          REF: ${{ steps.image.outputs.ref }}
+        run: |
+          attr() {
+            gcloud compute instances get-guest-attributes "$VM" --project="$PROJECT" --zone="$ZONE" \
+              --query-path="qpq/$1" --format='value(value)' 2>/dev/null || true
+          }
+          for i in $(seq 1 60); do
+            image=$(attr image); site=$(attr site); worker=$(attr worker)
+            echo "image=${image##*@} site=$site worker=$worker"
+            if [ "$image" = "$REF" ] && [ "$site" != starting ] && [ -n "$site" ]; then break; fi
+            sleep 10
+          done
+          [ "$image" = "$REF" ] || { echo "the VM did not take up $REF"; exit 1; }
+          [ "$site" = up ] || { echo "the site did not answer"; exit 1; }
+          [ "$worker" = up ] || { echo "the worker did not answer"; exit 1; }
+
+      - name: Check the site over HTTPS
+        run: |
+          host=$(gcloud compute instances describe "$VM" --project="$PROJECT" --zone="$ZONE" \
+            --format=json | jq -r '.metadata.items[] | select(.key=="qpq-host") | .value')
+          curl -fsS -o /dev/null -w "https://$host/ answered %{http_code}\n" --retry 6 --retry-delay 10 \
+            --retry-all-errors "https://$host/"
