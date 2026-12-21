@@ -24,6 +24,10 @@ if ! mountpoint -q "$MNT"; then
   mount -o discard,defaults "$DEV" "$MNT"
 fi
 mkdir -p "$MNT/app" "$MNT/caddy/data" "$MNT/caddy/config" /home/qpq /etc/qpq
+# Docker restarts the containers of the last boot before this script runs. Their bind mounts fail while the disk is
+# not mounted (/mnt/disks is in memory, so the folders are missing), but remove them anyway: qpq-watch starts both
+# again on the mounted disk.
+docker rm -f qpq-app qpq-caddy >/dev/null 2>&1 || true
 
 cat > /etc/qpq/watch.sh <<'WATCH'
 #!/bin/bash
@@ -67,14 +71,15 @@ deploy() {
   docker network inspect qpq >/dev/null 2>&1 || docker network create qpq >/dev/null
   docker stop -t 30 qpq-app >/dev/null 2>&1; docker rm -f qpq-app >/dev/null 2>&1
   docker run -d --name qpq-app --network qpq --restart unless-stopped --log-driver gcplogs \
-    -v /mnt/disks/data/app:/data -e DATABASE_PATH=/data/pairing.db --env-file "$STATE/env" "$image" >/dev/null \
+    --mount type=bind,source=/mnt/disks/data/app,target=/data -e DATABASE_PATH=/data/pairing.db --env-file "$STATE/env" "$image" >/dev/null \
     || { log "run failed: $image"; return 1; }
   rm -f "$STATE/env"
-  if [ "$(docker inspect -f '{{index .Config.Labels "qpq.host"}}' qpq-caddy 2>/dev/null)" != "$host" ]; then
+  if [ "$(docker inspect -f '{{index .Config.Labels "qpq.host"}} {{.State.Running}}' qpq-caddy 2>/dev/null)" != "$host true" ]; then
     docker rm -f qpq-caddy >/dev/null 2>&1
     docker run -d --name qpq-caddy --network qpq --restart unless-stopped --log-driver gcplogs \
       --label "qpq.host=$host" -p 80:80 -p 443:443 \
-      -v /mnt/disks/data/caddy/data:/data -v /mnt/disks/data/caddy/config:/config \
+      --mount type=bind,source=/mnt/disks/data/caddy/data,target=/data \
+      --mount type=bind,source=/mnt/disks/data/caddy/config,target=/config \
       caddy:2 caddy reverse-proxy --from "$host" --to qpq-app:8080 >/dev/null || log "caddy failed"
   fi
   guest image "$image"; guest site starting; guest worker starting
