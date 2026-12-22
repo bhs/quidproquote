@@ -7,6 +7,8 @@ on:
     - cron: "*/15 * * * *"
 permissions:
   contents: read
+  # Lets the Runner prove to Peradapt which repository it runs in.
+  id-token: write
 concurrency:
   group: peradapt-runner
   cancel-in-progress: false
@@ -32,16 +34,14 @@ jobs:
           docker rm "$id" > /dev/null
           echo "$RUNNER_TEMP/peradapt" >> "$GITHUB_PATH"
       - run: npm install -g @anthropic-ai/claude-code
-      - name: Hand the Runner the key of the project's App
-        if: ${{ vars.PERADAPT_APP_CLIENT_ID != '' }}
-        run: (umask 077 && printf '%s' "$KEY" > "$RUNNER_TEMP/peradapt-app-key")
-        env:
-          KEY: ${{ secrets.PERADAPT_APP_PRIVATE_KEY }}
-      - run: peradapt runner --once-empty --harness claude-code --remote "https://github.com/${{ github.repository }}.git"
+      - name: Carry out the project's Jobs
+        run: |
+          (umask 077 && printf '%s\n%s\n' "$ACTIONS_ID_TOKEN_REQUEST_URL" "$ACTIONS_ID_TOKEN_REQUEST_TOKEN" > "$RUNNER_TEMP/peradapt-identity")
+          exec env -u ACTIONS_ID_TOKEN_REQUEST_URL -u ACTIONS_ID_TOKEN_REQUEST_TOKEN \
+            peradapt runner --once-empty --harness claude-code --remote "https://github.com/${{ github.repository }}.git"
         env:
           PERADAPT_SERVICE: ${{ vars.PERADAPT_SERVICE }}
           PERADAPT_RUNNER_TOKEN: ${{ secrets.PERADAPT_RUNNER_TOKEN }}
-          PERADAPT_APP_CLIENT_ID: ${{ vars.PERADAPT_APP_CLIENT_ID }}
-          PERADAPT_APP_KEY_FILE: ${{ runner.temp }}/peradapt-app-key
+          PERADAPT_IDENTITY_FILE: ${{ runner.temp }}/peradapt-identity
           PERADAPT_PUSH_TOKEN: ${{ secrets.PERADAPT_PUSH_TOKEN }}
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
