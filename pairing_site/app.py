@@ -29,7 +29,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from markupsafe import Markup
 
-from . import auth, config, db, feedback, logs, origins, pipeline, priorities, sources, spotcheck, status, views, wording  # noqa: F401  (sources: discovery libraries on the path)
+from . import auth, config, db, feedback, logs, origins, pipeline, priorities, report_summary, sources, spotcheck, status, views, wording  # noqa: F401  (sources: discovery libraries on the path)
 
 import pairing_cards as pc  # noqa: E402
 
@@ -106,13 +106,10 @@ def create_app():
 
     # ------------------------------------------------------------------ public pages
 
-    def feedback_context(request, form=None, error="", slug=""):
-        """What the feedback form and its placement need: the optional fields offered, the values to show again, the
-        error to show and the card the message is about (empty for the front page)."""
-        placement = feedback.placement(request)
-        return {"fb_fields": feedback.optional_fields(request), "fb_placement": placement,
-                "fb_form": form or {}, "fb_error": error, "fb_slug": slug,
-                "fb_title": feedback.card_title(slug) if placement.own_page else ""}
+    def feedback_context(form=None, error="", slug=""):
+        """What the feedback form needs: its optional fields, the values to show again, the error to show and the
+        card the message is about (empty for the front page)."""
+        return {"fb_fields": feedback.OPTIONAL_FIELDS, "fb_form": form or {}, "fb_error": error, "fb_slug": slug}
 
     def sender_of(request):
         """Who a request comes from: the last hop of X-Forwarded-For (added by the nearest proxy) or the connection's
@@ -138,7 +135,7 @@ def create_app():
                                 "ORDER BY published_at DESC, id").fetchall()
         response = render(request, "index.html", rows=rows,
                           officials=sorted({r["official"] for r in rows}), donors=sorted({r["donor_name"] for r in rows}),
-                          **feedback_context(request))
+                          **feedback_context())
         count_visit(request)
         return response
 
@@ -148,7 +145,7 @@ def create_app():
             row = conn.execute("SELECT * FROM pairings WHERE slug = ?", (slug,)).fetchone()
         if not row or (row["status"] != "approved" and not admin(request)):
             raise HTTPException(404, "No such %s" % words.unit)
-        response = render(request, "pairing.html", row=row, **feedback_context(request, slug=row["slug"]))
+        response = render(request, "pairing.html", row=row, **feedback_context(slug=row["slug"]))
         if not admin(request):  # the maintainer's own visits are never counted
             try:
                 views.weekly_tally_per_card(row["id"])
@@ -169,17 +166,12 @@ def create_app():
 
     # ------------------------------------------------------------------ reader feedback (public)
 
-    @app.get("/feedback", response_class=HTMLResponse)
-    def feedback_page(request: Request, card: str = ""):
-        """The form on a page of its own, with the card's title above it. Where the form sits on the card page
-        instead, this goes to that place."""
+    @app.get("/feedback")
+    def feedback_page(card: str = ""):
+        """Goes to where the form is: on the card's page, or on the front page."""
         slug = card.strip()[:200]
-        if not feedback.placement(request).own_page:
-            return RedirectResponse((wording.current().url(urllib.parse.quote(slug, safe="")) if slug else "/")
-                                    + "#feedback", status_code=303)
-        if slug and not feedback.card_title(slug):
-            raise HTTPException(404, "No such %s" % wording.current().unit)
-        return render(request, "feedback.html", **feedback_context(request, slug=slug))
+        return RedirectResponse((wording.current().url(urllib.parse.quote(slug, safe="")) if slug else "/")
+                                + "#feedback", status_code=303)
 
     @app.post("/feedback", response_class=HTMLResponse)
     def feedback_submit(request: Request, kind: str = Form(""), area: str = Form(""), message: str = Form(""),
@@ -195,9 +187,9 @@ def create_app():
 
         def refuse(error, status_code):
             return render(request, "feedback.html", status_code=status_code,
-                          **feedback_context(request, form, error, slug))
+                          **feedback_context(form, error, slug))
 
-        values, error = feedback.check(form, feedback.optional_fields(request))
+        values, error = feedback.check(form)
         if error:  # a message that would not be saved anyway costs nothing, so it does not count against the limit
             return refuse(error, 422)
         if not feedback.allowed(sender_of(request)):
@@ -351,9 +343,7 @@ def create_app():
         with db.session() as conn:
             entries, decided = feedback.new_entries(conn), feedback.decided_entries(conn)
         return render(request, "feedback_queue.html", entries=entries, decided=decided, done=done, error=error,
-                      kind_labels=dict(feedback.KINDS), area_labels=dict(feedback.AREAS),
-                      show_outlet=feedback.outlet_field(request) is not None,
-                      show_reply=feedback.reply_method_field(request) is not None)
+                      kind_labels=dict(feedback.KINDS), area_labels=dict(feedback.AREAS))
 
     def feedback_decision(request, feedback_id, status):
         require_admin(request)
@@ -381,10 +371,8 @@ def create_app():
         with db.session() as conn:
             weeks = feedback.weekly_report(conn)
             origin_weeks, days = origins.weekly_origins(conn), origins.daily_visitors(conn)
-        layout = feedback.report_layout(request)
-        extra = layout.context(weeks, origin_weeks, days) if layout.context else {}
-        return render(request, "feedback_weekly.html", weeks=weeks, kinds=feedback.KINDS, layout_data=extra,
-                      layout=layout, origin_weeks=origin_weeks, days=days,
+        return render(request, "feedback_weekly.html", weeks=weeks, kinds=feedback.KINDS,
+                      summary=report_summary.newest_week_summary(weeks, origin_weeks, days), origin_weeks=origin_weeks, days=days,
                       none_label=origins.none_sent_line(), crawler_label=origins.crawlers_own_line())
 
     # ------------------------------------------------------------------ the priority form

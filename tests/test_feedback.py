@@ -1,17 +1,15 @@
 """Reporter feedback: saving, the card link, the admin-only queue and its audit rows, the honeypot, the rate limit,
-the weekly counts and the view tally, the origin and daily visitor counts and the report's layout of them. Each option of the form's switches is also called directly, so this passes
-whichever option the environment chooses."""
+the weekly counts and the view tally, the origin and daily visitor counts and the summary that opens the report."""
 
 import contextlib
 import datetime
 import os
 import tempfile
 import unittest
-from unittest import mock
 
 from fastapi.testclient import TestClient
 
-from pairing_site import app as app_module, db, feedback, origins, report_layouts, traits, views, wording
+from pairing_site import app as app_module, db, feedback, origins, report_summary, views, wording
 
 from helpers import temp_database
 from test_db import insert_pairing, pairing_row
@@ -43,12 +41,6 @@ class FeedbackCase(SiteCase):
         form.update(data)
         return (client or self.anon).post("/feedback", data=form)
 
-    def placement(self):
-        return feedback.placement(None)
-
-    def offered(self, name):
-        return any(f.name == name for f in feedback.optional_fields(None))
-
 
 class Capture(FeedbackCase):
     def test_a_card_page_submission_is_saved_with_its_card(self):
@@ -60,8 +52,8 @@ class Capture(FeedbackCase):
         self.assertEqual((row["pairing_id"], row["kind"], row["area"], row["status"]),
                          (card["id"], "correction", "money", "new"))
         self.assertEqual(row["message"], "The second line is wrong.")
-        self.assertEqual(row["outlet"], "Mission Local" if self.offered("outlet") else "")
-        self.assertEqual(row["reply_method"], "reporter@example.org" if self.offered("reply_method") else "")
+        self.assertEqual(row["outlet"], "Mission Local")
+        self.assertEqual(row["reply_method"], "reporter@example.org")
 
     def test_a_front_page_submission_has_no_card(self):
         res = self.send(kind="request", area="", message="Add a committee filter.")
@@ -95,63 +87,41 @@ class Capture(FeedbackCase):
     def test_the_forms_are_on_the_card_page_and_the_front_page(self):
         card = self.card()
         page = self.anon.get(wording.current().url(card["slug"])).text
-        placement = self.placement()
         needles = ("Send a correction or comment", 'action="/feedback"', 'name="pairing" value="%s"' % card["slug"],
                    'name="website"', '<option value="speaker_credit">Speaker credit', '<option value="donor_page">Donor page')
         for needle in needles:
-            self.assertEqual(needle in page, not placement.own_page, needle)
+            self.assertIn(needle, page)
         front = self.anon.get("/").text
-        link = "/feedback?card=" + card["slug"] if placement.own_page else wording.current().url(card["slug"]) + "#feedback"
-        self.assertIn('href="%s"' % link, front)
+        self.assertIn('href="%s#feedback"' % wording.current().url(card["slug"]), front)
         self.assertEqual(front.count('action="/feedback"'), 1)
         self.assertNotIn('name="pairing"', front)
 
-    def test_the_card_page_form_is_closed_or_open_as_placed(self):
+    def test_the_card_page_form_is_closed_until_opened(self):
         page = self.anon.get(wording.current().url(self.card()["slug"])).text
-        self.assertEqual('<details class="feedback" id="feedback">' in page, self.placement().page == "_feedback_collapsed.html")
+        self.assertIn('<details class="feedback" id="feedback">', page)
 
-    def test_the_feedback_page_is_the_form_with_the_card_title_or_goes_to_where_the_form_sits(self):
+    def test_the_feedback_address_goes_to_where_the_form_is(self):
         card = self.card()
         res = self.anon.get("/feedback?card=" + card["slug"])
-        if self.placement().own_page:
-            self.assertEqual(res.status_code, 200)
-            self.assertIn('name="pairing" value="%s"' % card["slug"], res.text)
-            self.assertIn('About the %s: <a href="%s">' % (wording.current().unit, wording.current().url(card["slug"])), res.text)
-            self.assertEqual(self.anon.get("/feedback?card=no-such-card").status_code, 404)
-            res = self.send(pairing=card["slug"], message="")  # an error shows the form again, still with the title
-            self.assertIn("About the %s:" % wording.current().unit, res.text)
-            self.assertEqual(self.anon.get("/feedback").status_code, 200)
-        else:
-            self.assertEqual((res.status_code, res.headers["location"]), (303, wording.current().url(card["slug"]) + "#feedback"))
-            self.assertEqual(self.anon.get("/feedback").headers["location"], "/#feedback")
+        self.assertEqual((res.status_code, res.headers["location"]), (303, wording.current().url(card["slug"]) + "#feedback"))
+        self.assertEqual(self.anon.get("/feedback").headers["location"], "/#feedback")
 
     def test_a_reply_method_on_the_form_says_only_the_maintainer_sees_it(self):
         page = self.anon.get("/").text
-        self.assertEqual("Only the site&#39;s maintainer sees this" in page, self.offered("reply_method"))
-        self.assertEqual('name="outlet"' in page, self.offered("outlet"))
+        self.assertIn("Only the site&#39;s maintainer sees this", page)
+        self.assertIn('name="outlet"', page)
 
 
-class OptionCode(unittest.TestCase):
-    def test_each_option_of_the_form_switches(self):
-        self.assertEqual(feedback.collapsed_under_the_card(), feedback.Placement("_feedback_collapsed.html", "_feedback_list_link.html"))
-        separate = feedback.separate_feedback_page()
-        self.assertEqual((separate.page, separate.list_link, separate.own_page),
-                         ("", "_feedback_list_link_page.html", True))
-        self.assertEqual(feedback.outlet_on().name, "outlet")
-        self.assertIsNone(feedback.outlet_off())
-        self.assertEqual(feedback.reply_method_on().name, "reply_method")
-        self.assertIn("maintainer", feedback.reply_method_on().note)
-        self.assertIsNone(feedback.reply_method_off())
-
-    def test_check_keeps_only_the_fields_offered(self):
+class Checking(unittest.TestCase):
+    def test_check_tidies_the_optional_fields_and_holds_them_to_their_length(self):
         form = {"kind": "other", "area": "money", "message": " Hello ", "outlet": " The  Chronicle ", "reply_method": "phone"}
-        both, error = feedback.check(form, [feedback.outlet_on(), feedback.reply_method_on()])
+        values, error = feedback.check(form)
         self.assertEqual(error, "")
-        self.assertEqual(both, {"kind": "other", "area": None, "message": "Hello", "outlet": "The Chronicle",
-                                "reply_method": "phone"})
-        none, error = feedback.check(form, [])
-        self.assertEqual((none["outlet"], none["reply_method"]), ("", ""))
-        _, error = feedback.check(dict(form, outlet="x" * 121), [feedback.outlet_on()])
+        self.assertEqual(values, {"kind": "other", "area": None, "message": "Hello", "outlet": "The Chronicle",
+                                  "reply_method": "phone"})
+        values, _ = feedback.check({"kind": "other", "message": "Hello"})
+        self.assertEqual((values["outlet"], values["reply_method"]), ("", ""))
+        _, error = feedback.check(dict(form, outlet="x" * 121))
         self.assertIn("at most 120", error)
 
     def test_the_rate_limit_counts_per_sender_in_a_window(self):
@@ -202,8 +172,8 @@ class Queue(FeedbackCase):
         self.assertIn("&lt;script&gt;alert(1)&lt;/script&gt; fix this", page)
         self.assertNotIn("<script>alert(1)", page)
         self.assertIn('href="%s"' % wording.current().url(card["slug"]), page)
-        self.assertEqual("&lt;b&gt;Daily&lt;/b&gt;" in page, self.offered("outlet"))
-        self.assertEqual("&lt;i&gt;call&lt;/i&gt;" in page, self.offered("reply_method"))
+        self.assertIn("&lt;b&gt;Daily&lt;/b&gt;", page)
+        self.assertIn("&lt;i&gt;call&lt;/i&gt;", page)
         self.assertNotIn("<b>Daily</b>", self.anon.get(wording.current().url(card["slug"])).text)
 
     def test_marking_an_entry_changes_its_state_and_writes_an_audit_row(self):
@@ -354,13 +324,10 @@ class OriginParsing(unittest.TestCase):
             self.assertFalse(origins.is_health_probe(agent), agent)
 
 
-class OriginOptionCode(unittest.TestCase):
-    def test_each_option_of_the_origin_and_report_switches(self):
+class OriginLines(unittest.TestCase):
+    def test_the_words_of_the_lines_of_their_own(self):
         self.assertEqual(origins.none_sent_line(), "none sent")
         self.assertEqual(origins.crawlers_own_line(), "crawlers and link previews")
-        self.assertEqual(feedback.sections_below_existing(), feedback.Layout("_report_sections.html"))
-        self.assertEqual(report_layouts.summary_then_detail().before, "_report_summary.html")
-        self.assertEqual(report_layouts.summary_then_detail().template, "_report_sections.html")
 
 
 class DailyCounts(unittest.TestCase):
@@ -498,8 +465,7 @@ class OriginsOnPages(FeedbackCase):
     def test_the_report_shows_both_sections_below_the_existing_tables(self):
         self.send()
         self.anon.get("/", headers={"user-agent": "Safari/17 report"})
-        with mock.patch.object(feedback, "report_layout", lambda request: feedback.sections_below_existing()):
-            page = self.admin.get("/review/feedback/weekly").text
+        page = self.admin.get("/review/feedback/weekly").text
         for needle in ("<th>Views</th>", "Origins per pairing and week", "Distinct visitors per day",
                        "<th>Distinct visitors</th>"):
             self.assertIn(needle, page)
@@ -508,9 +474,7 @@ class OriginsOnPages(FeedbackCase):
         self.assertLess(page.index("Origins per pairing and week"), page.index("Distinct visitors per day"))
 
 
-class ReportLayoutNumbers(unittest.TestCase):
-    """The numbers each layout's code works out, called directly so these pass whichever layout the environment chooses."""
-
+class ReportSummaryNumbers(unittest.TestCase):
     DAY = datetime.date(2025, 3, 12)  # a Wednesday: its week starts Monday the 10th
 
     def report_numbers(self):
@@ -530,24 +494,21 @@ class ReportLayoutNumbers(unittest.TestCase):
 
     def test_the_summary_adds_the_newest_weeks_visitors_and_top_origins_without_crawlers(self):
         origin_weeks, days = self.report_numbers()
-        s = report_layouts.summary_context([], origin_weeks, days)["summary"]
+        s = report_summary.newest_week_summary([], origin_weeks, days)
         self.assertEqual((s["label"], s["visitors"], s["crawlers"]), ("2025-W11", 5, 1))
         self.assertEqual([(l["kind"], l["name"], l["views"]) for l in s["top"]],
                          [("origin", "example.org", 2), ("origin", "example.net", 1), ("tag", "chat", 1),
                           ("none", "none sent", 1)])
         self.assertEqual(len(s["strip"]), 7)
         self.assertEqual(s["strip"][2], {"day": self.DAY, "visitors": 5, "crawlers": 1})
-        self.assertEqual(report_layouts.summary_context([], [], [])["summary"], None)
+        self.assertIsNone(report_summary.newest_week_summary([], [], []))
 
 
-class ReportLayoutPages(FeedbackCase):
-    """Each layout put on the page directly, so these pass whichever layout the environment chooses."""
-
-    def test_the_summary_layout_opens_the_report_and_keeps_the_detail(self):
+class ReportSummaryPage(FeedbackCase):
+    def test_the_summary_opens_the_report_and_the_detail_follows(self):
         self.send()
         self.anon.get("/", headers={"user-agent": "Safari/17 layout"})
-        with mock.patch.object(feedback, "report_layout", lambda request: report_layouts.summary_then_detail()):
-            page = self.admin.get("/review/feedback/weekly").text
+        page = self.admin.get("/review/feedback/weekly").text
         for needle in ("Week summary", "<th>Views</th>", "Origins per pairing and week", "Distinct visitors per day"):
             self.assertIn(needle, page)
         self.assertLess(page.index("Week summary"), page.index("<th>Views</th>"))

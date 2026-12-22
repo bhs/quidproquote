@@ -15,8 +15,8 @@ answered) or dismissed. Every decision is written to the <a href="/review">log</
     <b>{{ kind_labels.get(f.kind, f.kind) }}</b>{% if f.area %} about {{ area_labels.get(f.area, f.area) }}{% endif %} &middot;
     {% if f.slug %}{{ W.unit }} <a href="{{ W.url(f.slug) }}">{{ f.card.title }}</a>{% else %}front page (general){% endif %}</p>
   <blockquote class="fb-message">{{ f.message }}</blockquote>
-  {% if show_outlet and f.outlet %}<p class="small">Outlet: {{ f.outlet }}</p>{% endif %}
-  {% if show_reply and f.reply_method %}<p class="small">Reply method (for you only): {{ f.reply_method }}</p>{% endif %}
+  {% if f.outlet %}<p class="small">Outlet: {{ f.outlet }}</p>{% endif %}
+  {% if f.reply_method %}<p class="small">Reply method (for you only): {{ f.reply_method }}</p>{% endif %}
   <div class="decide">
     <form method="post" action="/review/feedback/{{ f.id }}/acted" class="inline"><button type="submit" class="approve">Acted on</button></form>
     <form method="post" action="/review/feedback/{{ f.id }}/dismissed" class="inline"><button type="submit" class="reject">Dismiss</button></form>
