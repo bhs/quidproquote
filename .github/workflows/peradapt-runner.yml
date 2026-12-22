@@ -1,0 +1,47 @@
+# Written by Peradapt. Carries out the project's Jobs: started by
+# `peradapt start`, and every 15 minutes.
+name: Peradapt runner
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "*/15 * * * *"
+permissions:
+  contents: read
+concurrency:
+  group: peradapt-runner
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      # QPQ's own toolchain: the Python its Dockerfile runs, and what requirements.txt names.
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Install peradapt
+        run: |
+          id=$(docker create ghcr.io/peradapt/peradapt:main /peradapt)
+          mkdir -p "$RUNNER_TEMP/peradapt"
+          docker cp "$id:/peradapt" "$RUNNER_TEMP/peradapt/peradapt"
+          docker rm "$id" > /dev/null
+          echo "$RUNNER_TEMP/peradapt" >> "$GITHUB_PATH"
+      - run: npm install -g @anthropic-ai/claude-code
+      - name: Hand the Runner the key of the project's App
+        if: ${{ vars.PERADAPT_APP_CLIENT_ID != '' }}
+        run: (umask 077 && printf '%s' "$KEY" > "$RUNNER_TEMP/peradapt-app-key")
+        env:
+          KEY: ${{ secrets.PERADAPT_APP_PRIVATE_KEY }}
+      - run: peradapt runner --once-empty --harness claude-code --remote "https://github.com/${{ github.repository }}.git"
+        env:
+          PERADAPT_SERVICE: ${{ vars.PERADAPT_SERVICE }}
+          PERADAPT_RUNNER_TOKEN: ${{ secrets.PERADAPT_RUNNER_TOKEN }}
+          PERADAPT_APP_CLIENT_ID: ${{ vars.PERADAPT_APP_CLIENT_ID }}
+          PERADAPT_APP_KEY_FILE: ${{ runner.temp }}/peradapt-app-key
+          PERADAPT_PUSH_TOKEN: ${{ secrets.PERADAPT_PUSH_TOKEN }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
