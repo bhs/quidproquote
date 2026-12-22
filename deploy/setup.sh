@@ -98,6 +98,12 @@ exists g compute firewall-rules describe qpq-allow-web || \
 exists g compute firewall-rules describe qpq-allow-iap-ssh || \
   g compute firewall-rules create qpq-allow-iap-ssh --network=default --allow=tcp:22 \
     --source-ranges=35.235.240.0/20 --target-tags=qpq-web
+# Google gives a new project's default network rules that open SSH and RDP to the whole internet. Disabled, not deleted.
+for rule in default-allow-ssh default-allow-rdp; do
+  if exists g compute firewall-rules describe "$rule"; then
+    g compute firewall-rules update "$rule" --disabled >/dev/null
+  fi
+done
 exists g compute addresses describe qpq-ip --region="$REGION" || g compute addresses create qpq-ip --region="$REGION"
 IP=$(g compute addresses describe qpq-ip --region="$REGION" --format='value(address)')
 HOST=$(echo "$IP" | tr . -).nip.io
