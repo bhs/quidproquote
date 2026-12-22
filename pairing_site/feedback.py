@@ -1,10 +1,9 @@
 """Reporter feedback: what a visitor sends from a card page or the front page, the maintainer's queue of it, and the
 weekly report.
 
-Three switches of the form are Traits (see traits.py), each with its dispatch here: where the form sits on a card,
-and whether the optional outlet and reply-method fields are offered. The numbers of views the weekly report shows
-are counted in views.py and the origins and daily visitors in origins.py; a fourth switch, how the report lays out
-those counts, has its dispatch here. Nothing here sends an email or stores who the sender was.
+The numbers of views the weekly report shows are counted in views.py, the origins and daily visitors in origins.py,
+and the summary that opens the report is worked out in report_summary.py. Nothing here sends an email or stores who
+the sender was.
 """
 
 import collections
@@ -12,7 +11,7 @@ import datetime
 import threading
 import time
 
-from . import auth, db, origins, report_layouts, traits, wording
+from . import auth, db, origins, wording
 from .views import week_start
 
 KINDS = (("correction", "A correction"), ("request", "A request"), ("other", "Something else"))
@@ -25,72 +24,18 @@ ACTIONS = {"acted": "feedback-acted", "dismissed": "feedback-dismissed"}
 GENERAL = "Front page (general)"
 
 Field = collections.namedtuple("Field", "name label maxlen note")
-# page: the template that puts the form on a card page (empty: the card page is left as it is); list_link: the template
-# of the link a card in the front-page list carries; own_page: the form lives on /feedback?card=<slug>.
-Placement = collections.namedtuple("Placement", "page list_link own_page", defaults=(False,))
-
-PLACEMENT = traits.Trait("where-the-form-sits-on-a-card", "WHERE_THE_FORM_SITS_ON_A_CARD", "collapsed-under-the-card",
-                         traits.EACH_REQUEST)
-OUTLET = traits.Trait("outlet", "OUTLET", "on", traits.EACH_REQUEST)
-REPLY_METHOD = traits.Trait("reply-method", "REPLY_METHOD", "on", traits.EACH_REQUEST)
-LAYOUT = traits.Trait("how-the-report-lays-out-counts", "HOW_THE_REPORT_LAYS_OUT_COUNTS", "summary-then-detail",
-                      traits.EACH_REQUEST)
-
-
-# --------------------------------------------------------------------------- where the form sits on a card
-
-def placement(request):
-    """The dispatch: the templates that put the form on a card page and link to it from a card in the list."""
-    return traits.dispatch(PLACEMENT, request, {"collapsed-under-the-card": collapsed_under_the_card,
-                                                "separate-feedback-page": separate_feedback_page})
-
-
-def collapsed_under_the_card():
-    return Placement(page="_feedback_collapsed.html", list_link="_feedback_list_link.html")
-
-
-def separate_feedback_page():
-    return Placement(page="", list_link="_feedback_list_link_page.html", own_page=True)
-
-
-# --------------------------------------------------------------------------- the optional fields
-
-def outlet_field(request):
-    """The dispatch: the outlet field, or None when it is left out."""
-    return traits.dispatch(OUTLET, request, {"on": outlet_on, "off": outlet_off})
-
-
-def outlet_on():
-    return Field("outlet", "Your news outlet (optional)", 120, "")
-
-
-def outlet_off():
-    return None
-
-
-def reply_method_field(request):
-    """The dispatch: the reply-method field, or None when it is left out."""
-    return traits.dispatch(REPLY_METHOD, request, {"on": reply_method_on, "off": reply_method_off})
-
-
-def reply_method_on():
-    return Field("reply_method", "How should we reach you? (optional)", 200,
-                 "Only the site's maintainer sees this, and only to reply to you. It is never published.")
-
-
-def reply_method_off():
-    return None
-
-
-def optional_fields(request):
-    return [f for f in (outlet_field(request), reply_method_field(request)) if f]
+# The form's optional fields.
+OPTIONAL_FIELDS = (
+    Field("outlet", "Your news outlet (optional)", 120, ""),
+    Field("reply_method", "How should we reach you? (optional)", 200,
+          "Only the site's maintainer sees this, and only to reply to you. It is never published."),
+)
 
 
 # --------------------------------------------------------------------------- checking and saving
 
-def check(form, fields):
-    """The values to store from a submitted form, or (None, a sentence saying what to fix). Only the optional
-    fields in `fields` are read; any other is stored empty."""
+def check(form):
+    """The values to store from a submitted form, or (None, a sentence saying what to fix)."""
     kind = (form.get("kind") or "").strip()
     if kind not in KIND_KEYS:
         return None, "Choose what kind of feedback this is."
@@ -104,22 +49,13 @@ def check(form, fields):
         area = (form.get("area") or "").strip() or "other"
         if area not in AREA_KEYS:
             return None, "Choose what the correction is about."
-    values = {"kind": kind, "area": area, "message": message, "outlet": "", "reply_method": ""}
-    for f in fields:
+    values = {"kind": kind, "area": area, "message": message}
+    for f in OPTIONAL_FIELDS:
         value = " ".join((form.get(f.name) or "").split())
         if len(value) > f.maxlen:
             return None, "%s: at most %d characters." % (f.label, f.maxlen)
         values[f.name] = value
     return values, ""
-
-
-def card_title(slug):
-    """The title of a published card, or an empty string when there is no such card."""
-    if not slug:
-        return ""
-    with db.session() as conn:
-        row = conn.execute("SELECT slug, card FROM pairings WHERE slug = ? AND status = 'approved'", (slug,)).fetchone()
-    return (row["card"].get("title") or row["slug"]) if row else ""
 
 
 def save(conn, pairing_id, values):
@@ -189,20 +125,6 @@ def decide(conn, feedback_id, status):
 
 
 # --------------------------------------------------------------------------- the weekly report
-
-Layout = report_layouts.Layout  # the templates, columns and numbers that put the origin and daily counts on the page
-
-
-def report_layout(request):
-    """The dispatch: where the origin and daily visitor counts go on the weekly report."""
-    return traits.dispatch(LAYOUT, request, {"sections-below-existing": sections_below_existing,
-                                             "summary-then-detail": report_layouts.summary_then_detail})
-
-
-def sections_below_existing():
-    """The views and feedback tables stay as they are; two sections follow them."""
-    return Layout("_report_sections.html")
-
 
 def iso_label(monday):
     year, week, _ = monday.isocalendar()

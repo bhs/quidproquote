@@ -1,5 +1,5 @@
 <h2>Week summary</h2>
-{% set s = layout_data.summary %}
+{% set s = summary %}
 {% if s %}
 <p class="lede">{{ s.label }}: {{ s.week_start }} to {{ s.week_end }}, the newest week with counts. Visitors are different readers of the
 {{ W.units }} and the front page, counted once a day (UTC) and added over the days, so a reader who comes back on another day is counted
