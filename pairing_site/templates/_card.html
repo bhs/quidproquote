@@ -12,7 +12,8 @@
     {% else %}<b>Not yet reviewed by a person: automated match</b>
     <span class="small">Wording is the city's caption transcript, re-read word for word; it has not been checked against the recording.</span>{% endif %}
   </p>
-  <div class="glance">
+  {% if row.placed_by %}<p class="small placed-by">{{ row.placed_by }}</p>
+  {% endif %}<div class="glance">
     <section class="field">
       <h3>Official</h3>
       <div class="name">{{ card.official.name }}</div>

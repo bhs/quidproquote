@@ -37,7 +37,8 @@
       {% for m in e.money %}<li title="{{ m.committee }}"><span class="amt">{{ m.amount }}</span> <span class="lbl">{{ m.label }}</span> <span class="small">{{ m.committee }}</span></li>{% endfor %}
       {% for o in e.outside %}<li class="outside" title="{{ o.note }}"><span class="amt">{{ o.amount }}</span> <span class="lbl">{{ o.label }}</span> <span class="small">{{ o.note }}</span></li>{% endfor %}
     </ul>
-  </article>
+  {% if row.placed_by %}<p class="small placed-by">{{ row.placed_by }}</p>
+  {% endif %}</article>
 {% else %}
   <p>{{ W.empty }}</p>
 {% endfor %}

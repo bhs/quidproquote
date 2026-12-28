@@ -18,6 +18,24 @@
           "probe": ".peradapt/probes/reason-first-list/test_reason_first_list.py"
         }
       ]
+    },
+    {
+      "name": "pairing-order",
+      "question": "Which pairing should a first-time reader meet first?",
+      "dispatch": "pairing_site/pairing_order.py:pairing_order",
+      "takes_effect": "each_request",
+      "as_is": "newest-published",
+      "variations": [
+        {
+          "value": "newest-published",
+          "path": "pairing_site/orders/newest_published.py"
+        },
+        {
+          "value": "best-supported-first",
+          "path": "pairing_site/orders/best_supported_first.py",
+          "probe": ".peradapt/probes/best-supported-first/test_best_supported_first.py"
+        }
+      ]
     }
   ]
 }

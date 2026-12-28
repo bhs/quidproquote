@@ -13,7 +13,8 @@
   <button type="button" id="toggle-highlight" aria-pressed="true">Highlight shared words: on</button>
   <span id="shown-count" class="small" aria-live="polite" data-one="{{ W.unit }}" data-many="{{ W.units }}">{{ W.count(rows|length) }}</span>
 </div>
-<div id="cards">
+{% if order_rule %}<p class="small" id="order-rule">{{ order_rule }}</p>
+{% endif %}<div id="cards">
 {% include front_page_layout() %}
 </div>
 <p id="no-match" class="small" hidden>{{ W.no_match }}</p>

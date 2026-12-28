@@ -29,7 +29,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from markupsafe import Markup
 
-from . import auth, config, db, feedback, flags, front_page, link, logs, origins, pipeline, priorities, report_summary, sources, spotcheck, status, views, wording  # noqa: F401  (sources: discovery libraries on the path)
+from . import auth, config, db, feedback, flags, front_page, link, logs, origins, pairing_order, pipeline, priorities, report_summary, sources, spotcheck, status, views, wording  # noqa: F401  (sources: discovery libraries on the path)
 
 import pairing_cards as pc  # noqa: E402
 
@@ -137,10 +137,8 @@ def create_app():
     @app.get("/", response_class=HTMLResponse)
     def index(request: Request):
         with db.session() as conn:
-            rows = conn.execute("SELECT id, slug, official, donor_name, card, published_at, recording_checked, "
-                                "recording_checked_at FROM pairings WHERE status = 'approved' "
-                                "ORDER BY published_at DESC, id").fetchall()
-        response = render(request, "index.html", rows=rows,
+            rows, order_rule = pairing_order.pairing_order(conn)
+        response = render(request, "index.html", rows=rows, order_rule=order_rule,
                           officials=sorted({r["official"] for r in rows}), donors=sorted({r["donor_name"] for r in rows}),
                           **feedback_context())
         count_visit(request)
