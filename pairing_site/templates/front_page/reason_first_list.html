@@ -1,0 +1,43 @@
+{# front-page-layout, reason-first-list: a compact row per approved pairing that leads with the stored reading of
+   what the two have in common. Quotes and chips stay on the pairing's page. Who wrote a reading is told by how it was
+   stored: pipeline.build_card opens the model's with MODEL; every other one is a person's (seed.py, from the hand
+   readings). Its styles are here so that nothing else changes. -#}
+{% set MODEL = "Model's reading of what the two have in common: " %}
+{% set PERSON = "Same subject, in a person's reading: " %}
+<style>
+  #cards article.card[data-layout]{margin:.5rem 0;padding:.45rem .8rem;overflow-wrap:anywhere}
+  #cards article.card[data-layout][hidden]{display:none}
+  #cards article.card[data-layout] p{margin:.15rem 0}
+  #cards article.card[data-layout] h2{font-size:1rem;margin:.15rem 0}
+  #cards article.card[data-layout] .review-label{display:inline-block;margin:0;font-size:.8rem;padding:.05rem .45rem}
+  #cards article.card[data-layout] .lines{display:flex;flex-wrap:wrap;gap:.25rem .5rem;margin:.2rem 0 0}
+  #cards article.card[data-layout] .lines li{margin:0;font-size:.85rem}
+</style>
+{% for row in rows %}
+  {% set e = front_entry(row.card, row.recording_checked, W) %}
+  {% set T = row.card.highlight %}
+  {% if e.in_common.startswith(MODEL) %}
+    {% set writer = "Written by the model." %}
+    {% set reading = e.in_common[MODEL|length:] %}
+  {% else %}
+    {% set writer = "Written by a person." %}
+    {% set reading = "Same subject: " ~ e.in_common[PERSON|length:] if e.in_common.startswith(PERSON) else e.in_common %}
+  {% endif %}
+  <article class="card" data-layout="reason-first-list" id="card-{{ row.slug }}" data-official="{{ e.official }}" data-donor="{{ e.donor }}">
+    <p class="reason"><b class="reading-label">{{ W.reading_label }}</b> <span class="small writer">{{ writer }}</span> {{ reading|marked(T) }}</p>
+    <h2><a href="{{ W.url(row.slug) }}">{{ e.official }} and {{ e.donor }}</a></h2>
+    <p>
+      <span class="review-label {{ 'verified' if e.recording_checked else 'unverified' }}">
+        {%- if e.recording_checked %}Reviewed and verified by a human against the recording on {{ row.recording_checked_at.date() if row.recording_checked_at else 'an unrecorded date' }}
+        {%- else %}Not yet reviewed by a person: automated match{% endif -%}
+      </span>
+      <span class="small shared">{% if T %}Shared words: {% for t in T %}<mark>{{ t }}</mark>{{ ', ' if not loop.last }}{% endfor %}{% else %}Nothing shared{% endif %}</span>
+    </p>
+    <ul class="lines" aria-label="{{ W.money }}">
+      {% for m in e.money %}<li title="{{ m.committee }}"><span class="amt">{{ m.amount }}</span> <span class="lbl">{{ m.label }}</span> <span class="small">{{ m.committee }}</span></li>{% endfor %}
+      {% for o in e.outside %}<li class="outside" title="{{ o.note }}"><span class="amt">{{ o.amount }}</span> <span class="lbl">{{ o.label }}</span> <span class="small">{{ o.note }}</span></li>{% endfor %}
+    </ul>
+  </article>
+{% else %}
+  <p>{{ W.empty }}</p>
+{% endfor %}

@@ -11,6 +11,11 @@
         {
           "value": "full-cards",
           "path": "pairing_site/templates/front_page/full_cards.html"
+        },
+        {
+          "value": "reason-first-list",
+          "path": "pairing_site/templates/front_page/reason_first_list.html",
+          "probe": ".peradapt/probes/reason-first-list/test_reason_first_list.py"
         }
       ]
     }
