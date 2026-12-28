@@ -80,7 +80,7 @@ g iam service-accounts add-iam-policy-binding "$VM_SA" --member="serviceAccount:
   --role=roles/iam.serviceAccountUser >/dev/null
 
 # ---------------------------------------------------------------- secrets (made empty; values are supplied by hand)
-for s in anthropic-api-key newsdata-api-key datasf-app-token admin-token fetch-contact-email; do
+for s in anthropic-api-key newsdata-api-key datasf-app-token admin-token fetch-contact-email peradapt-flags-key; do
   exists g secrets describe "$s" || g secrets create "$s" --replication-policy=automatic >/dev/null
   g secrets add-iam-policy-binding "$s" --member="serviceAccount:$VM_SA" \
     --role=roles/secretmanager.secretAccessor >/dev/null

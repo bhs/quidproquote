@@ -78,3 +78,15 @@ jobs:
             --format=json | jq -r '.metadata.items[] | select(.key=="qpq-host") | .value')
           curl -fsS -o /dev/null -w "https://$host/ answered %{http_code}\n" --retry 6 --retry-delay 10 \
             --retry-all-errors "https://$host/"
+
+      # The site is deployed by now, whatever this step says. Peradapt gives a Variation only where the running code
+      # has it, so it has to know the commit.
+      - name: Tell Peradapt which commit production runs
+        env:
+          PERADAPT_SERVICE: ${{ vars.PERADAPT_SERVICE }}
+          PERADAPT_RUNNER_TOKEN: ${{ secrets.PERADAPT_RUNNER_TOKEN }}
+        run: |
+          id=$(docker create ghcr.io/peradapt/peradapt:main /peradapt)
+          docker cp "$id:/peradapt" "$RUNNER_TEMP/peradapt"
+          docker rm "$id" > /dev/null
+          "$RUNNER_TEMP/peradapt" deployed production "$GITHUB_SHA"

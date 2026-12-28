@@ -49,7 +49,7 @@ secret_env() {
   token=$(md instance/service-accounts/default/token | sed -n 's/.*"access_token":"\([^"]*\)".*/\1/p')
   : > "$STATE/env"; chmod 600 "$STATE/env"
   for pair in ANTHROPIC_API_KEY:anthropic-api-key NEWSDATA_API_KEY:newsdata-api-key DATASF_APP_TOKEN:datasf-app-token \
-              ADMIN_TOKEN:admin-token FETCH_CONTACT_EMAIL:fetch-contact-email; do
+              ADMIN_TOKEN:admin-token FETCH_CONTACT_EMAIL:fetch-contact-email PERADAPT_FLAGS_KEY:peradapt-flags-key; do
     var=${pair%%:*}; name=${pair#*:}
     data=$(curl -sf -H "Authorization: Bearer $token" \
       "https://secretmanager.googleapis.com/v1/projects/$PROJECT/secrets/$name/versions/latest:access" \
@@ -60,6 +60,10 @@ secret_env() {
       log "secret $name has no value; $var not set"
     fi
   done
+  # The site takes the address and its key together or neither. With neither, everyone gets the defaults in the code.
+  if grep -q '^PERADAPT_FLAGS_KEY=' "$STATE/env"; then
+    echo "PERADAPT_FLAGS_URL=https://app.peradapt.ai/v1/flags" >> "$STATE/env"
+  fi
 }
 
 deploy() {
