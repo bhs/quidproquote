@@ -401,3 +401,16 @@ def glance(card, recording_checked=False, words=None):
                for o in card["money"].get("outside_spending") or []]
     return {"chips": confidence(card, recording_checked), "quote": quote, "statement": statement, "donor": donor,
             "money": money, "outside": outside}
+
+
+# --------------------------------------------------------------------------- the short front-page entry
+
+def front_entry(card, recording_checked=False, words=None):
+    """A stored card as a short front-page entry: the two names, whether a person has checked the recording, the
+    stored reading of what the two have in common, the best sentence from each side (with the donor statement it is
+    cut from), and glance's money lines: one per committee, outside spending apart. Nothing is summed."""
+    g = glance(card, recording_checked, words)
+    return {"official": card["official"]["name"], "donor": card["donor"]["name"],
+            "recording_checked": bool(recording_checked), "in_common": card["reading"]["in_common"],
+            "quote": g["quote"], "statement": g["statement"], "stance": g["donor"],
+            "money": g["money"], "outside": g["outside"]}

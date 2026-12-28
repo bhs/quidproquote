@@ -1,0 +1,7 @@
+{# front-page-layout, full-cards: every approved pairing as a full card. -#}
+{% from "_card.html" import card_article with context -%}
+{% for row in rows %}
+  {{ card_article(row, row.card, feedback_link=True) }}
+{% else %}
+  <p>{{ W.empty }}</p>
+{% endfor %}

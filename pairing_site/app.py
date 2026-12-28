@@ -29,7 +29,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from markupsafe import Markup
 
-from . import auth, config, db, feedback, flags, link, logs, origins, pipeline, priorities, report_summary, sources, spotcheck, status, views, wording  # noqa: F401  (sources: discovery libraries on the path)
+from . import auth, config, db, feedback, flags, front_page, link, logs, origins, pipeline, priorities, report_summary, sources, spotcheck, status, views, wording  # noqa: F401  (sources: discovery libraries on the path)
 
 import pairing_cards as pc  # noqa: E402
 
@@ -83,7 +83,8 @@ def create_app():
     templates.env.filters["quoted"] = quoted
     templates.env.globals.update(NEWS_KIND=priorities.NEWS, WHOSE_WORDS=priorities.WHOSE_WORDS, glance=pipeline.glance,
                                  FEEDBACK_KINDS=feedback.KINDS, FEEDBACK_AREAS=feedback.AREAS,
-                                 FEEDBACK_MESSAGE_MAX=feedback.MESSAGE_MAX, words=wording.current)
+                                 FEEDBACK_MESSAGE_MAX=feedback.MESSAGE_MAX, words=wording.current,
+                                 front_page_layout=front_page.front_page_layout, front_entry=pipeline.front_entry)
 
     def admin(request):
         try:

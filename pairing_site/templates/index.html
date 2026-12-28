@@ -1,5 +1,4 @@
 {% extends "base.html" %}
-{% from "_card.html" import card_article with context %}
 {% block title %}{{ W.Units }}{% endblock %}
 {% block content %}
 <h1>{{ W.Units }}</h1>
@@ -15,11 +14,7 @@
   <span id="shown-count" class="small" aria-live="polite" data-one="{{ W.unit }}" data-many="{{ W.units }}">{{ W.count(rows|length) }}</span>
 </div>
 <div id="cards">
-{% for row in rows %}
-  {{ card_article(row, row.card, feedback_link=True) }}
-{% else %}
-  <p>{{ W.empty }}</p>
-{% endfor %}
+{% include front_page_layout() %}
 </div>
 <p id="no-match" class="small" hidden>{{ W.no_match }}</p>
 <section class="feedback general" id="feedback">

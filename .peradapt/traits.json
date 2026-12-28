@@ -1,4 +1,18 @@
 {
   "version": 1,
-  "traits": []
+  "traits": [
+    {
+      "name": "front-page-layout",
+      "question": "How should each pairing appear on the front page so a first-time reader can see within seconds whether it is worth opening, and why?",
+      "dispatch": "pairing_site/front_page.py:front_page_layout",
+      "takes_effect": "each_request",
+      "as_is": "full-cards",
+      "variations": [
+        {
+          "value": "full-cards",
+          "path": "pairing_site/templates/front_page/full_cards.html"
+        }
+      ]
+    }
+  ]
 }
