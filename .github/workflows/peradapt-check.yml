@@ -1,0 +1,26 @@
+# Written by Peradapt. Holds every commit to the Traits its declaration
+# (.peradapt/traits.json) says it has: the Checker, each Variation's probe
+# run three ways, and the project's tests with no flag definition file.
+name: Peradapt check
+on:
+  push:
+  pull_request:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # The steps that set up the project's own toolchain go here.
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Install peradapt
+        run: |
+          id=$(docker create ghcr.io/peradapt/peradapt:main /peradapt)
+          mkdir -p "$RUNNER_TEMP/peradapt"
+          docker cp "$id:/peradapt" "$RUNNER_TEMP/peradapt/peradapt"
+          docker rm "$id" > /dev/null
+          echo "$RUNNER_TEMP/peradapt" >> "$GITHUB_PATH"
+      - run: peradapt check --all-probes --tests "python -m unittest discover -s tests"

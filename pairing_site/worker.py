@@ -24,7 +24,7 @@ import time
 import traceback
 import uuid
 
-from . import config, db, logs, money, pipeline, reference, sources, status, wording
+from . import config, db, flags, link, logs, money, pipeline, reference, sources, status, wording
 
 import fmap_lib as fl  # noqa: E402
 import judge as judge_mod  # noqa: E402
@@ -260,7 +260,9 @@ class SummaryHandler(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         t0 = time.perf_counter()
         rid = logs.new_request_id(self.headers.get("X-Request-Id"))
-        path = self.path.split("?", 1)[0]
+        path, _, query = self.path.partition("?")
+        https = link.is_https(self.headers.get("X-Forwarded-Proto", ""), "http")
+        linked, set_cookie = link.apply(query, self.headers.get("Cookie", ""), https)
         if path == "/":
             try:
                 body, code = status.current(), 200
@@ -274,6 +276,8 @@ class SummaryHandler(http.server.BaseHTTPRequestHandler):
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(data)))
         self.send_header("X-Request-Id", rid)
+        for name, text in link.response_headers(linked, set_cookie, []):
+            self.send_header(name, text)
         self.end_headers()
         self.wfile.write(data)
         logs.emit("info", "request", request_id=rid, method="GET", path=path, status=code,
@@ -298,6 +302,8 @@ def main(argv=None):
     if "--once" in argv:
         _, errors = run_cycle(cfg)
         return 1 if errors else 0
+    link.set_propagator()
+    flags.start()
     serve_summary(config.port("WORKER_PORT" if config.optional("WORKER_PORT") else "PORT", 8080))
     loop(cfg)
     return 0

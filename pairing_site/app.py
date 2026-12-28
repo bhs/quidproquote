@@ -29,7 +29,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from markupsafe import Markup
 
-from . import auth, config, db, feedback, logs, origins, pipeline, priorities, report_summary, sources, spotcheck, status, views, wording  # noqa: F401  (sources: discovery libraries on the path)
+from . import auth, config, db, feedback, flags, link, logs, origins, pipeline, priorities, report_summary, sources, spotcheck, status, views, wording  # noqa: F401  (sources: discovery libraries on the path)
 
 import pairing_cards as pc  # noqa: E402
 
@@ -67,10 +67,16 @@ def create_app():
         config.admin_token()  # a site nobody can sign in to is a misconfiguration
         db.migrate()
         origins.purge_finished_days()
-        yield
+        end_flags = flags.start()
+        try:
+            yield
+        finally:
+            end_flags()
 
+    link.set_propagator()
     app = FastAPI(title="Pairings", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
     app.add_middleware(logs.RequestLogMiddleware)
+    app.add_middleware(link.LinkMiddleware)  # added last, so outermost: it marks every response, a 500 too
     app.mount("/static", StaticFiles(directory=os.path.join(HERE, "static")), name="static")
     templates = Jinja2Templates(directory=os.path.join(HERE, "templates"))
     templates.env.filters["marked"] = marked
