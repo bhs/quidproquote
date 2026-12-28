@@ -1,0 +1,52 @@
+{# front-page-layout, words-side-by-side: a short entry per approved pairing that shows the evidence itself, the best
+   sentence of the official's quote beside the best sentence of the donor's words, shared words highlighted. No summary
+   sentence and no chips: those stay on the pairing's page. Its styles are here so that nothing else changes. -#}
+{% from "_source.html" import source_label %}
+<style>
+  #cards article.card[data-layout]{margin:.7rem 0;padding:.55rem .9rem;overflow-wrap:anywhere}
+  #cards article.card[data-layout] p{margin:.2rem 0}
+  #cards article.card[data-layout] h2{font-size:1rem;margin:.1rem 0}
+  #cards article.card[data-layout] .review-label{display:inline-block;margin:0;font-size:.8rem;padding:.05rem .45rem}
+  #cards article.card[data-layout] .sides{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.9rem;margin:.4rem 0}
+  #cards article.card[data-layout] blockquote{margin:.2rem 0;padding-left:.6rem;border-left:4px solid #777;font-family:Georgia,serif}
+  #cards article.card[data-layout] blockquote.stance{border-color:#9fb3e0;background:#eef2fb}
+  #cards article.card[data-layout] .lines{margin:0}
+  #cards article.card[data-layout] .lines li{margin:.15rem 0;padding:.05rem .5rem;font-size:.8rem}
+  @media(max-width:600px){
+    #cards article.card[data-layout] .sides{grid-template-columns:1fr;gap:.5rem}
+  }
+</style>
+<p class="small"><b class="reading-label">{{ W.reading_label }}</b></p>
+{% for row in rows %}
+  {% set e = front_entry(row.card, row.recording_checked, W) %}
+  {% set T = row.card.highlight %}
+  <article class="card" data-layout="words-side-by-side" id="card-{{ row.slug }}" data-official="{{ e.official }}" data-donor="{{ e.donor }}">
+    <h2><a href="{{ W.url(row.slug) }}">{{ e.official }} and {{ e.donor }}</a></h2>
+    <p>
+      <span class="review-label {{ 'verified' if e.recording_checked else 'unverified' }}">
+        {%- if e.recording_checked %}Reviewed and verified by a human against the recording on {{ row.recording_checked_at.date() if row.recording_checked_at else 'an unrecorded date' }}
+        {%- else %}Not yet reviewed by a person: automated match{% endif -%}
+      </span>
+    </p>
+    <div class="sides">
+      <div class="side official">
+        <div class="small"><b>{{ e.official }}</b> said</div>
+        <blockquote class="said">&ldquo;{% if e.quote.before %}&hellip; {% endif %}{{ e.quote.text|marked(T) }}{% if e.quote.after %} &hellip;{% endif %}&rdquo;</blockquote>
+      </div>
+      <div class="side donor">
+        <div class="small"><b>{{ e.donor }}</b>: stated priority</div>
+        <blockquote class="stance">&ldquo;{% if e.stance.before %}&hellip; {% endif %}{{ e.stance.text|marked(T) }}{% if e.stance.after %} &hellip;{% endif %}&rdquo;</blockquote>
+        <div class="small">{{ source_label(e.statement.kind, e.statement.outlet, e.statement.whose_words) }}</div>
+      </div>
+    </div>
+    {% if not T %}<p class="small">Nothing shared: no word of substance is in both the quote and the donor's words.</p>
+    {% endif %}<div class="small">{{ W.money }}</div>
+    <ul class="lines" aria-label="{{ W.money }}">
+      {% for m in e.money %}<li><span class="amt">{{ m.amount }}</span> <span class="lbl">{{ m.label }}</span> <span class="small">{{ m.committee }}</span></li>{% endfor %}
+      {% for o in e.outside %}<li class="outside"><span class="amt">{{ o.amount }}</span> <span class="lbl">{{ o.label }}</span> <span class="small">{{ o.note }}</span></li>{% endfor %}
+    </ul>
+  {% if row.placed_by %}<p class="small placed-by">{{ row.placed_by }}</p>
+  {% endif %}</article>
+{% else %}
+  <p>{{ W.empty }}</p>
+{% endfor %}
