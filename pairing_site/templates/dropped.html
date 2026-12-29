@@ -9,7 +9,7 @@ words with the donor's priority, or whose positions oppose, or whose words do no
 <article class="dropped" id="dropped-{{ r.id }}">
   <h2>{{ r.official }} &times; {{ r.donor_name }}
     <span class="badge kind-{{ r.reason_kind }}">{{ r.reason_kind }}</span></h2>
-  <p class="small">{{ r.meeting_body }}, {{ r.meeting_date }}, transcript time {{ r.first_stamp }} to {{ r.last_stamp }}
+  <p class="small">{% if r.article_id %}As quoted by {{ r.meeting_body }}, {{ r.meeting_date }}{% else %}{{ r.meeting_body }}, {{ r.meeting_date }}, transcript time {{ r.first_stamp }} to {{ r.last_stamp }}{% endif %}
     &middot; {{ r.stage }}{% if r.model %} ({{ r.model }}){% endif %}</p>
   <p><b>Why dropped:</b> {{ r.reason }}</p>
   <div class="small">The official's words</div><blockquote>{{ r.quote_text }}</blockquote>

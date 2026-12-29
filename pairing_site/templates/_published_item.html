@@ -1,13 +1,13 @@
 <section class="qitem" id="queue-{{ row.id }}">
   <p><a href="{{ W.url(row.slug) }}">{{ row.card.title }}</a> &middot; published {{ row.published_at }}
-    &middot; <a href="{{ row.recording_url }}">Meeting recording</a> at {{ row.first_stamp }}</p>
+    &middot; {% if row.article_id %}<a href="{{ row.card.quote.transcript_url }}" rel="noopener">News article</a>{% else %}<a href="{{ row.recording_url }}">Meeting recording</a> at {{ row.first_stamp }}{% endif %}</p>
   {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
   {% if row.status == 'approved' and not row.recording_checked %}
   <div class="published-decide">
     <form method="post" action="/review/{{ row.id }}/verify" hx-post="/review/{{ row.id }}/verify" hx-target="closest .qitem" hx-swap="outerHTML">
       <input type="hidden" name="recording_checked" value="on">
       <input type="text" name="note" placeholder="Note (optional)" maxlength="500">
-      <button type="submit" class="approve">I played it and the words match</button>
+      <button type="submit" class="approve">I {{ 'opened' if row.article_id else 'played' }} it and the words match</button>
     </form>
     <form method="post" action="/review/{{ row.id }}/reject" hx-post="/review/{{ row.id }}/reject" hx-target="closest .qitem" hx-swap="outerHTML">
       <input type="text" name="note" placeholder="Why unpublish (optional)" maxlength="500">

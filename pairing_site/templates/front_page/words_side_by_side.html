@@ -28,7 +28,7 @@
     </p>
     <div class="sides">
       <div class="side official">
-        <div class="small"><b>{{ e.official }}</b> said</div>
+        <div class="small"><b>{{ e.official }}</b> said{% if e.outlet %}, as quoted by {{ e.outlet }}{% endif %}</div>
         <blockquote class="said">&ldquo;{% if e.quote.before %}&hellip; {% endif %}{{ e.quote.text|marked(T) }}{% if e.quote.after %} &hellip;{% endif %}&rdquo;</blockquote>
       </div>
       <div class="side donor">

@@ -5,7 +5,7 @@
   <div class="decide">
     <form method="post" action="/review/{{ row.id }}/approve" hx-post="/review/{{ row.id }}/approve" hx-target="closest .qitem" hx-swap="outerHTML">
       <label><input type="checkbox" name="recording_checked">
-        Optional: I played the <a href="{{ row.recording_url }}">recording</a> at {{ row.first_stamp }} and the words match.</label>
+        Optional: {% if row.article_id %}I opened the <a href="{{ row.card.quote.transcript_url }}" rel="noopener">article</a>{% else %}I played the <a href="{{ row.recording_url }}">recording</a> at {{ row.first_stamp }}{% endif %} and the words match.</label>
       <input type="text" name="note" placeholder="Note (optional)" maxlength="500">
       <button type="submit" class="approve">Approve and publish</button>
     </form>

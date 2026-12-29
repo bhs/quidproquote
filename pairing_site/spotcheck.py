@@ -1,10 +1,10 @@
-"""The spot check of the cards' quotes against the stored transcripts:
+"""The spot check of the cards' quotes against the stored transcripts and news quotations:
 
     python -m pairing_site.spotcheck                 # check every published and waiting card; hide and requeue failures
     python -m pairing_site.spotcheck --report-only   # only report, change nothing
 
 A card passes when its quote is exactly the text stored with the pairing, that text is word for word in the
-meeting's stored caption transcript, each highlighted word is in both the quote and a donor statement on the card,
+meeting's stored caption transcript (or is the quotation stored from its news article), each highlighted word is in both the quote and a donor statement on the card,
 and the highlighted rendering gives back the quote unchanged once its <mark> tags are taken out. A published card
 that fails goes back to the review queue (so the public pages no longer show it) and the failure is written to the
 audit log. The same check blocks the approval of a card that fails (see app.decide). Exits 1 when any card fails.
@@ -23,7 +23,7 @@ ACTOR = "spot check"
 
 
 def problems(conn, row, rows_cache=None):
-    """Sentences saying how the card of this pairing row differs from the stored transcript; empty when it passes."""
+    """Sentences saying how the card of this pairing row differs from its stored source; empty when it passes."""
     unit = wording.current().unit
     card = row["card"] or {}
     quote = (card.get("quote") or {}).get("text")
@@ -32,15 +32,20 @@ def problems(conn, row, rows_cache=None):
     out = []
     if quote != row["quote_text"]:
         out.append("the %s's quote is not the quote text stored with it" % unit)
-    cache = rows_cache if rows_cache is not None else {}
-    if row["meeting_id"] not in cache:
-        meeting = conn.execute("SELECT captions FROM meetings WHERE id = ?", (row["meeting_id"],)).fetchone()
-        cache[row["meeting_id"]] = pipeline.parse_captions(meeting["captions"]) if meeting else None
-    rows = cache[row["meeting_id"]]
-    if rows is None:
-        out.append("the meeting's transcript is not stored")
-    elif not fl.is_verbatim(rows, quote):
-        out.append("the quote is not word for word in the stored transcript")
+    if row["article_id"]:
+        article = conn.execute("SELECT quote FROM news_articles WHERE id = ?", (row["article_id"],)).fetchone()
+        if not article or article["quote"] != quote:
+            out.append("the quote is not the one stored from the news article")
+    else:
+        cache = rows_cache if rows_cache is not None else {}
+        if row["meeting_id"] not in cache:
+            meeting = conn.execute("SELECT captions FROM meetings WHERE id = ?", (row["meeting_id"],)).fetchone()
+            cache[row["meeting_id"]] = pipeline.parse_captions(meeting["captions"]) if meeting else None
+        rows = cache[row["meeting_id"]]
+        if rows is None:
+            out.append("the meeting's transcript is not stored")
+        elif not fl.is_verbatim(rows, quote):
+            out.append("the quote is not word for word in the stored transcript")
     terms = card.get("highlight") or []
     donor_texts = [(s.get("section") or "") + " " + s["text"] for s in card.get("donor", {}).get("statements", [])]
     try:

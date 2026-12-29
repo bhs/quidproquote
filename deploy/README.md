@@ -97,7 +97,7 @@ Once a day, and a minute after each deploy, the worker runs the steps meetings, 
 |---|---|---|
 | meetings | caption files on the city's video host, `sanfrancisco.granicus.com` | the Board and its six standing committees (`RSS_VIEWS` in `discovery/funder-first-pairings/legistar.py`), only when `MEETING_CAPTIONS` is `granicus`; at most 8 new meetings a run (`WORKER_MAX_TRANSCRIPTS`), newest first, 10 seconds apart. The city's Legistar site refuses programs since December 2026 and is not asked |
 | money | the Ethics Commission's datasets on DataSF | when the stored rows are 7 days old |
-| news | Newsdata.io | at most 8 requests (credits) a run, and none within 12 hours of the last fetch; shown at `/news` |
+| news | Newsdata.io | at most 8 requests (credits) a run, and none within 12 hours of the last fetch; shown at `/news`; an official's quotation that touches a donor's priority goes to the filter like a passage of a transcript |
 | filter | the Anthropic API | at most 120 passages a run (`WORKER_MAX_CANDIDATES`) |
 
 The settings are environment variables. Those set for production are the `ENV` lines of the [`Dockerfile`](../Dockerfile): change one there and push. The rest,

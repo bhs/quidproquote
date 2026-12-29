@@ -14,7 +14,7 @@ TABLES = {"meetings", "donor_priorities", "source_data", "pairings", "dropped_pa
           "worker_state", "schema_migrations", "feedback", "page_views", "origin_counts", "daily_visitors",
           "daily_counts", "daily_salt", "news_articles"}
 
-MIGRATIONS = ["001_init.sql", "002_reported_priorities.sql", "003_feedback.sql", "004_origins.sql", "005_news.sql", "006_person_reviewed.sql"]
+MIGRATIONS = ["001_init.sql", "002_reported_priorities.sql", "003_feedback.sql", "004_origins.sql", "005_news.sql", "006_person_reviewed.sql", "007_news_pairings.sql"]
 
 
 def pairing_row(slug, **extra):

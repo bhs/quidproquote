@@ -1,18 +1,19 @@
 """The shortlist, the AI filter and the cards.
 
-shortlist()   passages in turns credited to an official that hit the measure names, phrases and named things
-              of a donor's stated priority (a wide net: topic words count too);
+shortlist()   passages in turns credited to an official, and officials' quotations in the stored news, that hit the
+              measure names, phrases and named things of a donor's stated priority (a wide net: topic words count too);
 decide()      what the model's reading of a pair means: kept, or dropped with a reason
               (it shares only topic words, or takes the opposite position, or is not an official speaking);
 auto_publish() whether a kept pair is published at once (labelled as not reviewed by a person) or held for review;
-build_card()  one card from a kept pair: the exact words with meeting, date and transcript time, the speaker
-              credit with how the captions support it, the donor's own words with link and retrieval date, and
+build_card()  one card from a kept pair: the exact words with meeting, date and transcript time (or the news outlet,
+              date and link), the speaker credit with how the captions or the article support it, the donor's own words with link and retrieval date, and
               the money by committee and filing, 24-hour repeats listed and not counted.
 
 Nothing here says why anyone said or gave anything.
 """
 
 import collections
+import hashlib
 import re
 
 from . import priorities as donor_priorities, reference, sources, wording  # noqa: F401  (sources puts the discovery libraries on the path)
@@ -79,6 +80,9 @@ def priority_text(statement):
     return tl.priority_match_text({"section": statement.get("section") or "", "text": statement["text"]})
 
 
+PEOPLE_OF_THE_CITY = {"FRANCISCAN", "FRANCISCANS", "SAN FRANCISCAN", "SAN FRANCISCANS"}  # say nothing about a subject
+
+
 def subject_terms(statements):
     """Search terms read from a donor's own words: its measure names, phrases and named things (anchors), and the
     keywords of every broad topic its words speak of (topic words). Not tuned to any transcript."""
@@ -90,6 +94,7 @@ def subject_terms(statements):
             anchors.add("PROPOSITION " + a[1].upper())
         else:
             anchors.add(" ".join(a).upper())
+    anchors -= PEOPLE_OF_THE_CITY
     stems = {tl.stem(w) for w in tl.tokenize(text)}
     topic = set()
     for words in tl.TOPICS.values():
@@ -112,10 +117,39 @@ def candidate_key(meeting_id, first_stamp, official, family):
     return ff.review_id(meeting_id, first_stamp, official, family)
 
 
-def shortlist(transcripts, pairs, priorities, seen, limit, committees=()):
+def article_key(quote, official, family):
+    """The key of a news quotation: its words, so that the same words in two articles are one candidate."""
+    words = " ".join(re.findall(r"[a-z0-9]+", quote.lower()))
+    return ff.review_id("news", hashlib.sha256(words.encode()).hexdigest()[:16], official, family)
+
+
+def article_place(article):
+    """Where and when a news quotation was printed, in the shape of a meeting's row (see migration 007)."""
+    return {"id": 0, "body": article["outlet"], "meeting_date": article["published_at"].date(), "url": article["url"],
+            "retrieved": article["retrieved"], "recording_url": ""}
+
+
+def article_candidate(article, official, family, subject, statements):
+    """The candidate a stored article's quotation makes with one donor, or None when it hits none of its terms."""
+    hits = {}
+    for kind in ("anchor", "topic"):
+        rx = ff.term_rx(subject[kind])
+        hits[kind] = sorted({m.group(0) for m in rx.finditer(article["quote"].upper())}) if rx else []
+    if not (hits["anchor"] or hits["topic"]):
+        return None
+    passage = {"text": article["quote"], "first_stamp": "", "last_stamp": "", "anchor_hits": hits["anchor"],
+               "topic_hits": hits["topic"], "tier": "specific" if hits["anchor"] else "topic"}
+    return {"key": article_key(article["quote"], official, family), "official": official, "family": family,
+            "meeting": article_place(article), "article": article, "passage": passage, "doubt": "low",
+            "why": ["%s names the speaker right beside the quotation; the words are as the outlet printed them" % article["outlet"]],
+            "statement": best_statement(article["quote"], statements)}
+
+
+def shortlist(transcripts, pairs, priorities, seen, limit, committees=(), articles=()):
     """New candidates, specific hits first. pairs is {(official, family): money}; priorities {family: [rows]};
-    seen the candidate keys already decided. Words are credited to an official of the roster (committees) only in a
-    meeting held while they were in office. Returns (candidates, found, capped)."""
+    seen the candidate keys already decided; articles the stored news articles that hold a quotation. Words are
+    credited to an official of the roster (committees) only in a meeting held, or an article published, while they were
+    in office. Returns (candidates, found, capped)."""
     terms = {c["official"]: c for c in committees}
     out = []
     for (official, family), money in pairs.items():
@@ -123,6 +157,11 @@ def shortlist(transcripts, pairs, priorities, seen, limit, committees=()):
         if not statements or not money["tied"]:
             continue
         subject = subject_terms(statements)
+        for a in articles:
+            if a["quote_speaker"] == official and reference.in_office(terms.get(official, {}), a["published_at"].date()):
+                c = article_candidate(a, official, family, subject, statements)
+                if c and c["key"] not in seen:
+                    out.append(c)
         for tr in transcripts:
             if not reference.in_office(terms.get(official, {}), tr.meeting["meeting_date"]):
                 continue
@@ -154,10 +193,19 @@ def judge_label(c):
     return c["key"]
 
 
+CAPTIONS_NOTE = re.compile(r"The captions are in capitals [^\n]*")
+NEWS_NOTE = ("This passage is not from captions: a news article prints it as the words of an elected official, whom it names, "
+             "so speaker_type is \"official\" unless the words themselves show otherwise. Judge only the words given.")
+
+
 def prompt_for(c, donor_name):
     m = c["meeting"]
     priority = {"donor": donor_name, "section": c["statement"].get("section") or "", "text": c["statement"]["text"]}
-    return judge_mod.build_prompt(c["passage"]["text"], "%s, %s" % (m["body"], m["meeting_date"]), priority)
+    if not c.get("article"):
+        return judge_mod.build_prompt(c["passage"]["text"], "%s, %s" % (m["body"], m["meeting_date"]), priority)
+    prompt = judge_mod.build_prompt(c["passage"]["text"], "none: quoted in the news, %s" % m["meeting_date"], priority)
+    head, note, tail = prompt.rpartition(CAPTIONS_NOTE.findall(prompt)[-1])  # the last one: the instructions close the prompt
+    return head + NEWS_NOTE + tail
 
 
 def decide(record):
@@ -267,19 +315,27 @@ def extend_card(card, p, support, cue_rows, recording):
     return card
 
 
+def article_support(article, official, roster):
+    return "%s names %s (%s) as the speaker right beside the quotation, in the article \u201c%s\u201d." % (
+        article["outlet"], official, roster, article["title"])
+
+
 def build_card(c, record, snap, fams, family, reading=None):
     """The card of a kept candidate (c from shortlist, record from the model). `reading` is (in common, where they
     differ) when a person's reading stands in for the model's. Returns (card, slug)."""
-    m, p0, off = c["meeting"], c["passage"], c["official"]
-    rows = c["transcript"].rows
+    m, p0, off, article = c["meeting"], c["passage"], c["official"], c.get("article")
     quote = {"text": p0["text"], "first_stamp": p0["first_stamp"], "last_stamp": p0["last_stamp"]}
-    if not fl.is_verbatim(rows, quote["text"]):
+    if not article and not fl.is_verbatim(c["transcript"].rows, quote["text"]):
         raise ValueError("candidate %s: the quote is not word for word in the transcript" % c["key"])
     c0 = next(x for x in snap["committees"] if x["official"] == off)
     sts = c.get("statements") or [c["statement"]]
     hits = highlight_terms(quote["text"], sts, p0["anchor_hits"] + p0["topic_hits"])
-    slug = slugify("%s-%s-%s-%s" % (off, family["key"], m["meeting_date"], p0["first_stamp"]))
-    support, cue_rows = speaker_support(c["region"], off, roster_line(snap, off), rows)
+    slug = slugify("%s-%s-%s-%s" % (off, family["key"], m["meeting_date"],
+                                    "news-" + c["key"].split("|")[1][:8] if article else p0["first_stamp"]))
+    if article:
+        support, cue_rows = article_support(article, off, roster_line(snap, off)), []
+    else:
+        support, cue_rows = speaker_support(c["region"], off, roster_line(snap, off), c["transcript"].rows)
     stance = record["stance"].replace("_", " ")
     pk = {"id": c["key"], "slug": slug, "highlight": hits,
           "overlap": "Model's reading of what the two have in common: %s" % record["reason"],
@@ -298,7 +354,10 @@ def build_card(c, record, snap, fams, family, reading=None):
     card = pc.build_cards([p], snap, fams)[0]
     for shown, st in zip(card["donor"]["statements"], sts):  # pairing_cards keeps no outlet: add it beside the kind
         shown["outlet"], shown["whose_words"] = st.get("outlet") or "", st.get("whose_words") or ""
-    return extend_card(card, p, support, cue_rows, m["recording_url"]), slug
+    extend_card(card, p, support, cue_rows, m["recording_url"])
+    if article:  # the mark of a news quote: the templates then name the outlet and link the article
+        card["quote"].update(outlet=article["outlet"], article_title=article["title"])
+    return card, slug
 
 
 def roster_line(snap, official):
@@ -364,8 +423,8 @@ def confidence(card, recording_checked=False):
     speaker = {"key": "speaker", "label": "Speaker credit", "level": CREDIT_LEVEL[doubt],
                "reason": "Stored doubt in the credit is %s: %s" % (doubt, credit.get("reason") or "no reason recorded")}
     if recording_checked:
-        speaker.update(level="verified", reason="A person played the recording and confirmed the words; "
-                       "the stored doubt in the credit is %s." % doubt)
+        speaker.update(level="verified", reason="A person %s and confirmed the words; the stored doubt in the credit is %s." % (
+            "opened the article" if card["quote"].get("outlet") else "played the recording", doubt))
     shared = card["highlight"]
     topic = {"key": "topic", "label": "Topic match", "level": "high" if len(shared) >= 2 else "med" if shared else "low",
              "reason": ("%d word%s in both the quote and the donor's words: %s." % (
@@ -415,5 +474,5 @@ def front_entry(card, recording_checked=False, words=None):
     g = glance(card, recording_checked, words)
     return {"official": card["official"]["name"], "donor": card["donor"]["name"],
             "recording_checked": bool(recording_checked), "in_common": card["reading"]["in_common"],
-            "quote": g["quote"], "statement": g["statement"], "stance": g["donor"],
+            "quote": g["quote"], "outlet": card["quote"].get("outlet") or "", "statement": g["statement"], "stance": g["donor"],
             "money": g["money"], "outside": g["outside"]}

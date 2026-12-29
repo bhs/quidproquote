@@ -293,10 +293,12 @@ def create_app():
                 return row, "This %s was already %s." % (unit, row["status"])
             if action in ("approve", "verify"):
                 if action == "verify" and not checked:
-                    return row, "Nothing changed: marking this %s verified means that you played its recording." % unit
+                    return row, "Nothing changed: marking this %s verified means that you %s." % (
+                        unit, "opened its article" if row["article_id"] else "played its recording")
                 failed = spotcheck.problems(conn, row)
                 if failed:
-                    reason = "Not approved: the %s's quote does not match the stored transcript (%s)." % (unit, "; ".join(failed))
+                    reason = "Not approved: the %s's quote does not match the stored %s (%s)." % (
+                        unit, "article quotation" if row["article_id"] else "transcript", "; ".join(failed))
                     db.audit(conn, auth.ACTOR, "approval blocked by the spot check", pairing_id, "; ".join(failed))
                     return row, reason
                 stamp = db.now()
@@ -304,7 +306,8 @@ def create_app():
                              "recording_checked_at = ?, person_reviewed_at = coalesce(person_reviewed_at, ?), published_at = coalesce(published_at, ?), decided_at = ?, "
                              "decision_note = ? WHERE id = ?", (checked, stamp if checked else None, stamp, db.today(), stamp, note, pairing_id))
                 db.audit(conn, auth.ACTOR, "verified" if action == "verify" else "approved", pairing_id,
-                         ("recording checked at transcript time %s" % row["first_stamp"] if checked else "recording not checked")
+                         (("article checked" if checked else "article not checked") if row["article_id"] else
+                          "recording checked at transcript time %s" % row["first_stamp"] if checked else "recording not checked")
                          + ("; " + note if note else ""))
             else:
                 conn.execute("UPDATE pairings SET status = 'rejected', decided_at = ?, decision_note = ? WHERE id = ?",

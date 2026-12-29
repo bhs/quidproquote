@@ -156,24 +156,27 @@ def load_state():
         src = reference.get_sources(conn)
         meetings = conn.execute("SELECT * FROM meetings ORDER BY meeting_date, id").fetchall()
         prios = conn.execute("SELECT * FROM donor_priorities ORDER BY id").fetchall()
+        articles = conn.execute("SELECT * FROM news_articles WHERE quote <> '' ORDER BY published_at, id").fetchall()
         seen = {r["k"] for r in conn.execute("SELECT candidate_key AS k FROM pairings WHERE candidate_key IS NOT NULL "
                                              "UNION SELECT candidate_key FROM dropped_pairs")}
-    return src, meetings, prios, seen
+    return src, meetings, prios, articles, seen
 
 
 def step_shortlist(cfg, found):
-    src, meetings, prios, seen = load_state()
+    src, meetings, prios, articles, seen = load_state()
     if "family_rows:sf-chamber" not in src:
         return "skipped", "no campaign finance rows stored yet, so no %s can be built" % wording.current().units, {}
     snap = pipeline.load_snapshot(src, src["families"])
     pairs = pipeline.funded_pairs(snap)
     transcripts = [pipeline.Transcript(m) for m in meetings]
     cands, total, capped = pipeline.shortlist(transcripts, pairs, pipeline.group_priorities(prios), seen,
-                                              cfg["max_candidates"], snap["committees"])
+                                              cfg["max_candidates"], snap["committees"], articles)
     found.update(cands=cands, snap=snap, fams=src["families"]["families"])
-    counts = {"meetings_read": len(meetings), "funded_pairs": len(pairs), "new_candidates": total,
-              "sent_to_filter": len(cands), "left_for_next_run": total - len(cands) if capped else 0}
-    return "ok", "%d new passages hit a donor's stated priority" % total, counts
+    counts = {"meetings_read": len(meetings), "news_quotes_read": len(articles), "funded_pairs": len(pairs),
+              "new_candidates": total, "sent_to_filter": len(cands),
+              "sent_from_news": sum(bool(c.get("article")) for c in cands),
+              "left_for_next_run": total - len(cands) if capped else 0}
+    return "ok", "%d new passages and news quotes hit a donor's stated priority" % total, counts
 
 
 def step_filter(cfg, found):
@@ -195,7 +198,7 @@ def step_filter(cfg, found):
         counts["judged"] += 1
         keep, kind, reason = pipeline.decide(rec)
         family = fams[c["family"]]
-        m, p = c["meeting"], c["passage"]
+        m, p, article_id = c["meeting"], c["passage"], (c.get("article") or {}).get("id")
         card = slug = None
         publish, publish_reason = False, ""
         if keep:
@@ -214,13 +217,13 @@ def step_filter(cfg, found):
                 cur = conn.execute(
                     "INSERT INTO pairings (slug, candidate_key, status, source, official, donor_key, donor_name, "
                     "meeting_id, meeting_date, first_stamp, quote_text, card, ai, recording_url, recording_checked, "
-                    "published_at, decided_at) "
-                    "VALUES (?, ?, ?, 'worker', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?) "
+                    "published_at, decided_at, article_id) "
+                    "VALUES (?, ?, ?, 'worker', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?) "
                     "ON CONFLICT DO NOTHING",
                     (slug, c["key"], "approved" if publish else "pending", c["official"], family["key"],
                      family["name"], m["id"], m["meeting_date"], p["first_stamp"], p["text"], db.json_value(card),
                      db.json_value(rec), m["recording_url"], db.today() if publish else None,
-                     stamp if publish else None))
+                     stamp if publish else None, article_id))
                 if publish and cur.rowcount == 1:
                     db.audit(conn, AUTO_ACTOR, "auto-approved", cur.lastrowid,
                              "published without a person's review: " + publish_reason)
@@ -229,11 +232,11 @@ def step_filter(cfg, found):
                 conn.execute(
                     "INSERT INTO dropped_pairs (candidate_key, official, donor_key, donor_name, meeting_id, "
                     "meeting_body, meeting_date, first_stamp, last_stamp, quote_text, priority_text, priority_url, "
-                    "reason_kind, reason, stage, model) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, "
-                    "?, 'AI filter', ?) ON CONFLICT DO NOTHING",
+                    "reason_kind, reason, stage, model, article_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, "
+                    "?, 'AI filter', ?, ?) ON CONFLICT DO NOTHING",
                     (c["key"], c["official"], family["key"], family["name"], m["id"], m["body"], m["meeting_date"],
                      p["first_stamp"], p["last_stamp"], p["text"], c["statement"]["text"], c["statement"]["url"],
-                     kind, reason, rec.get("model", "")))
+                     kind, reason, rec.get("model", ""), article_id))
                 counts["dropped"] += 1
     if judge.fatal:
         raise judge.fatal

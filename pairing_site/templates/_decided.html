@@ -1,5 +1,5 @@
 <section class="qitem decided" id="queue-{{ row.id }}">
-  <p class="notice">{{ row.status|capitalize }} at {{ row.decided_at.strftime('%Y-%m-%d %H:%M:%S UTC') }}{% if row.status == 'approved' %} (recording {{ 'checked' if row.recording_checked else 'not checked' }}){% endif %}:
+  <p class="notice">{{ row.status|capitalize }} at {{ row.decided_at.strftime('%Y-%m-%d %H:%M:%S UTC') }}{% if row.status == 'approved' %} ({{ 'article' if row.article_id else 'recording' }} {{ 'checked' if row.recording_checked else 'not checked' }}){% endif %}:
   <a href="{{ W.url(row.slug) }}">{{ row.card.title }}</a>{% if row.status == 'approved' %}, published {{ row.published_at }}{% endif %}.
   The decision is in the log below.</p>
 </section>
