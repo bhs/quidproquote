@@ -130,15 +130,16 @@ def step_news(cfg):
     if last and now() - last["finished_at"] < datetime.timedelta(hours=cfg["news_min_age_h"]):
         return "skipped", "news was fetched %s, less than %d hours ago" % (
             last["finished_at"].isoformat(timespec="minutes"), cfg["news_min_age_h"]), {}
-    counts, problems = news.refresh(news.officials_of(committees), cfg["news_max_requests"], cfg["pause_s"])
+    counts, problems = news.refresh(news.officials_of(committees, db.today()), cfg["news_max_requests"], cfg["pause_s"])
     return ("error" if problems else "ok"), "; ".join(problems) or "%d new articles stored" % counts["added"], counts
 
 
 def step_money(cfg):
     with db.session() as conn:
         src = reference.get_sources(conn)
-        meta = conn.execute("SELECT retrieved FROM source_data WHERE name = 'meta'").fetchone()
-    if meta and (db.today() - meta["retrieved"]).days < cfg["money_max_age_days"]:
+        meta = conn.execute("SELECT retrieved, payload FROM source_data WHERE name = 'meta'").fetchone()
+    same_roster = meta and meta["payload"].get("filers") == money.filers(src["committees"])
+    if same_roster and (db.today() - meta["retrieved"]).days < cfg["money_max_age_days"]:
         return "skipped", "campaign finance rows retrieved %s are newer than %d days" % (
             meta["retrieved"], cfg["money_max_age_days"]), {}
     pieces = {}
@@ -168,7 +169,7 @@ def step_shortlist(cfg, found):
     pairs = pipeline.funded_pairs(snap)
     transcripts = [pipeline.Transcript(m) for m in meetings]
     cands, total, capped = pipeline.shortlist(transcripts, pairs, pipeline.group_priorities(prios), seen,
-                                              cfg["max_candidates"])
+                                              cfg["max_candidates"], snap["committees"])
     found.update(cands=cands, snap=snap, fams=src["families"]["families"])
     counts = {"meetings_read": len(meetings), "funded_pairs": len(pairs), "new_candidates": total,
               "sent_to_filter": len(cands), "left_for_next_run": total - len(cands) if capped else 0}

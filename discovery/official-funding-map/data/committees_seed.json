@@ -1,5 +1,5 @@
 {
- "about": "Current officials and the committees tied to them, copied from ../campaign-finance-survey/data-profile.json (section 5; roster and committee matching as described in that survey's findings). match=strong: the filer's candidate_name is the official's; weak: only the committee's own name mentions the official.",
+ "about": "Current officials and the committees tied to them, copied from ../campaign-finance-survey/data-profile.json (section 5; roster and committee matching as described in that survey's findings). match=strong: the filer's candidate_name is the official's; weak: only the committee's own name mentions the official. On 2026-12-28 the two members elected on 2026-11-03 were added, with their committees from the Filers dataset, and the two they succeed kept. from and until are an official's first and last day in office; without them the term covers every stored meeting. Source of the change: the Board's own meeting of 2026-12-15 (Granicus clip 53799) and Charter section 13.101 (terms begin on January 8).",
  "officials": [
   {
    "name": "Daniel Lurie",
@@ -439,7 +439,8 @@
      "match": "strong",
      "role": "primarily formed committee supporting the official (or unspecified)"
     }
-   ]
+   ],
+   "until": "2027-01-07"
   },
   {
    "name": "Jackie Fielder",
@@ -511,7 +512,8 @@
      "match": "strong",
      "role": "official's committee for another office"
     }
-   ]
+   ],
+   "until": "2027-01-07"
   },
   {
    "name": "Chyanne Chen",
@@ -526,6 +528,66 @@
      "status": "TERMINATED",
      "match": "strong",
      "role": "official's own committee for Mayor/Supervisor"
+    }
+   ]
+  },
+  {
+   "name": "Gary McCoy",
+   "office": "Supervisor",
+   "district": "8",
+   "surname": "McCoy",
+   "from": "2027-01-08",
+   "committees": [
+    {
+     "filer_nid": "214783692",
+     "filer_name": "Gary Mc Coy for Supervisor 2026",
+     "filer_type": "Candidate or Officeholder",
+     "status": "ACTIVE",
+     "match": "strong"
+    },
+    {
+     "filer_nid": "157909145",
+     "filer_name": "Gary McCoy for SFDCCC Member 2016",
+     "filer_type": "Candidate or Officeholder",
+     "status": "TERMINATED",
+     "match": "weak"
+    }
+   ]
+  },
+  {
+   "name": "Theo Ellington",
+   "office": "Supervisor",
+   "district": "10",
+   "surname": "Ellington",
+   "from": "2027-01-08",
+   "committees": [
+    {
+     "filer_nid": "217269106",
+     "filer_name": "Families for a Vibrant SF Supporting Ellington for Supervisor, 2026 - Sponsored by Abundance Network",
+     "filer_type": "Primarily Formed Candidate",
+     "status": "TERMINATED",
+     "match": "strong"
+    },
+    {
+     "filer_nid": "217267598",
+     "filer_name": "FROM THE NEIGHBORHOOD, FOR THE CITY, SUPPORTING THEO ELLINGTON FOR SUPERVISOR 2026",
+     "filer_type": "Primarily Formed Candidate",
+     "status": "ACTIVE",
+     "match": "strong"
+    },
+    {
+     "filer_nid": "214808596",
+     "filer_name": "Theo Ellington for Supervisor 2026",
+     "filer_type": "Candidate or Officeholder",
+     "status": "ACTIVE",
+     "match": "strong"
+    },
+    {
+     "filer_nid": "165936003",
+     "filer_name": "Theo Ellington for Supervisor 2018",
+     "filer_type": "Candidate or Officeholder",
+     "status": "TERMINATED",
+     "match": "strong"
     }
    ]
   }

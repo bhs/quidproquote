@@ -15,6 +15,7 @@ from pairing_site import app as app_module, captions, config, db, news, pipeline
 
 from helpers import temp_database
 
+import ff_lib as ff
 import legistar as lg
 
 VTT = """WEBVTT
@@ -108,6 +109,68 @@ class DatabaseCase(unittest.TestCase):
     def rows(self, sql):
         with db.session() as conn:
             return conn.execute(sql).fetchall()
+
+
+class Terms(DatabaseCase):
+    """Two members leave the Board and two join it on 2027-01-08."""
+
+    def committees(self):
+        with db.session() as conn:
+            return reference.get_sources(conn)["committees"]
+
+    def test_the_board_has_eleven_members_before_and_after(self):
+        rows = self.committees()
+        for day, there, gone in (("2027-01-07", {"Rafael Mandelman", "Shamann Walton"}, {"Gary McCoy", "Theo Ellington"}),
+                                 ("2027-01-08", {"Gary McCoy", "Theo Ellington"}, {"Rafael Mandelman", "Shamann Walton"})):
+            seated = {(c["district"], c["official"]) for c in rows
+                      if c["office"] == "Supervisor" and reference.in_office(c, day)}
+            names = {n for _, n in seated}
+            self.assertEqual(sorted(int(d) for d, _ in seated), list(range(1, 12)), day)
+            self.assertTrue(there <= names and not gone & names, day)
+        self.assertEqual({c["official"] for c in rows}, set(ff.VARIANTS))
+
+    def test_words_are_credited_only_to_who_held_the_seat_that_day(self):
+        line = " WE MUST REFORM THE TRANSFER TAX SO THAT IT NO LONGER PENALIZES HOUSING IN OUR CITY TODAY. "
+        names = {"MCCOY": "Gary McCoy", "ELLINGTON": "Theo Ellington", "MANDELMAN": "Rafael Mandelman", "WALTON": "Shamann Walton"}
+        text = "".join(">> SUPERVISOR %s.%s" % (n, line) for n in names) + ">> MADAM CLERK"
+        pairs = {(o, "fam"): {"tied": True} for o in names.values()}
+        prios = {"fam": [{"section": "", "text": "Reform the transfer tax. Transfer Tax reform helps housing."}]}
+        subject = {"anchor": ["TRANSFER TAX"], "topic": []}
+        for day, expected in ((datetime.date(2027, 1, 5), {"Rafael Mandelman", "Shamann Walton"}),
+                              (datetime.date(2027, 1, 12), {"Gary McCoy", "Theo Ellington"})):
+            tr = pipeline.Transcript({"id": 1, "meeting_date": day, "captions": pipeline.captions_text([("00:00:01", text)])})
+            with mock.patch.object(pipeline, "subject_terms", return_value=subject):
+                found, _, _ = pipeline.shortlist([tr], pairs, prios, set(), 50, self.committees())
+            self.assertEqual({c["official"] for c in found}, expected, day)
+
+    def test_a_database_with_the_old_roster_gets_the_new_one_and_keeps_the_rest(self):
+        with db.session(write=True) as conn:
+            old = [c for c in self.committees() if c["official"] not in ("Gary McCoy", "Theo Ellington")]
+            reference.put_source(conn, "committees", old)
+            reference.put_source(conn, "families", {"families": []})
+            self.assertEqual(reference.ensure(conn), ["committees"])
+            self.assertEqual(reference.ensure(conn), [])
+            self.assertEqual(reference.get_sources(conn)["families"], {"families": []})
+        self.assertIn("Gary McCoy", {c["official"] for c in self.committees()})
+
+    def test_a_changed_roster_refreshes_the_money_at_once(self):
+        asked = []
+
+        def refresh(committees, families, pause_s, store):
+            asked.append(1)
+            store("meta", {"retrieved": "", "data_loaded_at": "", "filers": worker.money.filers(committees)})
+            return {}
+        with db.session(write=True) as conn:
+            reference.put_source(conn, "meta", {"retrieved": "", "data_loaded_at": "", "filers": ["1"]})
+        with mock.patch.object(worker.money, "refresh", refresh):
+            self.assertEqual([worker.step_money(self.cfg)[0] for _ in range(2)], ["ok", "skipped"])
+        self.assertEqual(asked, [1])
+
+    def test_news_follows_the_newly_elected_and_lets_the_departed_go(self):
+        asked = lambda day: {p["name"] for p in news.officials_of(self.committees(), datetime.date.fromisoformat(day))}
+        self.assertEqual(len(asked("2026-12-29")), 14)
+        self.assertEqual(asked("2026-12-29") - asked("2027-01-08"), {"Rafael Mandelman", "Shamann Walton"})
+        self.assertTrue(all(len(q) <= 100 for q in news.queries(news.officials_of(self.committees(), "2026-12-29"))))
 
 
 class Meetings(DatabaseCase):

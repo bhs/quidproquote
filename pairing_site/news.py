@@ -150,6 +150,7 @@ def read_article(raw, officials):
         return None
     full = nd.full_text_state(a) == "full"
     text = nd.squash(" ".join([a["title"], a["summary"], a["content"] if full else ""]))
+    officials = [p for p in officials if when.date().isoformat() <= p.get("until", "9999")]
     names = named(officials, text)
     if not names or PLACE not in text:
         return None
@@ -159,12 +160,16 @@ def read_article(raw, officials):
             "quote": quote, "quote_speaker": speaker, "full_text": full}
 
 
-def officials_of(committees):
-    """The roster the money and the transcripts use, in the shape the quotation checks read."""
+def officials_of(committees, day):
+    """The roster the money and the transcripts use, in the shape the quotation checks read. News follows a member
+    from their election, so before `from` too, and until their last day in office."""
     seen = {}
     for c in committees:
+        if str(day) > c.get("until", "9999"):
+            continue
         title = "Mayor" if c["office"] == "Mayor" else "Supervisor"
-        seen.setdefault(c["official"], {"name": c["official"], "title": title, "jurisdiction": PLACE, "county": PLACE})
+        seen.setdefault(c["official"], {"name": c["official"], "title": title, "jurisdiction": PLACE, "county": PLACE,
+                                       "until": c.get("until", "9999")})
     return list(seen.values())
 
 

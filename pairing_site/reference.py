@@ -1,7 +1,7 @@
-"""The reference data the pipeline starts from, loaded from the discovery survey's files when the database
-does not hold it yet: the roster of officials and their committees, the donor families and each donor's own
-stated priorities (read from the donors' pages and re-checked then). Safe to run again: it fills only what is
-missing and never overwrites a priority added through the site."""
+"""The reference data the pipeline starts from, loaded from the discovery survey's files: the roster of officials
+and their committees, the donor families and each donor's own stated priorities (read from the donors' pages and
+re-checked then). Safe to run again: it fills what is missing and never overwrites a priority added through the
+site. The roster is the one thing it replaces: nothing on the site edits it, so the database follows the file."""
 
 import datetime
 import json
@@ -28,13 +28,20 @@ def get_sources(conn):
     return {r["name"]: r["payload"] for r in conn.execute("SELECT name, payload FROM source_data")}
 
 
+def in_office(committee, day):
+    """Whether the official of a roster row holds the office on a day (a date or its ISO text)."""
+    return committee.get("from", "") <= str(day)[:10] <= committee.get("until", "9999")
+
+
 def ensure(conn):
-    """Loads the roster, the families and the donors' statements when absent. Returns what it loaded."""
-    have = {r["name"] for r in conn.execute("SELECT name FROM source_data WHERE name IN ('committees', 'families')")}
+    """Loads the families and the donors' statements when absent, and the roster when it is absent or differs from
+    the file. Returns what it loaded."""
+    have = {r["name"]: r["payload"] for r in conn.execute(
+        "SELECT name, payload FROM source_data WHERE name IN ('committees', 'families')")}
     loaded = []
-    if "committees" not in have:
-        seed = _load("committees_seed.json")
-        put_source(conn, "committees", collect.committees_table(seed))
+    roster = collect.committees_table(_load("committees_seed.json"))
+    if have.get("committees") != roster:
+        put_source(conn, "committees", roster)
         loaded.append("committees")
     if "families" not in have:
         put_source(conn, "families", _load("families.json"))

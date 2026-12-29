@@ -105,6 +105,10 @@ with their defaults, are listed at the top of [`worker.py`](../pairing_site/work
 
 - `PUBLISH_PAIRS=hold` sends every new pair to the review queue. `auto` lets the worker publish the pairs it is confident of by itself, labelled
   as not reviewed by a person.
+- The officials are in `discovery/official-funding-map/data/committees_seed.json`, each with their committees. When someone leaves or joins,
+  give the one an `until` and the other a `from` date there, and add the new surname to `VARIANTS` in
+  `discovery/funder-first-pairings/ff_lib.py`. The worker then updates the database and the money by itself, and credits words only to whoever
+  held the seat on the day of the meeting. Keep the departed: their stored words need them.
 - `MEETING_CAPTIONS=granicus` reads the caption files; `off` fetches no meeting. Granicus's robots.txt asks programs it does not name to stay
   away. The maintainer decided on 2026-12-28 to read them all the same, slowly and under the fetcher's own name. If the city
   objects, write `off` and push.

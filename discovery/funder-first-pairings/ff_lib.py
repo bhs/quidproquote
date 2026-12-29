@@ -34,9 +34,11 @@ VARIANTS = {
     "Connie Chan": (["CHAN"], []),
     "Chyanne Chen": (["CHEN"], ["CHIN"]),
     "Matt Dorsey": (["DORSEY"], []),
+    "Theo Ellington": (["ELLINGTON"], ["ELINGTON", "WELLINGTON"]),  # garbles guessed, not yet seen
     "Jackie Fielder": (["FIELDER"], []),
     "Bilal Mahmood": (["MAHMOOD"], ["MAMU"]),
     "Rafael Mandelman": (["MANDELMAN"], []),
+    "Gary McCoy": (["MCCOY"], ["MC COY", "MCKOY"]),  # garbles guessed, not yet seen
     "Myrna Melgar": (["MELGAR"], []),
     "Danny Sauter": (["SAUTER"], ["SADR", "SAUDER", "SARDAR", "SOLDER"]),
     "Stephen Sherrill": (["SHERRILL"], ["SHERRELL", "CHERYL", "SHERYL"]),
@@ -232,7 +234,7 @@ def review_id(meeting_id, first_stamp, official, subject_id):
 
 # --------------------------------------------------------------------------- minutes
 
-SURNAMES = {o: v[0][0].title() for o, v in VARIANTS.items()}
+SURNAMES = {o: o.split()[-1] for o in VARIANTS}
 STOP = set("""THE AND FOR THAT THIS WITH THAT HAVE FROM WILL THEIR THERE THEY WERE BEEN WHICH WOULD ABOUT THESE THOSE
 WHEN WHAT WHERE THEM THAN THEN ALSO INTO OVER SUCH ONLY MORE SOME VERY JUST WANT SUPERVISOR COLLEAGUES PRESIDENT
 THANK ITEM BOARD CITY SAN FRANCISCO COUNTY""".split())

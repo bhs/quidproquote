@@ -15,7 +15,7 @@ Nothing here says why anyone said or gave anything.
 import collections
 import re
 
-from . import priorities as donor_priorities, sources, wording  # noqa: F401  (sources puts the discovery libraries on the path)
+from . import priorities as donor_priorities, reference, sources, wording  # noqa: F401  (sources puts the discovery libraries on the path)
 
 import ff_lib as ff  # noqa: E402
 import fmap_lib as fl  # noqa: E402
@@ -113,9 +113,11 @@ def candidate_key(meeting_id, first_stamp, official, family):
     return ff.review_id(meeting_id, first_stamp, official, family)
 
 
-def shortlist(transcripts, pairs, priorities, seen, limit):
+def shortlist(transcripts, pairs, priorities, seen, limit, committees=()):
     """New candidates, specific hits first. pairs is {(official, family): money}; priorities {family: [rows]};
-    seen the candidate keys already decided. Returns (candidates, found, capped)."""
+    seen the candidate keys already decided. Words are credited to an official of the roster (committees) only in a
+    meeting held while they were in office. Returns (candidates, found, capped)."""
+    terms = {c["official"]: c for c in committees}
     out = []
     for (official, family), money in pairs.items():
         statements = priorities.get(family)
@@ -123,6 +125,8 @@ def shortlist(transcripts, pairs, priorities, seen, limit):
             continue
         subject = subject_terms(statements)
         for tr in transcripts:
+            if not reference.in_office(terms.get(official, {}), tr.meeting["meeting_date"]):
+                continue
             for reg in tr.regions:
                 if reg["official"] != official:
                     continue

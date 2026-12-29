@@ -60,6 +60,7 @@ def committees_table(seed):
                 "status": c["status"], "match": c.get("match", ""),
                 "relation": rel, "relation_words": rel_words,
                 "cmte_office": fl.office_of(c["filer_name"]) if rel in ("own", "own-other") else "",
+                **{k: o[k] for k in ("from", "until") if k in o},
             })
     return out
 

@@ -16,9 +16,13 @@ from . import sources  # noqa: F401
 import fmap_lib as fl  # noqa: E402
 
 
+def filers(committees):
+    return sorted({c["filer_nid"] for c in committees})
+
+
 def refresh(committees, families, pause_s, store, log=lambda msg: None):
     """Queries DataSF and calls store(name, payload) for each piece. Returns the counts."""
-    nids = sorted({c["filer_nid"] for c in committees})
+    nids = filers(committees)
     inl = fl.in_list(nids)
     T = fl.TRANSACTIONS
     loaded = fl.query(T, {"$select": "max(data_loaded_at) as m"})[0]["m"][:10]
@@ -58,5 +62,5 @@ def refresh(committees, families, pause_s, store, log=lambda msg: None):
         for r in fl.query(fl.FILERS, {"$where": "fppc_id in (%s)" % fl.in_list(ids[i:i + 120]), "$limit": "2000"}):
             lookup.setdefault(r["fppc_id"], []).append({k: r.get(k, "") for k in ("filer_nid", "filer_name", "filer_type", "status")})
     store("filers_lookup", lookup)
-    store("meta", {"retrieved": datetime.date.today().isoformat(), "data_loaded_at": loaded})
+    store("meta", {"retrieved": datetime.date.today().isoformat(), "data_loaded_at": loaded, "filers": nids})
     return counts
