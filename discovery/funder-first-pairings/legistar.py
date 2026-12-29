@@ -3,7 +3,8 @@ meetings sampled so far.
 
     from legistar import discover, fetch_transcript, fetch_minutes
 
-Every request is made with a plain User-Agent, at most about two a second, and retried three times. A request
+Every request is made with a plain User-Agent, at most about two a second, and retried three times unless the site
+refuses it (HTTP 4xx). A request
 that still fails raises FetchError: nothing here turns a failed fetch into an empty answer. The caller records
 what could not be read.
 
@@ -60,6 +61,11 @@ def get(url, data=None, timeout=60, retries=3):
             req = urllib.request.Request(url, data=body, headers={"User-Agent": UA})
             with urllib.request.urlopen(req, timeout=timeout) as resp:
                 return resp.read()
+        except urllib.error.HTTPError as exc:
+            last = "%s: %s" % (type(exc).__name__, exc)
+            if 400 <= exc.code < 500 and exc.code not in (408, 429):  # a refusal is an answer: do not ask again
+                break
+            time.sleep(2 * (attempt + 1))
         except (urllib.error.URLError, OSError) as exc:
             last = "%s: %s" % (type(exc).__name__, exc)
             time.sleep(2 * (attempt + 1))

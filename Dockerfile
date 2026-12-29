@@ -13,6 +13,16 @@ COPY discovery/funder-first-pairings/ff_lib.py discovery/funder-first-pairings/l
 COPY discovery/funder-first-pairings/data/subjects.json discovery/funder-first-pairings/data/reviews.json /app/discovery/funder-first-pairings/data/
 COPY discovery/matching-methods-comparison/judge.py discovery/matching-methods-comparison/trial_lib.py /app/discovery/matching-methods-comparison/
 
+COPY discovery/news-quotations-trial/newsdata_lib.py /app/discovery/news-quotations-trial/
+
+# Whether new pairs wait for a person. hold: every one goes to the review queue. auto: the worker publishes the ones it
+# is confident of by itself, labelled as not reviewed by a person. To turn automatic publishing back on, write auto.
+ENV PUBLISH_PAIRS=hold
+# Where meeting transcripts come from: granicus (the city's video host; see pairing_site/captions.py) or off.
+ENV MEETING_CAPTIONS=off
+# Passages sent to the AI filter in one run, at about a hundredth of a cent each.
+ENV WORKER_MAX_CANDIDATES=120
+
 COPY pairing_site ./pairing_site
 COPY tests ./tests
 COPY start.sh ./start.sh

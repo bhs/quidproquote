@@ -91,3 +91,7 @@ section.general{margin-top:1.5rem}
 .hp{position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden}
 .fb-item{background:#fff;border:1px solid #bbb;border-radius:8px;margin:.8rem 0;padding:.6rem 1rem}
 .fb-message{margin:.4rem 0;padding-left:.6rem;border-left:4px solid #777;white-space:pre-wrap;overflow-wrap:anywhere}
+.news-item{background:#fff;border:1px solid #bbb;border-radius:8px;margin:.8rem 0;padding:.6rem 1rem;overflow-wrap:anywhere}
+.news-item h2{font-size:1rem;margin:.1rem 0 .3rem}
+.news-item p{margin:.2rem 0}
+.news-item blockquote{padding-left:.7rem;border-left:4px solid #777;font-family:Georgia,serif}
