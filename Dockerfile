@@ -19,7 +19,10 @@ COPY discovery/news-quotations-trial/newsdata_lib.py /app/discovery/news-quotati
 # is confident of by itself, labelled as not reviewed by a person. To turn automatic publishing back on, write auto.
 ENV PUBLISH_PAIRS=hold
 # Where meeting transcripts come from: granicus (the city's video host; see pairing_site/captions.py) or off.
-ENV MEETING_CAPTIONS=off
+# The maintainer chose granicus on 2026-12-28, knowing that its robots.txt asks unnamed programs to stay away.
+ENV MEETING_CAPTIONS=granicus
+# Slow on purpose: new caption files in one run, and the seconds between two requests to anyone.
+ENV WORKER_MAX_TRANSCRIPTS=8 WORKER_PAUSE_S=10
 # Passages sent to the AI filter in one run, at about a hundredth of a cent each.
 ENV WORKER_MAX_CANDIDATES=120
 
