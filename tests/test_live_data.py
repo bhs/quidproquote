@@ -192,6 +192,21 @@ class ReadingNews(unittest.TestCase):
         self.assertIn("two hundred new beds", row["quote"])
         self.assertNotIn(BODY[:80], json.dumps(row, default=str))
 
+    def test_words_go_only_to_the_one_the_article_says_said_them(self):
+        q = "\u201cWe will open two hundred new beds this winter,\u201d"
+        intro = "Supervisor Matt Dorsey and Mayor Daniel Lurie met in San Francisco. "
+        for line, speaker in (
+                (q + " said Supervisor Matt Dorsey on Monday.", "Matt Dorsey"), (q + " Dorsey said.", "Matt Dorsey"),
+                (q + " Mayor Lurie told reporters.", "Daniel Lurie"),
+                ("Dorsey said in a statement: " + q[:-2] + ".\u201d", "Matt Dorsey"),
+                (q + " said Pat Doe, who has met Supervisor Matt Dorsey.", ""), (q + " said Dorsey's aide.", ""),
+                (q + " said a spokesperson for Mayor Lurie.", ""), ("A spokesperson for Lurie said, " + q, ""),
+                (q + " she said. Dorsey said nothing.", ""), ("Dorsey spoke. " + q, "")):
+            with self.subTest(line=line):
+                self.assertEqual(news.quotation(intro + "\n" + line, OFFICIALS)[1], speaker)
+        other = intro + "Residents John Dorsey came too.\n" + q + " Dorsey said."
+        self.assertEqual(news.quotation(other, OFFICIALS), ("", ""))
+
     def test_without_full_text_no_quotation_is_kept(self):
         row = news.read_article(article(content="ONLY AVAILABLE IN PAID PLANS", meta_description=(
             "Supervisor Matt Dorsey of San Francisco said \"we will open two hundred new beds this winter\".")), OFFICIALS)

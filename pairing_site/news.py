@@ -1,9 +1,8 @@
 """News articles that name San Francisco's officials, found through Newsdata.io (its News endpoint, version 2).
 
 What is kept of an article: title, outlet, publication date, link, which officials it names, and at most one short
-quotation of an official. A quotation is kept only when the checks of discovery/news-quotations-trial pass on the
-full text the service returned: exact words in quotation marks, beside the official's name and title. The full text
-itself is read in memory and never stored.
+quotation of an official (quotation() says how strictly its speaker is read). The full text the service returns is
+read in memory and never stored.
 
 An article counts only when the text the service returned names an official in full (or says "Mayor <surname>") and
 says "San Francisco": several officials share their name with other people.
@@ -14,6 +13,7 @@ error text.
 
 import datetime
 import json
+import re
 import time
 import urllib.error
 import urllib.parse
@@ -102,6 +102,44 @@ def named(officials, text):
             if p["name"] in text or (p["title"] == "Mayor" and "Mayor " + p["name"].split()[-1] in text)]
 
 
+VERBS = "(?:said|says|told|added|wrote|stated|noted|explained|argued|continued|warned)"
+TITLES = "(?:(?:Board President|President|Supervisor|Mayor|Supe) )?"
+AFTER_NAME = r"(?=[.,;]|$| (?:in|on|at|during|of|after|before|when|as|to|while|about|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\b)"
+
+
+def said_by(person, before, after):
+    """Whether the words directly beside a quotation name this person as its speaker: 'said Supervisor Matt Dorsey,'
+    or 'Dorsey said' right after it, or a sentence that opens 'Dorsey said' and runs into it. A name merely near the
+    quotation, 'a spokesperson for Lurie said' and "said Lurie's aide" do not count."""
+    first, last = re.escape(person["name"].rsplit(" ", 1)[0]), re.escape(person["name"].split()[-1])
+    name = TITLES + "(?:%s )?%s" % (first, last)
+    return bool(re.match(r",? ?(?:%s %s%s|%s %s\b)" % (VERBS, name, AFTER_NAME, name, VERBS), after)
+                or re.search(r"(?:^|[.!?\"] )%s %s(?: [^.!?\"]{0,60})?[,:] ?$" % (name, VERBS), before))
+
+
+def shares_surname(person, text):
+    """Whether the text also names someone else with this surname, so that the surname alone says too little."""
+    first, last = person["name"].rsplit(" ", 1)[0], person["name"].split()[-1]
+    others = set(re.findall(r"\b([A-Z](?:\.|[\w'-]+)) %s\b" % re.escape(last), text)) - {first.split()[-1]}
+    return bool(others - {"Mayor", "Supervisor", "President", "Supe", "Supes", "Supervisors", "And", "But", "The", "While", "When", "As"})
+
+
+def quotation(body, officials):
+    """(words, speaker) of the first short quotation in an article that said_by() ties to one official whom the
+    article names in full and gives a title; ("", "") when there is none. The words keep the article's punctuation."""
+    raw_lines = [nd.tidy(x) for x in body.split("\n") if x.strip()]
+    whole = nd.fold(" ".join(raw_lines))
+    people = [p for p in officials if p["name"] in whole and nd.role_phrase(p, whole) and not shares_surname(p, whole)]
+    for raw in raw_lines:
+        line = nd.fold(raw)  # one character for one, so positions hold in both
+        for start, end, _, words in nd.quote_spans(line):
+            if nd.MIN_QUOTE_WORDS <= words <= QUOTE_MAX_WORDS:
+                speakers = [p["name"] for p in people if said_by(p, line[:start], line[end:])]
+                if len(speakers) == 1:
+                    return raw[start + 1:end - 1].strip(), speakers[0]
+    return "", ""
+
+
 def read_article(raw, officials):
     """The row to store for one article of the service, or None when it is not about these officials or lacks a
     title, outlet, date or web link."""
@@ -115,14 +153,9 @@ def read_article(raw, officials):
     names = named(officials, text)
     if not names or PLACE not in text:
         return None
-    quote = speaker = ""
-    if full:
-        kept = [q for q in nd.evaluate_article(a, None, officials)["quotes"]
-                if q["kept"] and len(q["quote"].split()) <= QUOTE_MAX_WORDS]
-        if kept:
-            quote, speaker = kept[0]["quote"], kept[0]["speaker"]
+    quote, speaker = quotation(a["content"], officials) if full else ("", "")
     return {"id": a["id"], "title": nd.tidy(a["title"])[:300], "outlet": nd.tidy(a["outlet"])[:120], "url": link,
-            "published_at": when, "officials": sorted(set(names) | ({speaker} if speaker else set())),
+            "published_at": when, "officials": names,
             "quote": quote, "quote_speaker": speaker, "full_text": full}
 
 
