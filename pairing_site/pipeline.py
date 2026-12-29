@@ -25,8 +25,7 @@ import pairing_cards as pc  # noqa: E402
 import trial_lib as tl  # noqa: E402
 
 DOUBT_ORDER = {"low": 0, "medium": 1, "high": 2}
-GRANICUS_VIEWS = {"Board of Supervisors": 10, "Land Use and Transportation Committee": 177, "Rules Committee": 13,
-                  "Government Audit and Oversight Committee": 11}
+GRANICUS_VIEWS = {body: view for view, body in lg.RSS_VIEWS.items()}
 OPPOSING_NOTE = ("No agreement or disagreement is claimed beyond the model's reading, which a person checks "
                  "before anything is published.")
 

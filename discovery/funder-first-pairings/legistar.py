@@ -197,7 +197,8 @@ def body_matches(name):
 
 GRANICUS_RSS = "https://sanfrancisco.granicus.com/ViewPublisherRSS.php?view_id=%d"
 RSS_VIEWS = {10: "Board of Supervisors", 177: "Land Use and Transportation Committee", 13: "Rules Committee",
-             11: "Government Audit and Oversight Committee"}
+             11: "Government Audit and Oversight Committee", 7: "Budget and Finance Committee",
+             207: "Budget and Appropriations Committee", 178: "Public Safety and Neighborhood Services Committee"}
 RSS_DATE = re.compile(r"dated\s+\w+,\s+(\d{1,2})\s+(\w+)\s+(\d{4})", re.I)
 
 

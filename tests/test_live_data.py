@@ -111,6 +111,14 @@ class DatabaseCase(unittest.TestCase):
             return conn.execute(sql).fetchall()
 
 
+class Feeds(unittest.TestCase):
+    def test_the_board_and_each_standing_committee_has_a_feed_and_a_recording_link(self):
+        self.assertEqual(set(lg.RSS_VIEWS.values()), set(lg.BODIES))
+        for view, body in lg.RSS_VIEWS.items():
+            self.assertIn("view_id=%d&clip_id=5" % view, pipeline.recording_url(5, body))
+            self.assertIn("view_id=%d&clip_id=5" % view, captions.viewer_url(5, body))
+
+
 class Terms(DatabaseCase):
     """Two members leave the Board and two join it on 2027-01-08."""
 
