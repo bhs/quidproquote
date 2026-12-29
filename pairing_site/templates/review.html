@@ -8,8 +8,8 @@
 <p class="lede">{% if holds_all %}Every {{ W.unit }} that passes the shortlist and the AI filter waits here until you decide: nothing is
 published by itself. {% else %}Most {{ W.units }} that pass the shortlist and the AI filter are published at once, labelled as not yet reviewed by
 a person. The {{ W.units }} below are held for review because they are low-confidence: the speaker credit is in high doubt, or
-the model read the official's position as mixed or absent. {% endif %}Approving publishes the {{ W.unit }} as verified. You must tick the
-recording check: play the meeting recording at the transcript time and confirm the words are as the {{ W.unit }} shows them.
+the model read the official's position as mixed or absent. {% endif %}Approving publishes the {{ W.unit }}. Playing
+the recording first is optional: tick the box if you did, and the {{ W.unit }} says so either way.
 Every decision is written to the log at the foot of this page. <a href="/review/dropped">{{ dropped_count }} dropped {{ W.unit if dropped_count == 1 else W.units }}</a>
 {{ 'is' if dropped_count == 1 else 'are' }} kept with {{ 'its' if dropped_count == 1 else 'their' }} reasons. <a href="/review/feedback">Reader feedback</a> has its own queue.</p>
 <h2>Held for review</h2>
@@ -20,14 +20,14 @@ Every decision is written to the log at the foot of this page. <a href="/review/
   <p>No {{ W.unit }} is held for review.</p>
 {% endfor %}
 </div>
-<h2>Published, not yet verified</h2>
-<p class="small">These {{ W.units }} are public with the label "Not yet reviewed by a person: automated match". After checking one
-against the recording, mark it verified; or unpublish it to remove it from the public pages.</p>
+<h2>Published, recording not checked</h2>
+<p class="small">These {{ W.units }} are public, and each says that its recording has not been checked. Nothing needs doing: if you
+do play one, mark it here; or unpublish it to remove it from the public pages.</p>
 <div id="unverified">
 {% for row in unverified %}
   {% include "_published_item.html" %}
 {% else %}
-  <p>Every published {{ W.unit }} has been verified.</p>
+  <p>Every published {{ W.unit }} has been checked against its recording.</p>
 {% endfor %}
 </div>
 {% if decided %}

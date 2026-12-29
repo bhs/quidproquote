@@ -5,10 +5,9 @@
   {% if row.status == 'approved' and not row.recording_checked %}
   <div class="published-decide">
     <form method="post" action="/review/{{ row.id }}/verify" hx-post="/review/{{ row.id }}/verify" hx-target="closest .qitem" hx-swap="outerHTML">
-      <label><input type="checkbox" name="recording_checked" required>
-        I played the <a href="{{ row.recording_url }}">recording</a> at {{ row.first_stamp }} and the words match.</label>
+      <input type="hidden" name="recording_checked" value="on">
       <input type="text" name="note" placeholder="Note (optional)" maxlength="500">
-      <button type="submit" class="approve">Mark verified</button>
+      <button type="submit" class="approve">I played it and the words match</button>
     </form>
     <form method="post" action="/review/{{ row.id }}/reject" hx-post="/review/{{ row.id }}/reject" hx-target="closest .qitem" hx-swap="outerHTML">
       <input type="text" name="note" placeholder="Why unpublish (optional)" maxlength="500">

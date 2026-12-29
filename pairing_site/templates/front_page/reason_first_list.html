@@ -1,3 +1,4 @@
+{% from "_review_label.html" import review_state, review_words %}
 {# front-page-layout, reason-first-list: a compact row per approved pairing that leads with the stored reading of
    what the two have in common. Quotes and chips stay on the pairing's page. Who wrote a reading is told by how it was
    stored: pipeline.build_card opens the model's with MODEL; every other one is a person's (seed.py, from the hand
@@ -27,10 +28,7 @@
     <p class="reason"><b class="reading-label">{{ W.reading_label }}</b> <span class="small writer">{{ writer }}</span> {{ reading|marked(T) }}</p>
     <h2><a href="{{ W.url(row.slug) }}">{{ e.official }} and {{ e.donor }}</a></h2>
     <p>
-      <span class="review-label {{ 'verified' if e.recording_checked else 'unverified' }}">
-        {%- if e.recording_checked %}Reviewed and verified by a human against the recording on {{ row.recording_checked_at.date() if row.recording_checked_at else 'an unrecorded date' }}
-        {%- else %}Not yet reviewed by a person: automated match{% endif -%}
-      </span>
+      <span class="review-label {{ review_state(row) }}">{{ review_words(row) }}</span>
       <span class="small shared">{% if T %}Shared words: {% for t in T %}<mark>{{ t }}</mark>{{ ', ' if not loop.last }}{% endfor %}{% else %}Nothing shared{% endif %}</span>
     </p>
     <ul class="lines" aria-label="{{ W.money }}">

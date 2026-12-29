@@ -90,15 +90,10 @@ class Admin(SiteCase):
         self.assertEqual(res.status_code, 401)
         self.assertNotIn("pairing_session", res.cookies)
 
-    def test_approve_needs_the_recording_check_and_is_logged(self):
+    def test_approve_is_logged(self):
         self.sign_in()
         pid = self.pending_ids()[0]
         hx = {"HX-Request": "true"}
-        res = self.client.post("/review/%d/approve" % pid, data={}, headers=hx)
-        self.assertEqual(res.status_code, 200)
-        self.assertIn("Tick the recording check first", res.text)
-        with db.session() as conn:
-            self.assertEqual(conn.execute("SELECT status FROM pairings WHERE id = ?", (pid,)).fetchone()["status"], "pending")
         res = self.client.post("/review/%d/approve" % pid, data={"recording_checked": "on"}, headers=hx)
         self.assertEqual(res.status_code, 200)
         self.assertIn("Approved at", res.text)
@@ -231,12 +226,35 @@ class AutoApprove(SiteCase):
         self.assertNotIn(UNVERIFIED, page.text)
         self.assertIn(VERIFIED, self.client.get("/").text)
 
+    def test_approving_without_listening_publishes_and_the_card_says_so(self):
+        self.sign_in()
+        row = self.row("high")
+        with db.session(write=True) as conn:  # the tests of this class share one database
+            conn.execute("DELETE FROM audit_log WHERE pairing_id = ?", (row["id"],))
+            conn.execute("UPDATE pairings SET status = 'pending', recording_checked = 0, recording_checked_at = NULL, "
+                         "person_reviewed_at = NULL, published_at = NULL, decided_at = NULL WHERE id = ?", (row["id"],))
+        self.assertNotIn("required", self.client.get("/review").text.split('name="recording_checked"')[1].split(">")[0])
+        res = self.client.post("/review/%d/approve" % row["id"], data={}, headers={"HX-Request": "true"})
+        self.assertIn("(recording not checked)", res.text)
+        after = self.row("high")
+        self.assertEqual((after["status"], after["recording_checked"], after["recording_checked_at"]), ("approved", False, None))
+        for page in (self.client.get("/").text, self.client.get(self.card_url(row["slug"])).text):
+            entry = page.split('id="card-%s"' % row["slug"])[1].split("</article>")[0]
+            self.assertIn("; recording not checked", entry)
+            self.assertNotIn(VERIFIED, entry)
+            self.assertNotIn(UNVERIFIED, entry)
+        with db.session() as conn:
+            log = conn.execute("SELECT detail FROM audit_log WHERE pairing_id = ? AND action = 'approved'", (row["id"],)).fetchall()
+        self.assertEqual([r["detail"] for r in log], ["recording not checked"])
+        self.client.post("/review/%d/verify" % row["id"], data={"recording_checked": "on"})
+        self.assertIn(VERIFIED, self.client.get(self.card_url(row["slug"])).text)
+
     def test_an_auto_approved_card_can_be_verified_after_the_recording_check(self):
         self.sign_in()
         row = self.row("low")
         hx = {"HX-Request": "true"}
         res = self.client.post("/review/%d/verify" % row["id"], data={}, headers=hx)
-        self.assertIn("Tick the recording check first", res.text)
+        self.assertIn("Nothing changed", res.text)
         self.assertFalse(self.row("low")["recording_checked"])
         res = self.client.post("/review/%d/verify" % row["id"], data={"recording_checked": "on"}, headers=hx)
         self.assertEqual(res.status_code, 200)

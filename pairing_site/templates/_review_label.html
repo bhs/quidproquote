@@ -1,0 +1,7 @@
+{# What a card says about who has looked at it: one of three states. #}
+{% macro review_state(row) %}{{ 'verified' if row.recording_checked else 'reviewed' if row.person_reviewed_at else 'unverified' }}{% endmacro %}
+{% macro review_words(row) %}
+{%- if row.recording_checked %}Reviewed and verified by a human against the recording on {{ row.recording_checked_at.date() if row.recording_checked_at else 'an unrecorded date' }}
+{%- elif row.person_reviewed_at %}Reviewed by a person on {{ row.person_reviewed_at.date() }}; recording not checked
+{%- else %}Not yet reviewed by a person: automated match{% endif -%}
+{% endmacro %}

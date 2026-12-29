@@ -6,8 +6,8 @@ Public:  /               approved pairings as cards, filterable by official or d
          /status          the worker's summary as JSON
          /feedback        POST: a correction, request or comment, from a card page (tied to that card) or the front page
 Sign-in: /login           the ADMIN_TOKEN sets a signed session cookie
-Admin:   /review          pairings held for review: approve (needs the recording check ticked) or reject, inline through HTMX;
-                          and pairings published automatically: mark verified (same recording check) or unpublish
+Admin:   /review          pairings held for review: approve (saying whether the recording was played) or reject, inline through HTMX;
+                          and pairings published automatically: mark the recording checked, or unpublish
          /review/dropped  pairings the AI filter dropped, with reasons
          /review/feedback  reader feedback: mark each entry acted on or dismissed; /review/feedback/weekly counts it by week
          /priority        add a donor's priority (own site or news report): the page is fetched and the pasted words must be on it
@@ -292,19 +292,20 @@ def create_app():
             elif row["status"] != "pending":
                 return row, "This %s was already %s." % (unit, row["status"])
             if action in ("approve", "verify"):
-                if not checked:
-                    return row, "Tick the recording check first: play the recording at the transcript time and confirm the words."
+                if action == "verify" and not checked:
+                    return row, "Nothing changed: marking this %s verified means that you played its recording." % unit
                 failed = spotcheck.problems(conn, row)
                 if failed:
                     reason = "Not approved: the %s's quote does not match the stored transcript (%s)." % (unit, "; ".join(failed))
                     db.audit(conn, auth.ACTOR, "approval blocked by the spot check", pairing_id, "; ".join(failed))
                     return row, reason
                 stamp = db.now()
-                conn.execute("UPDATE pairings SET status = 'approved', recording_checked = 1, "
-                             "recording_checked_at = ?, published_at = coalesce(published_at, ?), decided_at = ?, "
-                             "decision_note = ? WHERE id = ?", (stamp, db.today(), stamp, note, pairing_id))
+                conn.execute("UPDATE pairings SET status = 'approved', recording_checked = ?, "
+                             "recording_checked_at = ?, person_reviewed_at = coalesce(person_reviewed_at, ?), published_at = coalesce(published_at, ?), decided_at = ?, "
+                             "decision_note = ? WHERE id = ?", (checked, stamp if checked else None, stamp, db.today(), stamp, note, pairing_id))
                 db.audit(conn, auth.ACTOR, "verified" if action == "verify" else "approved", pairing_id,
-                         "recording checked at transcript time %s" % row["first_stamp"] + ("; " + note if note else ""))
+                         ("recording checked at transcript time %s" % row["first_stamp"] if checked else "recording not checked")
+                         + ("; " + note if note else ""))
             else:
                 conn.execute("UPDATE pairings SET status = 'rejected', decided_at = ?, decision_note = ? WHERE id = ?",
                              (db.now(), note, pairing_id))

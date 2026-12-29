@@ -2,6 +2,7 @@
    sentence of the official's quote beside the best sentence of the donor's words, shared words highlighted. No summary
    sentence and no chips: those stay on the pairing's page. Its styles are here so that nothing else changes. -#}
 {% from "_source.html" import source_label %}
+{% from "_review_label.html" import review_state, review_words %}
 <style>
   #cards article.card[data-layout]{margin:.7rem 0;padding:.55rem .9rem;overflow-wrap:anywhere}
   #cards article.card[data-layout] p{margin:.2rem 0}
@@ -23,10 +24,7 @@
   <article class="card" data-layout="words-side-by-side" id="card-{{ row.slug }}" data-official="{{ e.official }}" data-donor="{{ e.donor }}">
     <h2><a href="{{ W.url(row.slug) }}">{{ e.official }} and {{ e.donor }}</a></h2>
     <p>
-      <span class="review-label {{ 'verified' if e.recording_checked else 'unverified' }}">
-        {%- if e.recording_checked %}Reviewed and verified by a human against the recording on {{ row.recording_checked_at.date() if row.recording_checked_at else 'an unrecorded date' }}
-        {%- else %}Not yet reviewed by a person: automated match{% endif -%}
-      </span>
+      <span class="review-label {{ review_state(row) }}">{{ review_words(row) }}</span>
     </p>
     <div class="sides">
       <div class="side official">

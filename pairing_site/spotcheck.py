@@ -66,7 +66,7 @@ def run(requeue=True, out=sys.stdout):
                 continue
             failed.append((row["slug"], row["status"], found))
             if requeue and row["status"] == "approved":
-                conn.execute("UPDATE pairings SET status = 'pending', recording_checked = 0, recording_checked_at = NULL, "
+                conn.execute("UPDATE pairings SET status = 'pending', recording_checked = 0, recording_checked_at = NULL, person_reviewed_at = NULL, "
                              "published_at = NULL, decided_at = NULL WHERE id = ?", (row["id"],))
                 db.audit(conn, ACTOR, "spot check failed: %s hidden and requeued" % words.unit, row["id"], "; ".join(found))
         total = len(rows)

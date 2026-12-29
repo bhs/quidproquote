@@ -1,4 +1,5 @@
 {% from "_source.html" import source_label %}
+{% from "_review_label.html" import review_state, review_words %}
 {% macro card_article(row, card, queue=False, open=False, feedback_link=False) %}
 {% set q = card.quote %}
 {% set T = card.highlight %}
@@ -7,10 +8,8 @@
 {% set stamps %}{{ q.first_stamp }}{% if q.last_stamp != q.first_stamp %} to {{ q.last_stamp }}{% endif %}{% endset %}
 <article class="card" id="card-{{ row.slug }}" data-official="{{ card.official.name }}" data-donor="{{ card.donor.name }}">
   <h2><a href="{{ W.url(row.slug) }}">{{ card.title }}</a></h2>
-  <p class="review-label {{ 'verified' if row.recording_checked else 'unverified' }}">
-    {% if row.recording_checked %}<b>Reviewed and verified by a human against the recording on {{ row.recording_checked_at.date() if row.recording_checked_at else 'an unrecorded date' }}</b>
-    {% else %}<b>Not yet reviewed by a person: automated match</b>
-    <span class="small">Wording is the city's caption transcript, re-read word for word; it has not been checked against the recording.</span>{% endif %}
+  <p class="review-label {{ review_state(row) }}"><b>{{ review_words(row) }}</b>
+    {% if not row.recording_checked %}<span class="small">Wording is the city's caption transcript, re-read word for word; it has not been checked against the recording.</span>{% endif %}
   </p>
   {% if row.placed_by %}<p class="small placed-by">{{ row.placed_by }}</p>
   {% endif %}<div class="glance">

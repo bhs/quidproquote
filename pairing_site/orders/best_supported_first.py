@@ -32,7 +32,7 @@ def _placed_by(row):
 
 def arrange(conn):
     rows = conn.execute("SELECT id, slug, official, donor_name, card, published_at, recording_checked, "
-                        "recording_checked_at FROM pairings WHERE status = 'approved' "
+                        "recording_checked_at, person_reviewed_at FROM pairings WHERE status = 'approved' "
                         "ORDER BY published_at DESC, id").fetchall()
     rows.sort(key=_support)  # stable: equals stay newest first
     for row in rows:
