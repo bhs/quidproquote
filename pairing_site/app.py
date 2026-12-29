@@ -2,6 +2,7 @@
 
 Public:  /               approved pairings as cards, filterable by official or donor (a little JavaScript)
          /pairings/<slug>  one pairing at its own URL (another name for the unit moves the path and redirects this one)
+         /news            news articles that name an official, each a link to the outlet
          /status          the worker's summary as JSON
          /feedback        POST: a correction, request or comment, from a card page (tied to that card) or the front page
 Sign-in: /login           the ADMIN_TOKEN sets a signed session cookie
@@ -29,7 +30,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from markupsafe import Markup
 
-from . import auth, config, db, feedback, flags, front_page, link, logs, origins, pairing_order, pipeline, priorities, report_summary, sources, spotcheck, status, views, wording  # noqa: F401  (sources: discovery libraries on the path)
+from . import auth, config, db, feedback, flags, front_page, link, logs, news, origins, pairing_order, pipeline, priorities, report_summary, sources, spotcheck, status, views, wording  # noqa: F401  (sources: discovery libraries on the path)
 
 import pairing_cards as pc  # noqa: E402
 
@@ -161,6 +162,15 @@ def create_app():
 
     app.add_api_route("/%s/{slug}" % wording.current().path, pairing_page, methods=["GET"], response_class=HTMLResponse)
 
+    @app.get("/news", response_class=HTMLResponse)
+    def news_page(request: Request, official: str = ""):
+        with db.session() as conn:
+            officials = news.named_officials(conn)
+            official = official if official in officials else ""
+            rows = news.latest(conn, official)
+            total = conn.execute("SELECT count(*) AS n FROM news_articles").fetchone()["n"]
+        return render(request, "news.html", rows=rows, total=total, officials=officials, official=official)
+
     @app.get("/status")
     def worker_status(request: Request):
         try:
@@ -261,7 +271,7 @@ def create_app():
         require_admin(request)
         with db.session() as conn:
             ctx = queue_context(conn)
-        return render(request, "review.html", done=done, error=error, **ctx)
+        return render(request, "review.html", done=done, error=error, holds_all=config.publish_pairs() == "hold", **ctx)
 
     def decide(request, pairing_id, action, checked, note):
         """Records a decision: approve a held pairing, verify a published pairing against the recording, or reject

@@ -162,7 +162,8 @@ class FakeJudge:
 
 
 class AutoApprove(SiteCase):
-    """Kept pairs are published at once, labelled as not human-verified; low-confidence pairs wait for an admin."""
+    """With PUBLISH_PAIRS=auto kept pairs are published at once, labelled as not human-verified; low-confidence pairs
+    wait for an admin."""
 
     @classmethod
     def setUpClass(cls):
@@ -175,7 +176,7 @@ class AutoApprove(SiteCase):
         cls.keys = {"low": low["key"], "high": high["key"], "mixed": mixed["key"]}
         judge = type("J", (FakeJudge,), {"stances": {mixed["key"]: "mixed"}})
         with mock.patch.object(worker.judge_mod, "Judge", judge):
-            cls.outcome, cls.detail, cls.counts = worker.step_filter(dict(worker.settings()), cls.found)
+            cls.outcome, cls.detail, cls.counts = worker.step_filter(dict(worker.settings(), publish="auto"), cls.found)
 
     def row(self, which):
         with db.session() as conn:
@@ -285,11 +286,12 @@ class Worker(SiteCase):
         self.assertEqual(outcome, "ok")
         self.assertGreater(counts["auto_approved"] + counts["held_for_review"], 0)
         self.assertGreater(counts["dropped"], 0)
+        self.assertEqual(counts["auto_approved"], 0)  # nothing is published by itself unless PUBLISH_PAIRS says auto
         with db.session() as conn:
             kinds = {r["reason_kind"] for r in conn.execute("SELECT reason_kind FROM dropped_pairs WHERE stage = 'AI filter'")}
             kept = conn.execute("SELECT status, card FROM pairings WHERE source = 'worker'").fetchall()
         self.assertTrue(kinds <= {"topic-only", "opposing"} and kinds)
-        self.assertTrue(all(r["status"] in ("approved", "pending") and r["card"]["speaker_credit"]["doubt"] for r in kept))
+        self.assertTrue(all(r["status"] == "pending" and r["card"]["speaker_credit"]["doubt"] for r in kept))
 
     def test_a_failed_model_is_an_error_row_not_an_answer(self):
         def no_key(*a, **k):
@@ -298,6 +300,7 @@ class Worker(SiteCase):
         quick = lambda *a, **k: ("skipped", "not under test", {})
         found_cands = {"cands": [object()]}
         with mock.patch.object(worker, "step_meetings", quick), mock.patch.object(worker, "step_money", quick), \
+                mock.patch.object(worker, "step_news", quick), \
                 mock.patch.object(worker, "step_shortlist", lambda cfg, found: found.update(found_cands) or ("ok", "x", {})), \
                 mock.patch.object(worker.judge_mod, "Judge", no_key):
             run_id, errors = worker.run_cycle(worker.settings())

@@ -5,10 +5,13 @@ writes progress rows as it goes. It also answers 200 on / with a JSON summary of
     python -m pairing_site.worker --once     # one run now, then exit
 
 Settings (environment): DATABASE_PATH (the SQLite file the site shares), FETCH_CONTACT_EMAIL (named in the user agent of every fetch),
-ANTHROPIC_API_KEY and MATCH_JUDGE_MODEL (the filter; see judge.py), DATASF_APP_TOKEN (optional),
+ANTHROPIC_API_KEY and MATCH_JUDGE_MODEL (the filter; see judge.py), NEWSDATA_API_KEY (the news), DATASF_APP_TOKEN
+(optional), PUBLISH_PAIRS (hold or auto) and MEETING_CAPTIONS (off or granicus; both in config.py),
 WORKER_INTERVAL_S (default 86400), WORKER_INITIAL_DELAY_S (default 60), WORKER_PAUSE_S (seconds between fetches,
-default 5), WORKER_MAX_TRANSCRIPTS (new transcripts per run, default 3), WORKER_MAX_CANDIDATES (pairs sent to the
-model per run, default 40), WORKER_MONEY_MAX_AGE_DAYS (default 7), WORKER_YEAR, PORT (the summary, default 8080).
+default 5), WORKER_MAX_TRANSCRIPTS (new transcripts per run, default 3), WORKER_LOOKBACK_DAYS (how old a meeting may
+be, default 365), WORKER_NEWS_MAX_REQUESTS (Newsdata.io credits per run, default 8), WORKER_NEWS_MIN_AGE_H (hours
+between two news fetches, default 12), WORKER_MAX_CANDIDATES (pairs sent to the
+model per run, default 40), WORKER_MONEY_MAX_AGE_DAYS (default 7), PORT (the summary, default 8080).
 
 A step that fails is recorded as an error row, kept in the summary as the last error and logged; the steps after
 it still run on what is stored. A failed model call is never turned into an answer: its pairs stay undecided
@@ -24,7 +27,7 @@ import time
 import traceback
 import uuid
 
-from . import config, db, flags, link, logs, money, pipeline, reference, sources, status, wording
+from . import captions, config, db, flags, link, logs, money, news, pipeline, reference, sources, status, wording
 
 import fmap_lib as fl  # noqa: E402
 import judge as judge_mod  # noqa: E402
@@ -67,37 +70,68 @@ def settings():
         "max_transcripts": int(config.number("WORKER_MAX_TRANSCRIPTS", 3)),
         "max_candidates": int(config.number("WORKER_MAX_CANDIDATES", 40)),
         "money_max_age_days": config.number("WORKER_MONEY_MAX_AGE_DAYS", 7),
-        "year": int(config.number("WORKER_YEAR", datetime.date.today().year)),
+        "lookback_days": int(config.number("WORKER_LOOKBACK_DAYS", 365)),
+        "news_max_requests": int(config.number("WORKER_NEWS_MAX_REQUESTS", 8)),
+        "news_min_age_h": config.number("WORKER_NEWS_MIN_AGE_H", 12),
+        "publish": config.publish_pairs(),
+        "captions": config.meeting_captions(),
     }
 
 
 # --------------------------------------------------------------------------- steps
 
+NO_CAPTIONS = ("no meeting is fetched: the city's Legistar site refuses programs (HTTP 403), and reading the caption "
+               "files on its Granicus video host is switched off (MEETING_CAPTIONS)")
+SPARE_TRIES = 5  # clips without captions that a run may meet before it stops looking for more
+
+
 def step_meetings(cfg):
-    """New transcripts from the Legistar calendar, a few per run, with a pause between fetches."""
+    """New transcripts from the city's video host, newest first, a few per run, with a pause between fetches. A clip
+    whose captions are not there is a problem only when it is the reason nothing was stored."""
+    if cfg["captions"] == "off":
+        return "skipped", NO_CAPTIONS, {}
     with db.session() as conn:
         known = {r["id"] for r in conn.execute("SELECT id FROM meetings")}
-    _, new, notes, seen, with_t, route = lg.discover(known, cfg["year"], cfg["max_transcripts"])
-    added, problems = 0, []
+    listed, problems = captions.recent_meetings(captions.since(cfg["lookback_days"]), cfg["pause_s"])
+    new = [r for r in listed if r["transcript_id"] not in known]
+    added, missing = 0, []
     for r in new:
+        if added >= cfg["max_transcripts"] or len(missing) >= SPARE_TRIES:
+            break
         time.sleep(cfg["pause_s"])
+        clip, body = r["transcript_id"], r["body"]
         try:
-            rows = lg.fetch_transcript(r["transcript_id"])
+            rows = captions.fetch(clip)
         except lg.FetchError as exc:
-            problems.append("transcript %s (%s %s): %s" % (r["transcript_id"], r["body"], r["date"], exc))
+            missing.append("%s %s: %s" % (body, r["date"], exc))
             continue
         with db.session(write=True) as conn:
             conn.execute(
                 "INSERT INTO meetings (id, body, meeting_date, url, recording_url, retrieved, row_count, captions) "
                 "VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO NOTHING",
-                (r["transcript_id"], r["body"], r["date"], pipeline.transcript_url(r["transcript_id"]),
-                 pipeline.recording_url(r["transcript_id"], r["body"]), fl.today(), len(rows),
-                 pipeline.captions_text(rows)))
+                (clip, body, r["date"], captions.viewer_url(clip, body), pipeline.recording_url(clip, body),
+                 fl.today(), len(rows), pipeline.captions_text(rows)))
         added += 1
-    counts = {"calendar_rows": seen, "with_transcript": with_t, "already_stored": len(known), "added": added,
-              "route": route}
-    detail = "; ".join(notes + problems)
+    if missing and not added:
+        problems += missing
+    counts = {"meetings_listed": len(listed), "already_stored": len(listed) - len(new), "added": added,
+              "without_captions": len(missing), "left_for_next_run": len(new) - added, "route": "Granicus captions"}
+    detail = "; ".join(problems) or "%d new transcripts stored%s" % (
+        added, "; not readable yet: " + "; ".join(missing) if missing else "")
     return ("error" if problems else "ok"), detail, counts
+
+
+def step_news(cfg):
+    """New articles that name an official, from Newsdata.io. A restart soon after a fetch spends no credits."""
+    with db.session() as conn:
+        last = conn.execute("SELECT finished_at FROM progress WHERE step = 'news' AND status = 'ok' "
+                            "ORDER BY id DESC LIMIT 1").fetchone()
+        committees = reference.get_sources(conn)["committees"]
+    if last and now() - last["finished_at"] < datetime.timedelta(hours=cfg["news_min_age_h"]):
+        return "skipped", "news was fetched %s, less than %d hours ago" % (
+            last["finished_at"].isoformat(timespec="minutes"), cfg["news_min_age_h"]), {}
+    counts, problems = news.refresh(news.officials_of(committees), cfg["news_max_requests"], cfg["pause_s"])
+    return ("error" if problems else "ok"), "; ".join(problems) or "%d new articles stored" % counts["added"], counts
 
 
 def step_money(cfg):
@@ -171,7 +205,8 @@ def step_filter(cfg, found):
                 counts["undecided_errors"] += 1
                 errors.append("%s: %s" % (c["key"], exc))
                 continue
-            publish, publish_reason = pipeline.auto_publish(card, rec)
+            if cfg["publish"] == "auto":
+                publish, publish_reason = pipeline.auto_publish(card, rec)
         with db.session(write=True) as conn:
             if keep:
                 stamp = db.now()
@@ -217,6 +252,7 @@ def run_cycle(cfg):
         reference.ensure(conn)
     found, errors = {}, []
     plan = (("meetings", lambda: step_meetings(cfg)), ("money", lambda: step_money(cfg)),
+            ("news", lambda: step_news(cfg)),
             ("shortlist", lambda: step_shortlist(cfg, found)), ("filter", lambda: step_filter(cfg, found)))
     for name, fn in plan:
         row = progress.start(name)

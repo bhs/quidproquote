@@ -3,7 +3,7 @@ serves it at /, and the site serves it at /status."""
 
 import datetime
 
-from . import db, wording
+from . import config, db, wording
 
 
 def _iso(value):
@@ -37,23 +37,26 @@ def summary(conn, now=None, words=None):
     for row in conn.execute("SELECT status, count(*) AS n FROM pairings GROUP BY status"):
         counts["pairings_" + row["status"]] = row["n"]
     for key, sql in (("meetings_stored", "SELECT count(*) AS n FROM meetings"),
+                     ("news_articles_stored", "SELECT count(*) AS n FROM news_articles"),
                      ("dropped_pairs_kept_with_reasons", "SELECT count(*) AS n FROM dropped_pairs"),
                      ("donor_statements", "SELECT count(*) AS n FROM donor_priorities"),
                      ("approvals_logged", "SELECT count(*) AS n FROM audit_log")):
         counts[key] = conn.execute(sql).fetchone()["n"]
     nxt = state.get("next_run_at")
+    kept = ("holds the rest for a person's review" if config.publish_pairs() == "hold" else
+            "publishes the rest at once labelled as not reviewed by a person, holding low-confidence ones for review")
     return {
         "service": service_name(words),
         "now": _iso(now),
-        "does": ("Once a day, slowly: fetches new Board and committee transcripts from Legistar and the officials' "
-                 "campaign filings from DataSF, shortlists passages that touch a donor's stated priority, asks the "
-                 "AI filter to drop %s that share only topic words or take opposing positions (kept with "
-                 "reasons), publishes the rest at once labelled as not reviewed by a person, and holds "
-                 "low-confidence %s for review." % (words.units, words.units)),
+        "does": ("Once a day, slowly: fetches new Board and committee transcripts from the city's video host, the "
+                 "officials' campaign filings from DataSF and news articles that name an official from Newsdata.io, "
+                 "shortlists passages of the transcripts that touch a donor's stated priority, asks the AI filter to "
+                 "drop %s that share only topic words or take opposing positions (kept with reasons), and %s." % (
+                     words.units, kept)),
         "last_run": last_run,
         "next_run_at": _iso(nxt),
         "next_run_in_seconds": max(0, int((nxt - now).total_seconds())) if nxt else None,
-        "next": ("a run of the steps meetings, money, shortlist, filter" if nxt else "waiting for the worker to schedule its first run"),
+        "next": ("a run of the steps meetings, money, news, shortlist, filter" if nxt else "waiting for the worker to schedule its first run"),
         "last_error": state.get("last_error") or None,
         "counts": counts,
     }

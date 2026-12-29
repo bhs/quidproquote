@@ -36,5 +36,25 @@ def number(name, default):
     return float(raw) if raw else float(default)
 
 
+def choice(name, allowed):
+    """One of a fixed set of words; the first is what an unset variable means. Any other word is an error."""
+    value = optional(name) or allowed[0]
+    if value not in allowed:
+        raise ConfigError("%s must be one of: %s" % (name, ", ".join(allowed)))
+    return value
+
+
+def publish_pairs():
+    """hold: every new pair waits in the review queue for a person. auto: the worker publishes the pairs it is
+    confident of by itself, labelled as not reviewed by a person (pipeline.auto_publish)."""
+    return choice("PUBLISH_PAIRS", ("hold", "auto"))
+
+
+def meeting_captions():
+    """granicus: read the caption files on the city's video host (captions.py says why this is a decision).
+    off: fetch no meeting."""
+    return choice("MEETING_CAPTIONS", ("off", "granicus"))
+
+
 def port(name="PORT", default=8080):
     return int(number(name, default))
