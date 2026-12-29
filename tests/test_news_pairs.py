@@ -15,6 +15,7 @@ from helpers import temp_database
 QUOTE = "Those who build housing point to the transfer tax as a main barrier,"
 UTC = datetime.timezone.utc
 KEPT = {"overlap": "real", "speaker_type": "official", "stance": "agrees", "reason": "Both speak of the transfer tax.", "model": "m"}
+LOOSER = dict(KEPT, overlap="loose")
 STATEMENT = {"section": "", "text": "All San Franciscans gain when we lower the Transfer Tax on new homes."}
 
 
@@ -54,6 +55,17 @@ class Matching(unittest.TestCase):
         self.assertIn(pipeline.NEWS_NOTE, prompt)
         self.assertNotIn("captions are in capitals", prompt)
         self.assertTrue(prompt.rstrip().endswith("}"))
+
+
+class Deciding(unittest.TestCase):
+    def test_a_loose_overlap_is_kept_only_on_the_donors_side(self):
+        for overlap, stance, speaker, kept in (
+                ("real", "agrees", "official", True), ("real", "no_position", "unclear", True), ("real", "opposes", "official", False),
+                ("loose", "agrees", "official", True), ("loose", "agrees", "unclear", True), ("loose", "agrees", "public_comment", False),
+                ("loose", "opposes", "official", False), ("loose", "mixed", "official", False), ("loose", "no_position", "official", False),
+                ("none", "agrees", "official", False)):
+            with self.subTest(overlap=overlap, stance=stance, speaker=speaker):
+                self.assertEqual(pipeline.decide(dict(KEPT, overlap=overlap, stance=stance, speaker_type=speaker))[0], kept)
 
 
 class FromFilterToReview(unittest.TestCase):
@@ -116,10 +128,41 @@ class FromFilterToReview(unittest.TestCase):
         self.assertEqual(self.run_worker(KEPT)["sent_from_news"], 0)  # judged once
 
     def test_a_dropped_quotation_keeps_its_reason_and_outlet(self):
-        self.run_worker(dict(KEPT, overlap="loose"))
+        self.run_worker(dict(KEPT, overlap="loose", stance="no_position"))
         self.assertEqual(self.rows("pairings"), [])
         self.assertEqual(self.rows("dropped_pairs")[0]["quote_text"], QUOTE)
         self.assertIn("As quoted by The &lt;Outlet&gt;, 2026-12-20", self.client.get("/review/dropped").text)
+
+    def test_a_looser_match_always_waits_and_says_so(self):
+        with mock.patch.dict(os.environ, {"PUBLISH_PAIRS": "auto"}):
+            self.run_worker(LOOSER)
+        row = self.rows("pairings")[0]
+        self.assertEqual(row["status"], "pending")
+        topic = pipeline.confidence(row["card"])[1]
+        self.assertEqual((topic["level"], topic["reason"][:13]), ("med", "Looser match:"))
+        self.assertIn("take the same side on the broad subject as the donor's", row["card"]["reading"]["differs"])
+        self.client.post("/review/%d/approve" % row["id"], data={})
+        self.assertIn("Looser match</span>", self.client.get(wording.current().url(row["slug"])).text)
+        self.assertEqual(self.client.get("/").text.count("Looser match</span>"), 1)  # and on no other card
+
+    def test_a_recheck_moves_what_is_kept_now_and_leaves_the_rest(self):
+        self.run_worker(dict(KEPT, overlap="loose", stance="no_position"))
+        dropped = self.rows("dropped_pairs")
+        self.assertTrue(dropped)
+        self.assertEqual(self.run_worker(LOOSER)["sent_to_filter"], 0)
+        kept = dropped[0]["candidate_key"]
+
+        def answers(prompts):
+            return {k: dict(LOOSER if k == kept else KEPT, overlap="loose", **({} if k == kept else {"stance": "no_position"})) for k in prompts}
+        judge = mock.Mock(fatal=None)
+        judge.judge_many.side_effect = answers
+        state = worker.load_state()
+        with mock.patch.object(worker.judge_mod, "Judge", return_value=judge), \
+                mock.patch.object(worker, "load_state", return_value=(state[0], [], *state[2:])):
+            outcomes = worker.recheck_loose(worker.settings())
+        self.assertEqual([o[0] for o in outcomes], ["ok", "ok"])
+        self.assertEqual([r["candidate_key"] for r in self.rows("pairings")], [kept])
+        self.assertEqual([r["candidate_key"] for r in self.rows("dropped_pairs")], [r["candidate_key"] for r in dropped[1:]])
 
     def test_a_quotation_that_no_longer_matches_its_article_is_not_approved(self):
         self.run_worker(KEPT)

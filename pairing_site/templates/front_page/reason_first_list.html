@@ -1,4 +1,4 @@
-{% from "_review_label.html" import review_state, review_words %}
+{% from "_review_label.html" import looser_note, review_state, review_words %}
 {# front-page-layout, reason-first-list: a compact row per approved pairing that leads with the stored reading of
    what the two have in common. Quotes and chips stay on the pairing's page. Who wrote a reading is told by how it was
    stored: pipeline.build_card opens the model's with MODEL; every other one is a person's (seed.py, from the hand
@@ -31,7 +31,7 @@
       <span class="review-label {{ review_state(row) }}">{{ review_words(row) }}</span>
       <span class="small shared">{% if T %}Shared words: {% for t in T %}<mark>{{ t }}</mark>{{ ', ' if not loop.last }}{% endfor %}{% else %}Nothing shared{% endif %}</span>
     </p>
-    <ul class="lines" aria-label="{{ W.money }}">
+    {{ looser_note(row.card) }}<ul class="lines" aria-label="{{ W.money }}">
       {% for m in e.money %}<li title="{{ m.committee }}"><span class="amt">{{ m.amount }}</span> <span class="lbl">{{ m.label }}</span> <span class="small">{{ m.committee }}</span></li>{% endfor %}
       {% for o in e.outside %}<li class="outside" title="{{ o.note }}"><span class="amt">{{ o.amount }}</span> <span class="lbl">{{ o.label }}</span> <span class="small">{{ o.note }}</span></li>{% endfor %}
     </ul>

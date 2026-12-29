@@ -3,6 +3,7 @@ writes progress rows as it goes. It also answers 200 on / with a JSON summary of
 
     python -m pairing_site.worker            # loops; the first run is WORKER_INITIAL_DELAY_S after start
     python -m pairing_site.worker --once     # one run now, then exit
+    python -m pairing_site.worker --recheck-loose  # judge the passages dropped for a loose overlap again, then exit
 
 Settings (environment): DATABASE_PATH (the SQLite file the site shares), FETCH_CONTACT_EMAIL (named in the user agent of every fetch),
 ANTHROPIC_API_KEY and MATCH_JUDGE_MODEL (the filter; see judge.py), NEWSDATA_API_KEY (the news), DATASF_APP_TOKEN
@@ -162,8 +163,9 @@ def load_state():
     return src, meetings, prios, articles, seen
 
 
-def step_shortlist(cfg, found):
+def step_shortlist(cfg, found, again=frozenset()):
     src, meetings, prios, articles, seen = load_state()
+    seen -= again
     if "family_rows:sf-chamber" not in src:
         return "skipped", "no campaign finance rows stored yet, so no %s can be built" % wording.current().units, {}
     snap = pipeline.load_snapshot(src, src["families"])
@@ -224,6 +226,7 @@ def step_filter(cfg, found):
                      family["name"], m["id"], m["meeting_date"], p["first_stamp"], p["text"], db.json_value(card),
                      db.json_value(rec), m["recording_url"], db.today() if publish else None,
                      stamp if publish else None, article_id))
+                conn.execute("DELETE FROM dropped_pairs WHERE candidate_key = ?", (c["key"],))  # kept at a re-check
                 if publish and cur.rowcount == 1:
                     db.audit(conn, AUTO_ACTOR, "auto-approved", cur.lastrowid,
                              "published without a person's review: " + publish_reason)
@@ -244,6 +247,17 @@ def step_filter(cfg, found):
         return "error", "; ".join(errors)[:600], counts
     return "ok", "%d published automatically, %d held for review, %d dropped with reasons" % (
         counts["auto_approved"], counts["held_for_review"], counts["dropped"]), counts
+
+
+def recheck_loose(cfg):
+    """Once, by hand (--recheck-loose): puts the passages dropped for a loose overlap to the filter again, for when the
+    rule for them has changed. One that is kept now moves to the review queue; the others stay dropped. Returns the
+    outcome of both steps."""
+    with db.session() as conn:
+        again = {r["candidate_key"] for r in conn.execute(
+            "SELECT candidate_key FROM dropped_pairs WHERE reason_kind = 'topic-only' AND reason LIKE '%the overlap as loose%'")}
+    found = {}
+    return [step_shortlist(dict(cfg, max_candidates=len(again) + cfg["max_candidates"]), found, again), step_filter(cfg, found)]
 
 
 # --------------------------------------------------------------------------- the run and the loop
@@ -339,6 +353,10 @@ def main(argv=None):
     sources.identify_fetcher(config.fetch_contact_email())
     db.migrate()
     cfg = settings()
+    if "--recheck-loose" in argv:
+        outcomes = recheck_loose(cfg)
+        print(json.dumps(outcomes))
+        return 1 if any(o[0] == "error" for o in outcomes) else 0
     if "--once" in argv:
         _, errors = run_cycle(cfg)
         return 1 if errors else 0

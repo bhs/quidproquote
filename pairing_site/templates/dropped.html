@@ -3,7 +3,7 @@
 {% block content %}
 <h1>Dropped {{ W.units }}</h1>
 <p class="lede">{{ W.Units }} that did not reach the queue, each with the reason. The AI filter drops a {{ W.unit }} that shares only topic
-words with the donor's priority, or whose positions oppose, or whose words do not read as an official speaking.
+words with the donor's priority and does not take the donor's side, or whose positions oppose, or whose words do not read as an official speaking.
 {{ W.Units }} dropped by an earlier hand reading say so.</p>
 {% for r in rows %}
 <article class="dropped" id="dropped-{{ r.id }}">

@@ -51,7 +51,7 @@ def summary(conn, now=None, words=None):
         "does": ("Once a day, slowly: fetches new Board and committee transcripts from the city's video host, the "
                  "officials' campaign filings from DataSF and news articles that name an official from Newsdata.io, "
                  "shortlists passages of the transcripts and officials' quotations in the news that touch a donor's stated priority, asks the AI filter to "
-                 "drop %s that share only topic words or take opposing positions (kept with reasons), and %s." % (
+                 "drop %s that share only topic words without taking the donor's side, or take opposing positions (kept with reasons), and %s." % (
                      words.units, kept)),
         "last_run": last_run,
         "next_run_at": _iso(nxt),

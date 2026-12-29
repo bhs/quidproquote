@@ -71,7 +71,7 @@ class Decide(unittest.TestCase):
         self.assertTrue(pipeline.decide(self.rec(stance="no_position", speaker_type="unclear"))[0])
 
     def test_topic_only_is_dropped_with_a_reason(self):
-        keep, kind, why = pipeline.decide(self.rec(overlap="loose"))
+        keep, kind, why = pipeline.decide(self.rec(overlap="loose", stance="no_position"))
         self.assertEqual((keep, kind), (False, "topic-only"))
         self.assertIn("topic words only", why)
         self.assertIn("Both speak of Prop H.", why)

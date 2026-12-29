@@ -4,6 +4,7 @@ shortlist()   passages in turns credited to an official, and officials' quotatio
               measure names, phrases and named things of a donor's stated priority (a wide net: topic words count too);
 decide()      what the model's reading of a pair means: kept, or dropped with a reason
               (it shares only topic words, or takes the opposite position, or is not an official speaking);
+              a pair that takes the donor's side on the broad subject alone is kept as a looser match;
 auto_publish() whether a kept pair is published at once (labelled as not reviewed by a person) or held for review;
 build_card()  one card from a kept pair: the exact words with meeting, date and transcript time (or the news outlet,
               date and link), the speaker credit with how the captions or the article support it, the donor's own words with link and retrieval date, and
@@ -208,11 +209,17 @@ def prompt_for(c, donor_name):
     return head + NEWS_NOTE + tail
 
 
+def is_looser(record):
+    """Whether the model reads the same side on the same broad subject, without a shared measure or proposal."""
+    return record.get("overlap") == "loose" and record.get("stance") == "agrees"  # a person's reading has no overlap
+
+
 def decide(record):
-    """(keep, reason_kind, reason) for the model's record of a pair. A pair is kept only when the model reads a
-    real overlap on a specific measure or position, the words are an official's, and the positions do not oppose."""
+    """(keep, reason_kind, reason) for the model's record of a pair. A pair is kept when the words are an official's and
+    the model reads either a real overlap on a specific measure or position, with positions that do not oppose, or a
+    looser match (is_looser), which the card says. The site offers leads, so a person decides on the near misses."""
     why = record.get("reason", "")
-    if record["overlap"] != "real":
+    if record["overlap"] != "real" and not is_looser(record):
         return False, "topic-only", "Shares topic words only (the model read the overlap as %s): %s" % (record["overlap"], why)
     if record["speaker_type"] not in judge_mod.ELIGIBLE_SPEAKERS:
         return False, "not-an-official", "The words do not read as an official speaking for themselves (read as %s): %s" % (
@@ -227,8 +234,10 @@ HOLD_STANCES = ("mixed", "no_position")  # the model could not read a clear posi
 
 def auto_publish(card, record):
     """(publish, reason) for a kept pair. A card is published at once, labelled as not reviewed by a person, unless
-    it is low-confidence: the speaker credit is in high doubt, or the model read the official's position as mixed or
-    absent. A held card waits in the review queue for an admin."""
+    it is low-confidence: a looser match, a speaker credit in high doubt, or an official's position that the model read
+    as mixed or absent. A held card waits in the review queue for an admin."""
+    if is_looser(record):
+        return False, "it is a looser match"
     doubt = card.get("speaker_credit", {}).get("doubt")
     if doubt == "high":
         return False, "the speaker credit is in high doubt"
@@ -337,10 +346,11 @@ def build_card(c, record, snap, fams, family, reading=None):
     else:
         support, cue_rows = speaker_support(c["region"], off, roster_line(snap, off), c["transcript"].rows)
     stance = record["stance"].replace("_", " ")
+    looser = is_looser(record)
     pk = {"id": c["key"], "slug": slug, "highlight": hits,
           "overlap": "Model's reading of what the two have in common: %s" % record["reason"],
           "stance": "Model's reading of the positions: the official's words %s the donor's statement. %s" % (
-              {"agrees": "agree with", "mixed": "agree with in part", "no_position": "take no position on",
+              {"agrees": "take the same side on the broad subject as" if looser else "agree with", "mixed": "agree with in part", "no_position": "take no position on",
                "not_comparable": "are not comparable with"}.get(record["stance"], stance), OPPOSING_NOTE),
           "speaker": {"doubt": c["doubt"], "doubt_reason": "; ".join(c["why"])}}
     if reading:
@@ -355,6 +365,8 @@ def build_card(c, record, snap, fams, family, reading=None):
     for shown, st in zip(card["donor"]["statements"], sts):  # pairing_cards keeps no outlet: add it beside the kind
         shown["outlet"], shown["whose_words"] = st.get("outlet") or "", st.get("whose_words") or ""
     extend_card(card, p, support, cue_rows, m["recording_url"])
+    if looser:
+        card["looser_match"] = True
     if article:  # the mark of a news quote: the templates then name the outlet and link the article
         card["quote"].update(outlet=article["outlet"], article_title=article["title"])
     return card, slug
@@ -430,6 +442,8 @@ def confidence(card, recording_checked=False):
              "reason": ("%d word%s in both the quote and the donor's words: %s." % (
                  len(shared), "" if len(shared) == 1 else "s", ", ".join(shared))) if shared
              else "No word of substance is in both the quote and the donor's words."}
+    if card.get("looser_match"):
+        topic.update(level="med" if shared else "low", reason="Looser match: the same broad subject, not the same measure. " + topic["reason"])
     statements = card["donor"]["statements"]
     own = [s for s in statements if s["kind"] != donor_priorities.NEWS]
     if own:

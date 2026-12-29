@@ -2,7 +2,7 @@
    sentence of the official's quote beside the best sentence of the donor's words, shared words highlighted. No summary
    sentence and no chips: those stay on the pairing's page. Its styles are here so that nothing else changes. -#}
 {% from "_source.html" import source_label %}
-{% from "_review_label.html" import review_state, review_words %}
+{% from "_review_label.html" import looser_note, review_state, review_words %}
 <style>
   #cards article.card[data-layout]{margin:.7rem 0;padding:.55rem .9rem;overflow-wrap:anywhere}
   #cards article.card[data-layout] p{margin:.2rem 0}
@@ -26,7 +26,7 @@
     <p>
       <span class="review-label {{ review_state(row) }}">{{ review_words(row) }}</span>
     </p>
-    <div class="sides">
+    {{ looser_note(row.card) }}<div class="sides">
       <div class="side official">
         <div class="small"><b>{{ e.official }}</b> said{% if e.outlet %}, as quoted by {{ e.outlet }}{% endif %}</div>
         <blockquote class="said">&ldquo;{% if e.quote.before %}&hellip; {% endif %}{{ e.quote.text|marked(T) }}{% if e.quote.after %} &hellip;{% endif %}&rdquo;</blockquote>

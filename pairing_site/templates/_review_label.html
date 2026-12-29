@@ -6,3 +6,5 @@
 {%- elif row.person_reviewed_at %}Reviewed by a person on {{ row.person_reviewed_at.date() }}; {{ 'article' if row.card.quote.outlet else 'recording' }} not checked
 {%- else %}Not yet reviewed by a person: automated match{% endif -%}
 {% endmacro %}
+{# Shown only on a looser match: a pair kept for the side it takes, not for a measure both speak of. #}
+{% macro looser_note(card) %}{% if card.looser_match %}<p class="small looser"><span class="badge">Looser match</span> The two take the same side on the same broad subject; they do not speak of the same measure.</p>{% endif %}{% endmacro %}

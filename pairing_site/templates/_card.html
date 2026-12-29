@@ -1,5 +1,5 @@
 {% from "_source.html" import source_label %}
-{% from "_review_label.html" import review_state, review_words %}
+{% from "_review_label.html" import looser_note, review_state, review_words %}
 {% macro card_article(row, card, queue=False, open=False, feedback_link=False) %}
 {% set q = card.quote %}
 {% set T = card.highlight %}
@@ -12,7 +12,7 @@
   <p class="review-label {{ review_state(row) }}"><b>{{ review_words(row) }}</b>
     {% if not row.recording_checked %}<span class="small">{% if q.outlet %}Wording is as {{ q.outlet }} printed it; it has not been checked against the article by a person.{% else %}Wording is the city's caption transcript, re-read word for word; it has not been checked against the recording.{% endif %}</span>{% endif %}
   </p>
-  {% if row.placed_by %}<p class="small placed-by">{{ row.placed_by }}</p>
+  {{ looser_note(card) }}{% if row.placed_by %}<p class="small placed-by">{{ row.placed_by }}</p>
   {% endif %}<div class="glance">
     <section class="field">
       <h3>Official</h3>
